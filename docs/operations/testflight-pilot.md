@@ -25,6 +25,25 @@ verify the target before sending an archive to Apple.
    booking confirmation and cancellation using the
    [pilot acceptance matrix](pilot-release-acceptance.md).
 
+## Family pilot on a borrowed Apple team
+
+Until the owner's Apple Developer account is approved, the family pilot runs on
+a team owned by someone else. The Account Holder accepts the agreements in
+App Store Connect → Business and invites the owner's own Apple ID in Users and
+Access with the Admin role and access to Certificates, Identifiers & Profiles;
+never sign in with their Apple ID. Build with the `pilot-friend` profile, which
+sets `IOS_BUNDLE_ID=cz.chvilio.app.pilot` (read by `app.config.js`), so the
+final `cz.chvilio.app` stays free for the owner's team:
+
+```sh
+npx eas-cli@latest build --platform ios --profile pilot-friend
+npx eas-cli@latest submit --platform ios --latest
+```
+
+A TestFlight-only app cannot be transferred between teams; when the owner's
+account is ready, build with `pilot` under `cz.chvilio.app` and testers install
+the new app. Accounts and bookings live in Supabase and are kept.
+
 For account setup and build submission, use the official
 [Expo iOS submission guide](https://docs.expo.dev/submit/ios/) and
 [Apple's internal tester guide](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/).
