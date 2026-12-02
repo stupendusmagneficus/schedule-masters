@@ -11,6 +11,12 @@
       "ios": {
         "autoIncrement": true
       }
+    },
+    "pilot-friend": {
+      "extends": "pilot",
+      "env": {
+        "IOS_BUNDLE_ID": "cz.chvilio.app.pilot"
+      }
     }
   }
 }
