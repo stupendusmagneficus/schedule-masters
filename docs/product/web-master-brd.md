@@ -3,6 +3,7 @@
 Дата: 2026-12-02. База: `origin/main` `912a2f3`. Статус: черновик, обновлён по ответам владельца 2026-12-02 (см. §14).
 Решение о платформе: [next-platform-decision.md](next-platform-decision.md).
 Техническое решение: [web-master-solution-design.md](../architecture/web-master-solution-design.md).
+План по страницам для согласования: [web-master-pages-plan.md](web-master-pages-plan.md).
 
 Обозначения: **[факт]** — проверено, **[допущение]** — без данных, **[рекомендация]** — решение PO.
 
