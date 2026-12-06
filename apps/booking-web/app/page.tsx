@@ -19,6 +19,7 @@ import {
 } from "@schedule-app/i18n";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BookingDateStrip } from "../src/components/BookingDateStrip";
 import { CustomerAppointmentPage } from "../src/components/CustomerAppointmentPage";
 import { PublicServicePicker } from "../src/components/PublicServicePicker";
 import { analytics } from "../src/lib/analytics";
@@ -392,6 +393,12 @@ export default function HomePage() {
     }
   }
 
+  function selectDate(value: string) {
+    setDate(value);
+    setSelectedSlot(null);
+    bookingRequestKey.current = null;
+  }
+
   if (isLoadingContext) {
     return (
       <main className="booking-page page-shell" aria-busy="true">
@@ -564,18 +571,22 @@ export default function HomePage() {
               </span>
             </h2>
           </label>
-          <input
-            id="booking-date"
-            className="date-input"
-            min={new Date().toISOString().slice(0, 10)}
-            onChange={(event) => {
-              setDate(event.target.value);
-              setSelectedSlot(null);
-              bookingRequestKey.current = null;
-            }}
-            type="date"
-            value={date}
+          <BookingDateStrip
+            locale={locale}
+            onSelect={selectDate}
+            selectedDate={date}
           />
+          <div className="other-date">
+            <span aria-hidden="true">{t("booking.otherDate")}</span>
+            <input
+              id="booking-date"
+              className="date-input"
+              min={new Date().toISOString().slice(0, 10)}
+              onChange={(event) => selectDate(event.target.value)}
+              type="date"
+              value={date}
+            />
+          </div>
           <p className="date-context" aria-live="polite">
             {availabilityForSelectedDate}
           </p>
@@ -596,18 +607,23 @@ export default function HomePage() {
               {t("booking.loadingSlots")}
             </p>
           )}
-          {!isLoadingSlots && slots.length === 0 && (
-            <div className="empty-state">
-              <p>{noSlotsForSelectedDate}</p>
-              <button
-                className="secondary-button neutral-button"
-                onClick={() => setDate(getFollowingBookableDate(date))}
-                type="button"
-              >
-                {t("booking.chooseAnotherDate")}
-              </button>
-            </div>
+          {!isLoadingSlots && !demoMode && selectedServiceIds.length === 0 && (
+            <p className="empty-state">{t("booking.chooseServiceFirst")}</p>
           )}
+          {!isLoadingSlots &&
+            slots.length === 0 &&
+            (demoMode || selectedServiceIds.length > 0) && (
+              <div className="empty-state">
+                <p>{noSlotsForSelectedDate}</p>
+                <button
+                  className="secondary-button neutral-button"
+                  onClick={() => setDate(getFollowingBookableDate(date))}
+                  type="button"
+                >
+                  {t("booking.chooseAnotherDate")}
+                </button>
+              </div>
+            )}
           <div className="slot-list">
             {slots.map((slot) => (
               <button

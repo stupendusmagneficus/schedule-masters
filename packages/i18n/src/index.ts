@@ -512,6 +512,11 @@ export type MessageKey =
   | "mobile.financeWeeklyIncome"
   | "mobile.financeNoReceivedIncome"
   | "mobile.profileWorkingDays"
+  | "mobile.profileShareBooking"
+  | "mobile.profileShareFailed"
+  | "mobile.profileWorkingHours"
+  | "booking.chooseServiceFirst"
+  | "booking.otherDate"
   | "mobile.profileBookingInterval"
   | "mobile.profileOpenBooking"
   | "mobile.paymentReceived"
@@ -1289,6 +1294,13 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.financeWeeklyIncome": "Доход по неделям",
     "mobile.financeNoReceivedIncome": "Полученных оплат пока нет.",
     "mobile.profileWorkingDays": "Рабочих дней в неделю: {count}",
+    "mobile.profileShareBooking": "Поделиться ссылкой",
+    "mobile.profileShareFailed":
+      "Не удалось открыть меню «Поделиться». Скопируйте ссылку выше.",
+    "mobile.profileWorkingHours": "Часы работы: {hours}",
+    "booking.chooseServiceFirst":
+      "Сначала выберите услугу — тогда покажем свободное время.",
+    "booking.otherDate": "Другая дата",
     "mobile.profileBookingInterval": "Интервал онлайн-записи: {duration}",
     "mobile.profileOpenBooking": "Открыть страницу записи",
     "mobile.paymentReceived": "Получено за запись",
@@ -1466,8 +1478,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.chooseAnotherDate": "Проверить следующий рабочий день",
     "booking.availableTimesForDate": "Свободное время на {date}",
     "booking.noSlotsForDate": "На {date} свободного времени нет.",
-    "booking.requiredHint":
-      "Поля со знаком * обязательны. Email нужен, чтобы получить ответ мастера; телефон можно не указывать.",
+    "booking.requiredHint": "Поля со знаком * обязательны.",
     "booking.optional": "необязательно",
     "booking.manageUnavailableTitle": "Ссылка недействительна",
     "booking.manageUnavailable":
@@ -2091,6 +2102,13 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.financeWeeklyIncome": "Příjem po týdnech",
     "mobile.financeNoReceivedIncome": "Zatím nebyly přijaty žádné platby.",
     "mobile.profileWorkingDays": "Pracovní dny v týdnu: {count}",
+    "mobile.profileShareBooking": "Sdílet odkaz",
+    "mobile.profileShareFailed":
+      "Sdílení se nepodařilo otevřít. Zkopírujte odkaz výše.",
+    "mobile.profileWorkingHours": "Pracovní doba: {hours}",
+    "booking.chooseServiceFirst":
+      "Nejdřív vyberte službu, pak ukážeme volné časy.",
+    "booking.otherDate": "Jiné datum",
     "mobile.profileBookingInterval": "Interval online rezervací: {duration}",
     "mobile.profileOpenBooking": "Otevřít rezervační stránku",
     "mobile.paymentReceived": "Přijato za rezervaci",
@@ -2264,8 +2282,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.chooseAnotherDate": "Zkontrolovat další pracovní den",
     "booking.availableTimesForDate": "Volné termíny pro {date}",
     "booking.noSlotsForDate": "Pro {date} nejsou volné termíny.",
-    "booking.requiredHint":
-      "Pole označená * jsou povinná. E-mail potřebujeme, abychom vám oznámili rozhodnutí mistra; telefon je nepovinný.",
+    "booking.requiredHint": "Pole označená * jsou povinná.",
     "booking.optional": "nepovinné",
     "booking.manageUnavailableTitle": "Odkaz není platný",
     "booking.manageUnavailable":
@@ -2891,6 +2908,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.financeWeeklyIncome": "Income by week",
     "mobile.financeNoReceivedIncome": "No payments have been received yet.",
     "mobile.profileWorkingDays": "Working days per week: {count}",
+    "mobile.profileShareBooking": "Share link",
+    "mobile.profileShareFailed": "Couldn't open sharing. Copy the link above.",
+    "mobile.profileWorkingHours": "Working hours: {hours}",
+    "booking.chooseServiceFirst":
+      "Choose a service first, then we'll show free times.",
+    "booking.otherDate": "Another date",
     "mobile.profileBookingInterval": "Online booking interval: {duration}",
     "mobile.profileOpenBooking": "Open booking page",
     "mobile.paymentReceived": "Received for appointment",
@@ -3070,8 +3093,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.chooseAnotherDate": "Check the next working day",
     "booking.availableTimesForDate": "Available times for {date}",
     "booking.noSlotsForDate": "There are no available times on {date}.",
-    "booking.requiredHint":
-      "Fields marked with * are required. We need your email to tell you the master's decision; phone is optional.",
+    "booking.requiredHint": "Fields marked with * are required.",
     "booking.optional": "optional",
     "booking.manageUnavailableTitle": "This link is unavailable",
     "booking.manageUnavailable":

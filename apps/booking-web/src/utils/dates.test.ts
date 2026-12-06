@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   getFollowingBookableDate,
   getNextBookableDate,
+  getUpcomingDates,
   parseDateInput,
 } from "./dates";
 
@@ -23,5 +24,13 @@ describe("booking dates", () => {
     expect(parsed.getFullYear()).toBe(2030);
     expect(parsed.getMonth()).toBe(0);
     expect(parsed.getDate()).toBe(7);
+  });
+
+  it("lists upcoming days across a month boundary", () => {
+    expect(getUpcomingDates(3, new Date(2030, 0, 30, 9))).toEqual([
+      "2030-01-30",
+      "2030-01-31",
+      "2030-02-01",
+    ]);
   });
 });

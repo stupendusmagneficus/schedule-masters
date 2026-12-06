@@ -604,6 +604,13 @@ export const slovakMessages: Messages = {
   "mobile.financeWeeklyIncome": "Príjem podľa týždňov",
   "mobile.financeNoReceivedIncome": "Zatiaľ neboli prijaté žiadne platby.",
   "mobile.profileWorkingDays": "Pracovné dni v týždni: {count}",
+  "mobile.profileShareBooking": "Zdieľať odkaz",
+  "mobile.profileShareFailed":
+    "Zdieľanie sa nepodarilo otvoriť. Skopírujte odkaz vyššie.",
+  "mobile.profileWorkingHours": "Pracovný čas: {hours}",
+  "booking.chooseServiceFirst":
+    "Najprv vyberte službu, potom ukážeme voľné časy.",
+  "booking.otherDate": "Iný dátum",
   "mobile.profileBookingInterval": "Interval online rezervácií: {duration}",
   "mobile.profileOpenBooking": "Otvoriť rezervačnú stránku",
   "mobile.paymentReceived": "Prijatá suma za rezerváciu",
@@ -780,8 +787,7 @@ export const slovakMessages: Messages = {
   "booking.chooseAnotherDate": "Skontrolovať nasledujúci pracovný deň",
   "booking.availableTimesForDate": "Voľné časy na deň {date}",
   "booking.noSlotsForDate": "Na deň {date} nie sú voľné termíny.",
-  "booking.requiredHint":
-    "Polia označené * sú povinné. Potrebujeme váš e-mail, aby sme vám oznámili rozhodnutie majstra; telefón je nepovinný.",
+  "booking.requiredHint": "Polia označené * sú povinné.",
   "booking.optional": "nepovinné",
   "booking.manageUnavailableTitle": "Tento odkaz nie je dostupný",
   "booking.manageUnavailable":

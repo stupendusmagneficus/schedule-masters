@@ -1,5 +1,23 @@
 import { expect, test } from "@playwright/test";
 
+// The demo calendar opens on today's month, so month and date labels are computed, not hard-coded.
+const monthStart = (offset: number) => {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth() + offset, 1, 12);
+};
+const czechMonth = (date: Date) =>
+  new Intl.DateTimeFormat("cs-CZ", { month: "long", year: "numeric" }).format(
+    date,
+  );
+const czechDate = (date: Date) =>
+  new Intl.DateTimeFormat("cs-CZ", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+const escapeRegExp = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 test.describe("mobile web smoke", () => {
   test("renders the configuration guard without runtime secrets", async ({
     page,
@@ -523,10 +541,15 @@ test.describe("mobile web smoke", () => {
     await page.goto("/?demo=1");
     await page.getByRole("tab", { name: "Kalendář" }).click();
     await page.getByRole("tab", { name: "Měsíc" }).click();
-    await page.getByRole("button", { name: /14\. října 2026/ }).click();
+    const fourteenth = new Date(monthStart(0));
+    fourteenth.setDate(14);
+    const fourteenthLabel = czechDate(fourteenth);
+    await page
+      .getByRole("button", { name: new RegExp(escapeRegExp(fourteenthLabel)) })
+      .click();
     await expect(page.getByTestId("calendar-month-sheet")).toBeHidden();
     await expect(
-      page.getByText("14. října 2026", { exact: true }),
+      page.getByText(fourteenthLabel, { exact: true }),
     ).toBeVisible();
     await expect(page.getByText("Denní rozvrh", { exact: true })).toBeVisible();
   });
@@ -544,10 +567,10 @@ test.describe("mobile web smoke", () => {
     ).toBeVisible();
     const monthList = page.getByTestId("calendar-month-list");
     await expect(
-      monthList.getByText("říjen 2026", { exact: true }),
+      monthList.getByText(czechMonth(monthStart(-1)), { exact: true }),
     ).toHaveCount(1);
     await expect(
-      monthList.getByText("listopad 2026", { exact: true }),
+      monthList.getByText(czechMonth(monthStart(0)), { exact: true }),
     ).toBeVisible();
 
     await expect(monthList).toBeVisible();
@@ -558,16 +581,17 @@ test.describe("mobile web smoke", () => {
     expect(dimensions.clientHeight).toBeGreaterThan(200);
     expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.clientHeight);
 
+    const firstOfMonthLabel = czechDate(monthStart(0));
     const nextMonthDate = page
       .getByRole("button", {
-        name: /^1\. listopadu 2026/,
+        name: new RegExp(`^${escapeRegExp(firstOfMonthLabel)}`),
       })
       .last();
     await nextMonthDate.scrollIntoViewIfNeeded();
     await nextMonthDate.click();
     await expect(page.getByTestId("calendar-month-sheet")).toBeHidden();
     await expect(
-      page.getByText("1. listopadu 2026", { exact: true }),
+      page.getByText(firstOfMonthLabel, { exact: true }),
     ).toBeVisible();
     await expect(page.getByText("Denní rozvrh", { exact: true })).toBeVisible();
   });
@@ -582,7 +606,9 @@ test.describe("mobile web smoke", () => {
     await expect(page.getByTestId("calendar-month-sheet")).toBeVisible();
 
     const target = await page
-      .getByTestId("calendar-month-day-2026-10-01")
+      .getByTestId(
+        `calendar-month-day-${monthStart(0).toISOString().slice(0, 8)}01`,
+      )
       .first()
       .boundingBox();
 
