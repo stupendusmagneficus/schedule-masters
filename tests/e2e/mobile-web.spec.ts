@@ -1,4 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
+// The month-sheet tests name October/November 2026 dates; pin the clock so the
+// month window stays around them whatever day CI runs.
+const freezeInOctober2026 = (page: Page) =>
+  page.clock.setFixedTime(new Date("2026-10-05T09:00:00+02:00"));
 
 test.describe("mobile web smoke", () => {
   test("renders the configuration guard without runtime secrets", async ({
@@ -520,6 +525,7 @@ test.describe("mobile web smoke", () => {
   test("selecting a month date opens that day immediately", async ({
     page,
   }) => {
+    await freezeInOctober2026(page);
     await page.goto("/?demo=1");
     await page.getByRole("tab", { name: "Kalendář" }).click();
     await page.getByRole("tab", { name: "Měsíc" }).click();
@@ -535,6 +541,7 @@ test.describe("mobile web smoke", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
+    await freezeInOctober2026(page);
     await page.goto("/?demo=1");
     await page.getByRole("tab", { name: "Kalendář" }).click();
     await page.getByRole("tab", { name: "Měsíc" }).click();
@@ -576,6 +583,7 @@ test.describe("mobile web smoke", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 780 });
+    await freezeInOctober2026(page);
     await page.goto("/?demo=1");
     await page.getByRole("tab", { name: "Kalendář" }).click();
     await page.getByRole("tab", { name: "Měsíc" }).click();
