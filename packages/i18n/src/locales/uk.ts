@@ -603,6 +603,13 @@ export const ukrainianMessages: Messages = {
   "mobile.financeWeeklyIncome": "Дохід за тижнями",
   "mobile.financeNoReceivedIncome": "Отриманих оплат поки немає.",
   "mobile.profileWorkingDays": "Робочих днів на тиждень: {count}",
+  "mobile.profileShareBooking": "Поділитися посиланням",
+  "mobile.profileShareFailed":
+    "Не вдалося відкрити меню «Поділитися». Скопіюйте посилання вище.",
+  "mobile.profileWorkingHours": "Години роботи: {hours}",
+  "booking.chooseServiceFirst":
+    "Спершу оберіть послугу — тоді покажемо вільний час.",
+  "booking.otherDate": "Інша дата",
   "mobile.profileBookingInterval": "Інтервал онлайн-запису: {duration}",
   "mobile.profileOpenBooking": "Відкрити сторінку запису",
   "mobile.paymentReceived": "Отримано за запис",
@@ -778,8 +785,7 @@ export const ukrainianMessages: Messages = {
   "booking.chooseAnotherDate": "Перевірити наступний робочий день",
   "booking.availableTimesForDate": "Вільний час на {date}",
   "booking.noSlotsForDate": "На {date} немає вільного часу.",
-  "booking.requiredHint":
-    "Поля, позначені *, обов’язкові. Нам потрібна ваша електронна пошта, щоб повідомити рішення майстра; телефон вказувати необов’язково.",
+  "booking.requiredHint": "Поля, позначені *, обов’язкові.",
   "booking.optional": "необов’язково",
   "booking.manageUnavailableTitle": "Це посилання недоступне",
   "booking.manageUnavailable":

@@ -31,3 +31,12 @@ export function getFollowingBookableDate(value: string) {
   date.setDate(date.getDate() + 1);
   return formatDateInput(moveToWeekday(date));
 }
+
+/** The next `count` calendar days starting today, as date-input strings. */
+export function getUpcomingDates(count: number, from = new Date()): string[] {
+  return Array.from({ length: count }, (_, index) => {
+    const date = new Date(from);
+    date.setDate(date.getDate() + index);
+    return formatDateInput(date);
+  });
+}

@@ -373,6 +373,65 @@ h2 {
   color: var(--accent);
 }
 
+/* Next two weeks as tappable days; the native input below covers later dates. */
+.date-strip {
+  display: flex;
+  gap: 8px;
+  margin: 0 -4px 12px;
+  overflow-x: auto;
+  padding: 4px;
+  scroll-snap-type: x proximity;
+}
+
+.date-chip {
+  display: flex;
+  flex: 0 0 60px;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 72px;
+  padding: 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+
+.date-chip:hover {
+  border-color: var(--accent);
+}
+
+.date-chip.selected {
+  background: var(--action);
+  border-color: var(--action);
+  color: #ffffff;
+}
+
+.date-chip-weekday,
+.date-chip-month {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.date-chip-day {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.other-date {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .service-option.selected,
 .slot-option.selected {
   border-color: var(--accent);
@@ -763,4 +822,9 @@ textarea {
 
 .privacy-section li + li {
   margin-top: 6px;
+}
+
+.other-date .date-input {
+  flex: 1 1 180px;
+  width: auto;
 }

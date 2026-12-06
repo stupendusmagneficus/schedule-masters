@@ -3,7 +3,7 @@ import type { Database } from "@schedule-app/api";
 import { formatDuration } from "@schedule-app/i18n";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Share, StyleSheet, Text, View } from "react-native";
 import { ActionButton } from "../../components/ActionButton";
 import { DashboardPageHeader } from "../../components/DashboardPageHeader";
 import { DeleteAccountCard } from "../../components/DeleteAccountCard";
@@ -12,6 +12,7 @@ import { LocalePicker } from "../../components/LocalePicker";
 import { ServiceCatalogCard } from "../../components/ServiceCatalogCard";
 import { WorkspaceSettingsModal } from "../../components/WorkspaceSettingsModal";
 import type { ServiceCatalogController } from "../../features/services/useServiceCatalog";
+import { summarizeWorkingHours } from "../../features/workspace/workingHoursSummary";
 import type { WorkspaceSettingsDraft } from "../../features/workspace/workspaceSettings";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
@@ -51,13 +52,24 @@ export function ProfileTab({
 }: ProfileTabProps) {
   const [isWorkspaceSettingsVisible, setWorkspaceSettingsVisible] =
     useState(false);
+  const [shareFailed, setShareFailed] = useState(false);
+  const workingHours = summarizeWorkingHours(
+    workspace.availabilityRules,
+    locale,
+  );
+
+  async function shareBookingLink() {
+    setShareFailed(false);
+    try {
+      await Share.share({ message: bookingUrl });
+    } catch {
+      setShareFailed(true);
+    }
+  }
 
   return (
     <View style={styles.content}>
-      <DashboardPageHeader
-        subtitle={workspace.name}
-        title={t("mobile.profile")}
-      />
+      <DashboardPageHeader title={t("mobile.profile")} />
       <InfoCard style={styles.workspaceCard}>
         <View style={styles.cardHeading}>
           <View style={styles.iconCircle}>
@@ -70,10 +82,12 @@ export function ProfileTab({
           <View style={styles.headingText}>
             <Text style={styles.sectionTitle}>{workspace.name}</Text>
             <Text style={styles.helper}>
-              {t("mobile.profileWorkingDays").replace(
-                "{count}",
-                String(workspace.availabilityRules.length),
-              )}
+              {workingHours
+                ? t("mobile.profileWorkingHours").replace(
+                    "{hours}",
+                    workingHours,
+                  )
+                : t("mobile.profileWorkingDays").replace("{count}", "0")}
             </Text>
             <Text style={styles.helper}>
               {t("mobile.profileBookingInterval").replace(
@@ -108,13 +122,25 @@ export function ProfileTab({
         <Text style={styles.helper}>
           {t("mobile.publicBookingDescription")}
         </Text>
-        <ActionButton
-          label={t("mobile.profileOpenBooking")}
-          onPress={onOpenBookingLink}
-          size="compact"
-          style={styles.cardAction}
-          variant="secondary"
-        />
+        <View style={styles.linkActions}>
+          <ActionButton
+            label={t("mobile.profileShareBooking")}
+            onPress={() => void shareBookingLink()}
+            size="compact"
+            variant="primary"
+          />
+          <ActionButton
+            label={t("mobile.profileOpenBooking")}
+            onPress={onOpenBookingLink}
+            size="compact"
+            variant="secondary"
+          />
+        </View>
+        {shareFailed ? (
+          <Text accessibilityRole="alert" style={styles.shareError}>
+            {t("mobile.profileShareFailed")}
+          </Text>
+        ) : null}
       </InfoCard>
 
       <InfoCard>
@@ -135,7 +161,7 @@ export function ProfileTab({
         loading={isSigningOut}
         loadingLabel={t("common.loading")}
         onPress={onSignOut}
-        variant="destructive"
+        variant="neutral"
       />
       {canManageWorkspace && client ? (
         <WorkspaceSettingsModal
@@ -174,6 +200,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginTop: 4,
   },
-  cardAction: { alignSelf: "flex-start", marginTop: 8 },
+  linkActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 },
+  shareError: { ...typography.caption, color: colors.danger, marginTop: 8 },
   signOutError: { ...typography.body, color: colors.danger },
 });
