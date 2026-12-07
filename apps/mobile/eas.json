@@ -18,5 +18,12 @@
         "IOS_BUNDLE_ID": "cz.chvilio.app.pilot"
       }
     }
+  },
+  "submit": {
+    "pilot-friend": {
+      "ios": {
+        "ascAppId": "6844270805"
+      }
+    }
   }
 }
