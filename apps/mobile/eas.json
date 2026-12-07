@@ -5,6 +5,7 @@
   },
   "build": {
     "pilot": {
+      "corepack": true,
       "distribution": "store",
       "environment": "preview",
       "node": "22.14.0",
