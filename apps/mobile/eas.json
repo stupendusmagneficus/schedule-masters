@@ -8,7 +8,6 @@
       "corepack": true,
       "distribution": "store",
       "environment": "preview",
-      "node": "22.14.0",
       "ios": {
         "autoIncrement": true
       }
