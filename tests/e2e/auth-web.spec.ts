@@ -16,7 +16,10 @@ test("shows actual email delivery evidence and refreshes without resending", asy
 }, testInfo) => {
   const workspaceId = "14700000-0000-4000-8000-000000000001",
     appointmentId = "14700000-0000-4000-8000-000000000002";
-  const date = new Date().toISOString().slice(0, 10);
+  // The app resolves "today" in the workspace zone; a UTC date breaks around midnight.
+  const date = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Prague",
+  }).format(new Date());
   let reads = 0;
   let writes = 0;
   await page.setViewportSize({ width: 320, height: 740 });
@@ -491,7 +494,10 @@ test("shows a calendar load failure instead of a free day and recovers on retry"
   page,
 }, testInfo) => {
   const workspaceId = "15900000-0000-4000-8000-000000000001";
-  const date = new Date().toISOString().slice(0, 10);
+  // The app resolves "today" in the workspace zone; a UTC date breaks around midnight.
+  const date = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Prague",
+  }).format(new Date());
   let appointmentReads = 0;
   await page.setViewportSize({ width: 375, height: 812 });
   await page.addInitScript(() =>

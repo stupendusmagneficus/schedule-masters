@@ -5,9 +5,9 @@
   },
   "build": {
     "pilot": {
+      "corepack": true,
       "distribution": "store",
       "environment": "preview",
-      "node": "22.14.0",
       "ios": {
         "autoIncrement": true
       }
@@ -16,6 +16,13 @@
       "extends": "pilot",
       "env": {
         "IOS_BUNDLE_ID": "cz.chvilio.app.pilot"
+      }
+    }
+  },
+  "submit": {
+    "pilot-friend": {
+      "ios": {
+        "ascAppId": "6844270805"
       }
     }
   }
