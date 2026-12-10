@@ -21,6 +21,10 @@ import { CalendarWorkloadLegend } from "./CalendarWorkloadLegend";
 import type { DashboardTabProps } from "./types";
 
 const MONTH_ROW_HEIGHT = 348;
+// Day cells reach this far into the sheet padding so seven 44 pt targets fit
+// on 320 pt screens. The list itself extends by the same amount; otherwise its
+// scroll view clips the outer (Monday and Sunday) circles.
+const GRID_BLEED = 11;
 
 type MonthItem = CalendarMonthEntry & {
   readonly days: readonly MonthCalendarDay[];
@@ -502,19 +506,16 @@ const styles = StyleSheet.create({
     height: 12,
     justifyContent: "center",
   },
-  monthGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    marginHorizontal: -11,
-  },
+  monthGrid: { flexDirection: "row", flexWrap: "wrap" },
   monthHeading: {
     alignItems: "center",
+    paddingHorizontal: GRID_BLEED,
     flexDirection: "row",
     gap: 8,
     height: 32,
     marginBottom: 6,
   },
-  monthList: { flex: 1 },
+  monthList: { flex: 1, marginHorizontal: -GRID_BLEED },
   monthToolbar: { gap: 12, paddingBottom: 12 },
   monthRow: { height: MONTH_ROW_HEIGHT, paddingBottom: 18 },
   monthTitle: {
