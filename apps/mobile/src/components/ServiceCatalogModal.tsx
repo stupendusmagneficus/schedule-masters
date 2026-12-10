@@ -132,178 +132,178 @@ export function ServiceCatalogModal({
   const isEmptyCatalog = visibleServices.length === 0 && !hasFilters;
 
   return (
-    <>
-      <FullscreenModal
-        closeLabel={t("common.close")}
-        onClose={onClose}
-        title={t("mobile.services")}
-        visible={visible}
+    <FullscreenModal
+      closeLabel={t("common.close")}
+      onClose={onClose}
+      title={t("mobile.services")}
+      visible={visible}
+    >
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
       >
-        <ScrollView
-          automaticallyAdjustKeyboardInsets
-          keyboardDismissMode="interactive"
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.searchField}>
-            <MaterialCommunityIcons
-              color={colors.secondaryText}
-              name="magnify"
-              size={22}
-            />
-            <TextInput
-              accessibilityLabel={t("mobile.serviceSearch")}
-              autoCapitalize="none"
-              onChangeText={setQuery}
-              placeholder={t("mobile.serviceSearch")}
-              placeholderTextColor={colors.secondaryText}
-              returnKeyType="search"
-              style={styles.searchInput}
-              value={query}
-            />
-            {query.length > 0 ? (
-              <Pressable
-                accessibilityLabel={t("mobile.serviceSearchClear")}
-                accessibilityRole="button"
-                onPress={() => setQuery("")}
-                style={styles.clearSearch}
-              >
-                <MaterialCommunityIcons
-                  color={colors.secondaryText}
-                  name="close-circle"
-                  size={22}
-                />
-              </Pressable>
-            ) : null}
-          </View>
+        <View style={styles.searchField}>
+          <MaterialCommunityIcons
+            color={colors.secondaryText}
+            name="magnify"
+            size={22}
+          />
+          <TextInput
+            accessibilityLabel={t("mobile.serviceSearch")}
+            autoCapitalize="none"
+            onChangeText={setQuery}
+            placeholder={t("mobile.serviceSearch")}
+            placeholderTextColor={colors.secondaryText}
+            returnKeyType="search"
+            style={styles.searchInput}
+            value={query}
+          />
+          {query.length > 0 ? (
+            <Pressable
+              accessibilityLabel={t("mobile.serviceSearchClear")}
+              accessibilityRole="button"
+              onPress={() => setQuery("")}
+              style={styles.clearSearch}
+            >
+              <MaterialCommunityIcons
+                color={colors.secondaryText}
+                name="close-circle"
+                size={22}
+              />
+            </Pressable>
+          ) : null}
+        </View>
 
-          {editable ? (
-            <View accessibilityRole="tablist" style={styles.statusFilters}>
-              {(["active", "archived"] as const).map((value) => {
-                const selected = status === value;
-                return (
-                  <Pressable
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected }}
-                    key={value}
-                    onPress={() => {
-                      setStatus(value);
-                      setCategory(null);
-                    }}
+        {editable ? (
+          <View accessibilityRole="tablist" style={styles.statusFilters}>
+            {(["active", "archived"] as const).map((value) => {
+              const selected = status === value;
+              return (
+                <Pressable
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  key={value}
+                  onPress={() => {
+                    setStatus(value);
+                    setCategory(null);
+                  }}
+                  style={[
+                    styles.statusTab,
+                    selected && styles.statusTabSelected,
+                  ]}
+                >
+                  <Text
                     style={[
-                      styles.statusTab,
-                      selected && styles.statusTabSelected,
+                      styles.statusLabel,
+                      selected && styles.statusLabelSelected,
                     ]}
                   >
-                    <Text
-                      style={[
-                        styles.statusLabel,
-                        selected && styles.statusLabelSelected,
-                      ]}
-                    >
-                      {t(
-                        value === "active"
-                          ? "mobile.serviceActive"
-                          : "mobile.serviceArchived",
-                      )}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          ) : null}
+                    {t(
+                      value === "active"
+                        ? "mobile.serviceActive"
+                        : "mobile.serviceArchived",
+                    )}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
 
-          {hasServicesInStatus ? (
-            <ScrollView
-              accessibilityRole="tablist"
-              contentContainerStyle={styles.categoryFilters}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-            >
-              <CategoryFilter
-                label={t("mobile.serviceAllCategories")}
-                onPress={() => setCategory(null)}
-                selected={category === null}
-              />
-              {categories.map((value) => (
-                <CategoryFilter
-                  key={value}
-                  label={value}
-                  onPress={() => setCategory(value)}
-                  selected={category === value}
-                />
-              ))}
-              <CategoryFilter
-                label={t("mobile.serviceUncategorized")}
-                onPress={() => setCategory("")}
-                selected={category === ""}
-              />
-            </ScrollView>
-          ) : null}
-
-          {editable ? (
-            <ActionButton
-              disabled={controller.isSaving}
-              label={t("mobile.serviceAdd")}
-              onPress={openCreate}
-              variant="primary"
+        {hasServicesInStatus ? (
+          <ScrollView
+            accessibilityRole="tablist"
+            contentContainerStyle={styles.categoryFilters}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+          >
+            <CategoryFilter
+              label={t("mobile.serviceAllCategories")}
+              onPress={() => setCategory(null)}
+              selected={category === null}
             />
-          ) : null}
+            {categories.map((value) => (
+              <CategoryFilter
+                key={value}
+                label={value}
+                onPress={() => setCategory(value)}
+                selected={category === value}
+              />
+            ))}
+            <CategoryFilter
+              label={t("mobile.serviceUncategorized")}
+              onPress={() => setCategory("")}
+              selected={category === ""}
+            />
+          </ScrollView>
+        ) : null}
 
-          {controller.isLoading ? (
-            <Text style={styles.helper}>{t("common.loading")}</Text>
-          ) : visibleServices.length > 0 ? (
-            <View style={styles.list}>
-              {visibleServices.map((service) => (
-                <ServiceRow
-                  editable={editable}
-                  isSaving={controller.isSaving}
-                  key={service.id}
-                  locale={locale}
-                  onArchive={archive}
-                  onEdit={openEdit}
-                  onRestore={(item) => {
-                    void controller.restore(item.id).catch(() => undefined);
-                  }}
-                  service={service}
-                  t={t}
-                />
-              ))}
-            </View>
-          ) : (
-            <InfoCard>
-              <Text style={styles.emptyState}>
-                {isEmptyCatalog
-                  ? status === "archived"
-                    ? t("mobile.serviceArchiveEmpty")
-                    : t("mobile.serviceEmpty")
-                  : t("mobile.serviceSearchEmpty")}
-              </Text>
-              {hasFilters ? (
-                <ActionButton
-                  label={t("mobile.serviceFiltersClear")}
-                  onPress={resetFilters}
-                  style={styles.resetButton}
-                  variant="secondary"
-                />
-              ) : null}
-            </InfoCard>
-          )}
-          {controller.error ? (
-            <View>
-              <Text accessibilityRole="alert" style={styles.error}>
-                {t("mobile.serviceLoadFailed")}
-              </Text>
+        {editable ? (
+          <ActionButton
+            disabled={controller.isSaving}
+            label={t("mobile.serviceAdd")}
+            onPress={openCreate}
+            variant="primary"
+          />
+        ) : null}
+
+        {controller.isLoading ? (
+          <Text style={styles.helper}>{t("common.loading")}</Text>
+        ) : visibleServices.length > 0 ? (
+          <View style={styles.list}>
+            {visibleServices.map((service) => (
+              <ServiceRow
+                editable={editable}
+                isSaving={controller.isSaving}
+                key={service.id}
+                locale={locale}
+                onArchive={archive}
+                onEdit={openEdit}
+                onRestore={(item) => {
+                  void controller.restore(item.id).catch(() => undefined);
+                }}
+                service={service}
+                t={t}
+              />
+            ))}
+          </View>
+        ) : (
+          <InfoCard>
+            <Text style={styles.emptyState}>
+              {isEmptyCatalog
+                ? status === "archived"
+                  ? t("mobile.serviceArchiveEmpty")
+                  : t("mobile.serviceEmpty")
+                : t("mobile.serviceSearchEmpty")}
+            </Text>
+            {hasFilters ? (
               <ActionButton
-                label={t("common.retry")}
-                onPress={() => void controller.load()}
-                style={styles.retryButton}
+                label={t("mobile.serviceFiltersClear")}
+                onPress={resetFilters}
+                style={styles.resetButton}
                 variant="secondary"
               />
-            </View>
-          ) : null}
-        </ScrollView>
-      </FullscreenModal>
+            ) : null}
+          </InfoCard>
+        )}
+        {controller.error ? (
+          <View>
+            <Text accessibilityRole="alert" style={styles.error}>
+              {t("mobile.serviceLoadFailed")}
+            </Text>
+            <ActionButton
+              label={t("common.retry")}
+              onPress={() => void controller.load()}
+              style={styles.retryButton}
+              variant="secondary"
+            />
+          </View>
+        ) : null}
+      </ScrollView>
+      {/* Nested inside the catalog: iOS cannot present a sibling modal
+            while this one is open, so the editor only appeared after closing. */}
       <ServiceEditorModal
         categories={categoryOptions}
         error={controller.error?.message ?? null}
@@ -316,7 +316,7 @@ export function ServiceCatalogModal({
         t={t}
         visible={isEditorVisible}
       />
-    </>
+    </FullscreenModal>
   );
 }
 
@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
     paddingLeft: 16,
   },
   searchInput: {
-    ...typography.body,
+    ...typography.input,
     color: colors.primaryText,
     flex: 1,
     height: 50,

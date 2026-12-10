@@ -1,4 +1,3 @@
-import { formatDuration, type SupportedLocale } from "@schedule-app/i18n";
 import { StyleSheet, Text, View } from "react-native";
 import { ActionButton } from "../../components/ActionButton";
 import type {
@@ -12,7 +11,6 @@ import { buildBookingUrl } from "../../utils/bookingUrl";
 type SetupCompleteStepProps = {
   readonly bookingWebUrl: string;
   readonly draft: OnboardingDraft;
-  readonly locale: SupportedLocale;
   readonly onOpenBooking: () => void;
   readonly onOpenDashboard: () => void;
   readonly t: SetupTranslator;
@@ -21,7 +19,6 @@ type SetupCompleteStepProps = {
 export function SetupCompleteStep({
   bookingWebUrl,
   draft,
-  locale,
   onOpenBooking,
   onOpenDashboard,
   t,
@@ -33,15 +30,6 @@ export function SetupCompleteStep({
       <Text style={styles.description}>
         {t("workspace.setupCompleteDescription")}
       </Text>
-      <View style={styles.summary}>
-        <Text style={styles.summaryTitle}>{draft.serviceName}</Text>
-        <Text style={styles.summaryText}>
-          {draft.price} Kč · {formatDuration(Number(draft.duration), locale)}
-        </Text>
-        <Text style={styles.summaryText}>
-          {draft.startTime}–{draft.endTime}
-        </Text>
-      </View>
       <ActionButton
         label={t("workspace.setupOpenDashboard")}
         onPress={onOpenDashboard}
@@ -69,13 +57,5 @@ const styles = StyleSheet.create({
   },
   description: { ...typography.body, color: colors.secondaryText },
   eyebrow: { color: colors.accent, fontSize: 48, fontWeight: "700" },
-  summary: {
-    backgroundColor: colors.subtleSurface,
-    borderRadius: radii.control,
-    gap: 4,
-    padding: 16,
-  },
-  summaryText: { ...typography.body, color: colors.secondaryText },
-  summaryTitle: { ...typography.section, color: colors.primaryText },
   title: { ...typography.heading, color: colors.primaryText },
 });

@@ -86,7 +86,6 @@ export function FreeSlotsModal({
     readonly key: string;
     readonly uri: string;
   } | null>(null);
-  const [isPreparingShareImage, setIsPreparingShareImage] = useState(false);
   const [shareStatus, setShareStatus] = useState<
     "idle" | "opened" | "downloaded" | "failed"
   >("idle");
@@ -242,7 +241,6 @@ export function FreeSlotsModal({
       !shareCardRef.current
     ) {
       setShareImage(null);
-      setIsPreparingShareImage(false);
       return;
     }
 
@@ -250,19 +248,15 @@ export function FreeSlotsModal({
     const card = shareCardRef.current;
     const imageKey = shareImageKey;
     setShareImage(null);
-    setIsPreparingShareImage(true);
     void captureFreeSlotsCard(card)
       .then((imageUri) => {
         if (!active) return;
         setShareImage({ key: imageKey, uri: imageUri });
-        setShareStatus("idle");
-        setIsPreparingShareImage(false);
       })
-      .catch(() => {
-        if (!active) return;
-        setShareStatus("failed");
-        setIsPreparingShareImage(false);
-      });
+      // A background pre-render can fail before the card is laid out.
+      // Pressing share captures again, so stay quiet here: an error shown
+      // before the master pressed anything reads as a broken share sheet.
+      .catch(() => undefined);
     return () => {
       active = false;
     };
@@ -286,8 +280,8 @@ export function FreeSlotsModal({
     { month: "long", timeZone: "UTC", year: "numeric" },
   );
   const selectedService = services.find((service) => service.id === serviceId);
-  const shareDisabled =
-    !shareDates.length || isLoading || hasError || isPreparingShareImage;
+  // Not blocked on the background pre-render: sharing captures on demand.
+  const shareDisabled = !shareDates.length || isLoading || hasError;
 
   async function shareSchedule() {
     if (shareDisabled) return;
@@ -352,7 +346,11 @@ export function FreeSlotsModal({
         )
       }
     >
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
+        contentContainerStyle={styles.content}
+      >
         <View accessibilityRole="tablist" style={styles.modeTabs}>
           <ModeTab
             active={activeMode === "share"}

@@ -2,7 +2,6 @@ import type { ServiceLocale } from "@schedule-app/api";
 import type { MessageKey, SupportedLocale } from "@schedule-app/i18n";
 import { useEffect, useState } from "react";
 import {
-  KeyboardAvoidingView,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,12 +16,14 @@ import {
   ServiceTranslationQuotaExceededError,
   type ServiceTranslationResult,
   type ServiceValidationError,
+  serviceCurrencies,
   validateServiceDraft,
 } from "../features/services/serviceCatalog";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import type { Service } from "../types";
 import { ActionButton } from "./ActionButton";
+import { DurationPickerField } from "./DurationPickerField";
 import { FullscreenModal } from "./FullscreenModal";
 
 type ServiceEditorModalProps = {
@@ -201,8 +202,10 @@ export function ServiceEditorModal({
         </View>
       }
     >
-      <KeyboardAvoidingView behavior="padding" style={styles.body}>
+      <View style={styles.body}>
         <ScrollView
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="interactive"
           contentContainerStyle={styles.form}
           keyboardShouldPersistTaps="handled"
           pointerEvents={isTranslating ? "none" : "auto"}
@@ -395,13 +398,12 @@ export function ServiceEditorModal({
           </View>
           <View style={styles.row}>
             <View style={styles.rowField}>
-              <Field
+              <DurationPickerField
                 error={validationError === "durationMinutes"}
-                keyboardType="number-pad"
                 label={t("mobile.serviceDuration")}
-                onChangeText={(durationMinutes) =>
-                  updateDraft({ durationMinutes })
-                }
+                locale={locale}
+                onChange={(durationMinutes) => updateDraft({ durationMinutes })}
+                t={t}
                 value={draft.durationMinutes}
               />
             </View>
@@ -417,13 +419,40 @@ export function ServiceEditorModal({
           </View>
           <View style={styles.row}>
             <View style={styles.rowField}>
-              <Field
-                error={validationError === "currency"}
-                autoCapitalize="characters"
-                label={t("mobile.serviceCurrency")}
-                onChangeText={(currency) => updateDraft({ currency })}
-                value={draft.currency}
-              />
+              <View style={styles.field}>
+                <Text style={styles.label}>{t("mobile.serviceCurrency")}</Text>
+                <View
+                  accessibilityRole="radiogroup"
+                  style={styles.categoryOptions}
+                >
+                  {serviceCurrencies.map((currency) => {
+                    const selected =
+                      draft.currency.trim().toUpperCase() === currency;
+                    return (
+                      <Pressable
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: selected }}
+                        key={currency}
+                        onPress={() => updateDraft({ currency })}
+                        style={[
+                          styles.categoryOption,
+                          selected && styles.categoryOptionSelected,
+                          validationError === "currency" && styles.inputError,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.categoryOptionText,
+                            selected && styles.categoryOptionTextSelected,
+                          ]}
+                        >
+                          {currency}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
             </View>
             <View style={styles.rowField}>
               <Field
@@ -460,7 +489,7 @@ export function ServiceEditorModal({
             </View>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </FullscreenModal>
   );
 }
@@ -570,7 +599,7 @@ const styles = StyleSheet.create({
   field: { gap: 8, marginTop: 16 },
   form: { padding: 20, paddingBottom: 40 },
   input: {
-    ...typography.body,
+    ...typography.input,
     borderColor: colors.border,
     borderRadius: radii.control,
     borderWidth: StyleSheet.hairlineWidth,
@@ -587,6 +616,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   multilineInput: {
+    lineHeight: typography.body.lineHeight,
     borderRadius: radii.surface,
     height: 96,
     minHeight: 96,

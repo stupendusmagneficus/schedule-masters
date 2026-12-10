@@ -11,8 +11,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -512,11 +510,10 @@ export function ManualBookingModal({
         </View>
       }
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.body}
-      >
+      <View style={styles.body}>
         <ScrollView
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="interactive"
           contentContainerStyle={styles.form}
           keyboardShouldPersistTaps="handled"
         >
@@ -763,7 +760,7 @@ export function ManualBookingModal({
             </>
           ) : null}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </FullscreenModal>
   );
 }
@@ -1178,7 +1175,7 @@ const styles = StyleSheet.create({
   form: { gap: 4, padding: 20, paddingBottom: 32 },
   helper: { ...typography.caption, color: colors.secondaryText },
   input: {
-    ...typography.body,
+    ...typography.input,
     borderColor: colors.border,
     borderRadius: radii.control,
     borderWidth: StyleSheet.hairlineWidth,
@@ -1208,6 +1205,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   multilineInput: {
+    lineHeight: typography.body.lineHeight,
     borderRadius: radii.surface,
     minHeight: 96,
     paddingTop: 14,

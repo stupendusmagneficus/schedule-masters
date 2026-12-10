@@ -1,10 +1,7 @@
-import {
-  formatDuration,
-  type MessageKey,
-  type SupportedLocale,
-} from "@schedule-app/i18n";
+import type { MessageKey, SupportedLocale } from "@schedule-app/i18n";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { BookingIntervalField } from "../../components/BookingIntervalField";
+import { DurationPickerField } from "../../components/DurationPickerField";
 import type {
   OnboardingDraft,
   SetupTranslator,
@@ -57,19 +54,14 @@ export function ServiceStep({
           {t(errorKey)}
         </Text>
       )}
-      <Text style={styles.label}>{t("workspace.durationPlaceholder")} *</Text>
-      <TextInput
-        keyboardType="number-pad"
-        onChangeText={(value) => onChange({ duration: value })}
-        placeholder={t("workspace.durationPlaceholder")}
-        style={styles.input}
+      <DurationPickerField
+        error={errorKey === "workspace.durationInvalid"}
+        label={`${t("workspace.durationPlaceholder")} *`}
+        locale={locale}
+        onChange={(duration) => onChange({ duration })}
+        t={t}
         value={draft.duration}
       />
-      {/^\d+$/.test(draft.duration) && Number(draft.duration) > 0 && (
-        <Text style={styles.durationPreview}>
-          {formatDuration(Number(draft.duration), locale)}
-        </Text>
-      )}
       {errorKey === "workspace.durationInvalid" && (
         <Text accessibilityRole="alert" style={styles.error}>
           {t(errorKey)}
@@ -114,7 +106,6 @@ const styles = StyleSheet.create({
     color: colors.secondaryText,
     padding: 12,
   },
-  durationPreview: { ...typography.caption, color: colors.secondaryText },
   error: { ...typography.caption, color: colors.danger },
   input: {
     backgroundColor: colors.surface,

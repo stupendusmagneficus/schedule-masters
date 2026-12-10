@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   field: { gap: 8 },
   footer: { gap: 8 },
   input: {
-    ...typography.body,
+    ...typography.input,
     borderColor: colors.border,
     borderRadius: radii.control,
     borderWidth: StyleSheet.hairlineWidth,

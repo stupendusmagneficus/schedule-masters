@@ -121,7 +121,11 @@ export function RescheduleAppointmentModal({
       title={t("mobile.rescheduleBooking")}
       visible={visible}
     >
-      <ScrollView contentContainerStyle={styles.form}>
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
+        contentContainerStyle={styles.form}
+      >
         <Text style={styles.description}>
           {t("mobile.rescheduleBookingDescription")}
         </Text>

@@ -145,7 +145,11 @@ export function AvailabilityDateOverrideModal({
         </View>
       }
     >
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
+        contentContainerStyle={styles.content}
+      >
         <Text style={styles.date}>{dateLabel}</Text>
         <Text style={styles.description}>
           {t("mobile.calendarDaySettingsDescription")}

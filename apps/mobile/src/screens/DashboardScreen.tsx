@@ -533,6 +533,8 @@ export function DashboardScreen({
   return (
     <SafeAreaView edges={["top"]} style={styles.screen}>
       <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
         contentContainerStyle={[
           styles.content,
           isFullscreenMonthCalendar && styles.monthCalendarContent,

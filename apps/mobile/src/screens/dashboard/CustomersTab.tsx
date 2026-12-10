@@ -515,7 +515,7 @@ const styles = StyleSheet.create({
   errorState: { alignItems: "flex-start", gap: 4 },
   retryButton: { alignSelf: "flex-start", marginLeft: -10 },
   search: {
-    ...typography.body,
+    ...typography.input,
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderRadius: radii.control,

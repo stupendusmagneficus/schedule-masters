@@ -3,6 +3,11 @@ export const typography = {
     fontSize: 16,
     lineHeight: 24,
   },
+  // Single-line inputs: iOS draws a TextInput's lineHeight above the baseline,
+  // which pushes the text below the vertical centre of the field.
+  input: {
+    fontSize: 16,
+  },
   caption: {
     fontSize: 12,
     lineHeight: 16,

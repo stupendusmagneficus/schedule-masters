@@ -89,11 +89,15 @@ describe("service catalog validation", () => {
     );
   });
 
-  it("requires an uppercase three-letter currency code", () => {
+  it("accepts only Czech crowns and euros", () => {
     expect(validateServiceDraft({ ...validDraft, currency: "cz" })).toBe(
       "currency",
     );
+    expect(validateServiceDraft({ ...validDraft, currency: "USD" })).toBe(
+      "currency",
+    );
     expect(validateServiceDraft({ ...validDraft, currency: "CZK" })).toBeNull();
+    expect(validateServiceDraft({ ...validDraft, currency: "eur" })).toBeNull();
   });
 
   it("maps an existing service to an editable draft", () => {

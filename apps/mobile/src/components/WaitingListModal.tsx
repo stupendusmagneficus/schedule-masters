@@ -709,7 +709,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   input: {
-    ...typography.body,
+    ...typography.input,
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderRadius: radii.control,
@@ -719,6 +719,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   note: {
+    lineHeight: typography.body.lineHeight,
     borderRadius: radii.surface,
     minHeight: 84,
     paddingTop: 12,

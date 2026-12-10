@@ -106,7 +106,11 @@ export function WeeklyAvailabilityModal({
         </View>
       }
     >
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
+        contentContainerStyle={styles.content}
+      >
         <Text style={styles.description}>
           {t("mobile.calendarWeeklyDescription")}
         </Text>

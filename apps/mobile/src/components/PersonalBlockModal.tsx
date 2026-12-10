@@ -1,8 +1,6 @@
 import type { MessageKey, SupportedLocale } from "@schedule-app/i18n";
 import { useEffect, useState } from "react";
 import {
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -157,11 +155,10 @@ export function PersonalBlockModal({
         </View>
       }
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.body}
-      >
+      <View style={styles.body}>
         <ScrollView
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="interactive"
           contentContainerStyle={styles.form}
           keyboardShouldPersistTaps="handled"
         >
@@ -214,7 +211,7 @@ export function PersonalBlockModal({
             value={draft.reason}
           />
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </FullscreenModal>
   );
 }
@@ -285,7 +282,7 @@ const styles = StyleSheet.create({
   field: { gap: 6 },
   form: { gap: 18, padding: 20, paddingBottom: 32 },
   input: {
-    ...typography.body,
+    ...typography.input,
     borderColor: colors.border,
     borderRadius: radii.control,
     borderWidth: StyleSheet.hairlineWidth,
