@@ -157,7 +157,11 @@ export function BulkAvailabilityOverrideModal({
         </View>
       }
     >
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
+        contentContainerStyle={styles.content}
+      >
         <Text style={styles.description}>{t(descriptionKey)}</Text>
         <Text style={styles.selectedCount}>
           {t("mobile.calendarSelectedDatesCount").replace(

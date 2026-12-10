@@ -48,7 +48,11 @@ export function WaitingListMatchesModal({
       title={t("mobile.waitingListMatches")}
       visible={visible}
     >
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
+        contentContainerStyle={styles.content}
+      >
         <Text style={styles.helper}>
           {t("mobile.waitingListMatchesDescription")}
         </Text>

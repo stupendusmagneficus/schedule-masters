@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   field: { gap: 8 },
   customField: { gap: 4 },
   customInput: {
-    ...typography.body,
+    ...typography.input,
     borderColor: colors.border,
     borderRadius: radii.control,
     borderWidth: 1,

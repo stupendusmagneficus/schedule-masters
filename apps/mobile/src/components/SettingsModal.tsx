@@ -53,6 +53,8 @@ export function SettingsModal({
         visible={visible}
       >
         <ScrollView
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="interactive"
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >

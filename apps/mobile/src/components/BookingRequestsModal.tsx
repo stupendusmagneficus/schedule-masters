@@ -71,7 +71,11 @@ export function BookingRequestsModal({
       title={t("mobile.bookingRequests")}
       visible={visible}
     >
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
+        contentContainerStyle={styles.content}
+      >
         {actionError ? (
           <Text accessibilityRole="alert" style={styles.error}>
             {actionError}

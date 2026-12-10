@@ -9,6 +9,10 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 
 import type { Service } from "../../types";
 
+/** Masters in Czechia price services in Czech crowns or euros only. */
+export const serviceCurrencies = ["CZK", "EUR"] as const;
+export type ServiceCurrency = (typeof serviceCurrencies)[number];
+
 export type ServiceDraft = {
   readonly bufferAfterMinutes: string;
   readonly bufferBeforeMinutes: string;
@@ -146,7 +150,11 @@ export function validateServiceDraft(
   if (!Number.isFinite(price) || price < 0 || price > 1_000_000) {
     return "priceAmount";
   }
-  if (!/^[A-Z]{3}$/.test(draft.currency.trim().toUpperCase())) {
+  if (
+    !serviceCurrencies.includes(
+      draft.currency.trim().toUpperCase() as ServiceCurrency,
+    )
+  ) {
     return "currency";
   }
   if (!isIntegerInRange(draft.sortOrder, 0, 100_000)) return "sortOrder";

@@ -282,7 +282,11 @@ export function ManualBookingServicesField({
               {t("mobile.manualBookingCurrencyMismatch")}
             </Text>
           ) : null}
-          <ScrollView contentContainerStyle={styles.serviceList}>
+          <ScrollView
+            automaticallyAdjustKeyboardInsets
+            keyboardDismissMode="interactive"
+            contentContainerStyle={styles.serviceList}
+          >
             {groupedServices.length ? (
               groupedServices.map(([group, items]) => (
                 <View key={group} style={styles.group}>
@@ -480,7 +484,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   searchInput: {
-    ...typography.body,
+    ...typography.input,
     color: colors.primaryText,
     flex: 1,
     paddingVertical: 8,

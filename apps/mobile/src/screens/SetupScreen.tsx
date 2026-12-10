@@ -242,7 +242,6 @@ export function SetupScreen({
         <SetupCompleteStep
           bookingWebUrl={mobileEnv.bookingWebUrl}
           draft={draft}
-          locale={locale}
           onOpenBooking={() =>
             void Linking.openURL(
               buildBookingUrl(mobileEnv.bookingWebUrl, draft.slug),

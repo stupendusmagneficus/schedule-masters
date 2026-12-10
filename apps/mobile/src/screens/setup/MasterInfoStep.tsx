@@ -6,7 +6,10 @@ import type {
 } from "../../features/workspace/setupTypes";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
-import { normalizeBookingSlug } from "../../utils/slug";
+import {
+  normalizeBookingSlug,
+  normalizeBookingSlugInput,
+} from "../../utils/slug";
 
 type MasterInfoStepProps = {
   readonly draft: OnboardingDraft;
@@ -38,8 +41,10 @@ export function MasterInfoStep({
       <Text style={styles.label}>{t("workspace.slugPlaceholder")} *</Text>
       <TextInput
         autoCapitalize="none"
+        autoCorrect={false}
+        onBlur={() => onChange({ slug: normalizeBookingSlug(draft.slug) })}
         onChangeText={(value) =>
-          onChange({ slug: normalizeBookingSlug(value) })
+          onChange({ slug: normalizeBookingSlugInput(value) })
         }
         placeholder={t("workspace.slugPlaceholder")}
         style={styles.input}

@@ -735,7 +735,7 @@ const styles = StyleSheet.create({
   helper: { ...typography.body, color: colors.secondaryText },
   pressed: { opacity: 0.82 },
   paymentInput: {
-    ...typography.body,
+    ...typography.input,
     borderColor: colors.border,
     borderRadius: radii.control,
     borderWidth: 1,
