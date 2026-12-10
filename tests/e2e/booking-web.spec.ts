@@ -339,11 +339,11 @@ test.describe("public booking web", () => {
       .filter({ hasText: "Pedicure" });
     await pedicure.click();
     await expect(page.locator(".selected-services-summary")).toContainText(
-      "2 hours",
+      "2 h",
     );
     await page.getByRole("button", { name: "Remove Pedicure" }).click();
     await expect(page.locator(".selected-services-summary")).toContainText(
-      "1 hour",
+      "1 h",
     );
     await pedicure.click();
     await page.getByLabel("Choose a date").fill("2030-01-03");

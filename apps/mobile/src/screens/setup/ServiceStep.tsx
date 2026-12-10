@@ -1,4 +1,8 @@
-import type { MessageKey, SupportedLocale } from "@schedule-app/i18n";
+import {
+  formatDuration,
+  type MessageKey,
+  type SupportedLocale,
+} from "@schedule-app/i18n";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { BookingIntervalField } from "../../components/BookingIntervalField";
 import type {
@@ -61,6 +65,11 @@ export function ServiceStep({
         style={styles.input}
         value={draft.duration}
       />
+      {/^\d+$/.test(draft.duration) && Number(draft.duration) > 0 && (
+        <Text style={styles.durationPreview}>
+          {formatDuration(Number(draft.duration), locale)}
+        </Text>
+      )}
       {errorKey === "workspace.durationInvalid" && (
         <Text accessibilityRole="alert" style={styles.error}>
           {t(errorKey)}
@@ -105,6 +114,7 @@ const styles = StyleSheet.create({
     color: colors.secondaryText,
     padding: 12,
   },
+  durationPreview: { ...typography.caption, color: colors.secondaryText },
   error: { ...typography.caption, color: colors.danger },
   input: {
     backgroundColor: colors.surface,

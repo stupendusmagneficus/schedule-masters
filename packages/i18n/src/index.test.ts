@@ -113,32 +113,44 @@ describe("translations and formatting", () => {
     expect(formatCurrency(149.5, "en")).toMatch(/^CZK\s149\.50$/);
   });
 
-  it("formats durations as localized hours and minutes without rounding", () => {
-    expect(formatDuration(90, "ru")).toBe("1 час и 30 минут");
-    expect(formatDuration(70, "ru")).toBe("1 час и 10 минут");
-    expect(formatDuration(270, "ru")).toBe("4 часа и 30 минут");
-    expect(formatDuration(60, "en")).toBe("1 hour");
-    expect(formatDuration(0, "cz")).toBe("0 minut");
+  it("formats durations as compact hours and minutes in every locale", () => {
+    expect(formatDuration(90, "ru")).toBe("1 ч 30 мин");
+    expect(formatDuration(70, "ru")).toBe("1 ч 10 мин");
+    expect(formatDuration(270, "ru")).toBe("4 ч 30 мин");
+    expect(formatDuration(45, "ru")).toBe("45 мин");
+    expect(formatDuration(60, "en")).toBe("1 h");
+    expect(formatDuration(90, "cz")).toBe("1 h 30 min");
+    expect(formatDuration(90, "sk")).toBe("1 h 30 min");
+    expect(formatDuration(90, "uk")).toBe("1 год 30 хв");
+    expect(formatDuration(0, "cz")).toBe("0 min");
+    expect(formatDuration(Number.NaN, "cz")).toBe("0 min");
   });
 
-  it("formats hours and minutes without Intl.ListFormat (Hermes on iOS)", () => {
+  it("does not depend on Intl unit formatting (Hermes on iOS shows seconds)", () => {
+    const numberFormat = Intl.NumberFormat;
     const listFormat = Intl.ListFormat;
     Reflect.deleteProperty(Intl, "ListFormat");
+    Object.defineProperty(Intl, "NumberFormat", {
+      configurable: true,
+      value: () => {
+        throw new Error("Intl.NumberFormat must not be used for durations");
+      },
+      writable: true,
+    });
     try {
-      expect(formatDuration(90, "cz")).toBe("1 hodina 30 minut");
+      expect(formatDuration(90, "ru")).toBe("1 ч 30 мин");
     } finally {
+      Object.defineProperty(Intl, "NumberFormat", {
+        configurable: true,
+        value: numberFormat,
+        writable: true,
+      });
       Object.defineProperty(Intl, "ListFormat", {
         configurable: true,
         value: listFormat,
         writable: true,
       });
     }
-  });
-
-  it("formats short durations for dense list rows", () => {
-    expect(formatDuration(90, "cz", "short")).toBe("1 h 30 min");
-    expect(formatDuration(60, "en", "short")).toBe("1 hr");
-    expect(formatDuration(45, "ru", "short")).toBe("45 мин");
   });
 
   it("uses Slovak and Ukrainian Intl locales for dates and currency", () => {

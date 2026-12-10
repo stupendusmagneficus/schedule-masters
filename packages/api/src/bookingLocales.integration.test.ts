@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { createSupabaseClient } from "./supabase/client";
 import {
+  createAnonymousTestClientWithOwnIp,
   createAuthenticatedTestUser,
   createSupabaseAdminTestClient,
 } from "./supabase.integration.helpers";
@@ -18,7 +18,12 @@ describe("public booking preserves all supported customer locales", () => {
       async () => {
         if (!url || !publishableKey || !serviceRoleKey) return;
         const admin = createSupabaseAdminTestClient({ url, serviceRoleKey });
-        const anonymous = createSupabaseClient({ url, publishableKey });
+        // Own client IP: the shared runner IP may already be spent by the
+        // rate-limit tests in other files.
+        const anonymous = createAnonymousTestClientWithOwnIp({
+          publishableKey,
+          url,
+        });
         const workspaceId = randomUUID();
         const slug = `locale-${randomUUID()}`;
         let userId: string | undefined;

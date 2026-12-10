@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { createSupabaseClient } from "./supabase/client";
 import {
+  createAnonymousTestClientWithOwnIp,
   createAuthenticatedTestUser,
   createSupabaseAdminTestClient,
 } from "./supabase.integration.helpers";
@@ -2647,14 +2648,19 @@ describe("Supabase public booking contract", () => {
   );
 
   integrationTest("limits new public booking attempts", async () => {
-    if (!supabase) return;
+    if (!supabaseUrl || !supabasePublishableKey) return;
+    // Exhaust only this test's own IP budget, never the runner's shared one.
+    const flooder = createAnonymousTestClientWithOwnIp({
+      publishableKey: supabasePublishableKey,
+      url: supabaseUrl,
+    });
 
     const firstDate = new Date("2030-01-07T00:00:00Z");
     const errors: string[] = [];
 
     for (let attempt = 0; attempt < 50; attempt += 1) {
       const bookingDate = firstDate.toISOString().slice(0, 10);
-      const slots = await supabase.rpc("get_public_available_slots", {
+      const slots = await flooder.rpc("get_public_available_slots", {
         p_date: bookingDate,
         p_service_id: serviceId,
         p_slug: "demo-studio",
@@ -2662,7 +2668,7 @@ describe("Supabase public booking contract", () => {
       const slot = slots.data?.[0];
 
       if (slot?.starts_at) {
-        const booking = await supabase.rpc("create_public_booking", {
+        const booking = await flooder.rpc("create_public_booking", {
           p_email: `quota-${attempt}@example.test`,
           p_idempotency_key: `quota-${Date.now()}-${attempt}`,
           p_name: `Quota test ${attempt}`,

@@ -3253,41 +3253,40 @@ export function formatTime(
   return new Intl.DateTimeFormat(getIntlLocale(locale), options).format(value);
 }
 
+const durationUnits: Record<
+  SupportedLocale,
+  { readonly hour: string; readonly minute: string }
+> = {
+  en: { hour: "h", minute: "min" },
+  cz: { hour: "h", minute: "min" },
+  sk: { hour: "h", minute: "min" },
+  ru: { hour: "ч", minute: "мин" },
+  uk: { hour: "год", minute: "хв" },
+};
+
+/**
+ * Formats a duration in minutes as compact hours and minutes, for example
+ * "1 h 30 min" or "1 ч 30 мин". Every screen uses this one format.
+ *
+ * It deliberately avoids Intl unit formatting: Hermes on iOS formats
+ * `style: "unit"` through NSMeasurementFormatter, which converts minutes to
+ * the locale's preferred duration unit, so pilot users saw seconds.
+ */
 export function formatDuration(
   minutes: number,
   locale: SupportedLocale,
-  style: "long" | "short" = "long",
 ): string {
-  const safeMinutes = Math.max(0, Math.floor(minutes));
+  const safeMinutes = Number.isFinite(minutes)
+    ? Math.max(0, Math.floor(minutes))
+    : 0;
   const hours = Math.floor(safeMinutes / 60);
   const remainder = safeMinutes % 60;
-  const formatter = new Intl.NumberFormat(getIntlLocale(locale), {
-    style: "unit",
-    unit: "minute",
-    unitDisplay: style,
-  });
+  const units = durationUnits[locale] ?? durationUnits[fallbackLocale];
   const parts = [
-    ...(hours
-      ? [
-          new Intl.NumberFormat(getIntlLocale(locale), {
-            style: "unit",
-            unit: "hour",
-            unitDisplay: style,
-          }).format(hours),
-        ]
-      : []),
-    ...(remainder ? [formatter.format(remainder)] : []),
+    ...(hours ? [`${hours} ${units.hour}`] : []),
+    ...(remainder || !hours ? [`${remainder} ${units.minute}`] : []),
   ];
-  if (!parts.length) return formatter.format(0);
-  // Hermes on iOS has no Intl.ListFormat; calling it there crashes the app.
-  return parts.length === 1
-    ? parts[0]
-    : style === "short" || typeof Intl.ListFormat !== "function"
-      ? parts.join(" ")
-      : new Intl.ListFormat(getIntlLocale(locale), {
-          style: "long",
-          type: "conjunction",
-        }).format(parts);
+  return parts.join(" ");
 }
 
 export function formatDateTime(
