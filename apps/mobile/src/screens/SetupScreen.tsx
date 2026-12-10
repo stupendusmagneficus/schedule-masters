@@ -15,6 +15,7 @@ import {
 import {
   getSetupErrorMessageKey,
   getSetupValidationMessageKey,
+  isSetupAccountMissing,
 } from "../features/workspace/setupErrorMessage";
 import {
   createDefaultOnboardingDraft,
@@ -38,11 +39,12 @@ import { SetupCompleteStep } from "./setup/SetupCompleteStep";
 type SetupScreenProps = {
   readonly locale: SupportedLocale;
   readonly onComplete: () => void;
+  readonly onSignOut: () => void;
+  readonly signingOut: boolean;
   readonly userId: string;
 };
 
 const inlineMessageKeys: ReadonlyArray<MessageKey> = [
-  "workspace.setupInvalidSlug",
   "workspace.priceInvalid",
   "workspace.durationInvalid",
   "workspace.bookingIntervalInvalid",
@@ -51,7 +53,32 @@ const inlineMessageKeys: ReadonlyArray<MessageKey> = [
   "workspace.setupInvalidService",
 ];
 
-export function SetupScreen({ locale, onComplete, userId }: SetupScreenProps) {
+const serviceMessageKeys: ReadonlyArray<MessageKey> = [
+  "workspace.priceInvalid",
+  "workspace.durationInvalid",
+  "workspace.bookingIntervalInvalid",
+  "workspace.setupInvalidService",
+];
+
+const slugMessageKeys: ReadonlyArray<MessageKey> = [
+  "workspace.setupInvalidSlug",
+  "workspace.settingsSlugTaken",
+];
+
+// Server errors arrive on the last step; show them on the step that owns the field.
+function getStepForMessage(key: MessageKey, current: SetupStep): SetupStep {
+  if (slugMessageKeys.includes(key)) return 1;
+  if (serviceMessageKeys.includes(key)) return 2;
+  return current;
+}
+
+export function SetupScreen({
+  locale,
+  onComplete,
+  onSignOut,
+  signingOut,
+  userId,
+}: SetupScreenProps) {
   const [draft, setDraft] = useState<OnboardingDraft>(() =>
     createDefaultOnboardingDraft(locale),
   );
@@ -134,7 +161,13 @@ export function SetupScreen({ locale, onComplete, userId }: SetupScreenProps) {
         p_working_days: [...draft.workingDays],
       });
       if (error) {
-        setMessageKey(getSetupErrorMessageKey(error));
+        if (isSetupAccountMissing(error)) {
+          onSignOut();
+          return;
+        }
+        const key = getSetupErrorMessageKey(error);
+        setMessageKey(key);
+        setStep((current) => getStepForMessage(key, current));
         return;
       }
       await clearOnboardingDraft(userId);
@@ -156,7 +189,12 @@ export function SetupScreen({ locale, onComplete, userId }: SetupScreenProps) {
     : false;
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView
+      automaticallyAdjustKeyboardInsets
+      contentContainerStyle={styles.container}
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
+    >
       <View style={styles.header}>
         <Text style={styles.eyebrow}>{t("workspace.setupEyebrow")}</Text>
         <Text style={styles.title}>
@@ -230,6 +268,17 @@ export function SetupScreen({ locale, onComplete, userId }: SetupScreenProps) {
           onNext={() => void continueOnboarding()}
           t={t}
           step={step as Exclude<SetupStep, 4>}
+        />
+      )}
+      {step < 4 && (
+        <ActionButton
+          disabled={busy || signingOut}
+          label={t("mobile.signOut")}
+          loading={signingOut}
+          onPress={onSignOut}
+          size="compact"
+          style={styles.actionButton}
+          variant="quiet"
         />
       )}
     </ScrollView>

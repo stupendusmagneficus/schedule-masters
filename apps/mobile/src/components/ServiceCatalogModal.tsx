@@ -140,6 +140,8 @@ export function ServiceCatalogModal({
         visible={visible}
       >
         <ScrollView
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="interactive"
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >

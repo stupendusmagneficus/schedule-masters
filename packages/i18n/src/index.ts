@@ -3279,9 +3279,10 @@ export function formatDuration(
     ...(remainder ? [formatter.format(remainder)] : []),
   ];
   if (!parts.length) return formatter.format(0);
+  // Hermes on iOS has no Intl.ListFormat; calling it there crashes the app.
   return parts.length === 1
     ? parts[0]
-    : style === "short"
+    : style === "short" || typeof Intl.ListFormat !== "function"
       ? parts.join(" ")
       : new Intl.ListFormat(getIntlLocale(locale), {
           style: "long",
