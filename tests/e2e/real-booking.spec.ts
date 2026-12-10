@@ -94,7 +94,7 @@ test("master manages bookings and a working day with a real backend", async ({
       .filter({ hasText: "Pedicure" })
       .click();
     await expect(page.locator(".selected-services-summary")).toContainText(
-      "1 hour",
+      "1 h",
     );
     await page.getByLabel("Choose a date").fill(today);
     const slotsResponse = page.waitForResponse((response) => {

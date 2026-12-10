@@ -537,7 +537,7 @@ function AppointmentRow({
         <Text style={styles.serviceName}>{appointment.clientName}</Text>
         <Text style={styles.helper}>
           {appointment.startsAt} · {appointment.serviceName} ·{" "}
-          {formatDuration(appointment.durationMinutes, locale, "short")}
+          {formatDuration(appointment.durationMinutes, locale)}
         </Text>
       </View>
       <AppointmentStatusBadge label={statusLabel} status={appointment.status} />
@@ -586,7 +586,7 @@ function MasterAppointmentRow({
             timeZone: timezone,
           })}{" "}
           · {appointment.service_name} ·{" "}
-          {formatDuration(appointment.duration_minutes, locale, "short")}
+          {formatDuration(appointment.duration_minutes, locale)}
         </Text>
       </View>
       <AppointmentStatusBadge label={statusLabel} status={status} />

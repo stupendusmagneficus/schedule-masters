@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   createClient,
   type SupabaseClient,
@@ -26,6 +27,32 @@ export function createSupabaseAdminTestClient({
       persistSession: false,
     },
   });
+}
+
+/**
+ * An anonymous public-booking client with its own client IP. The per-IP
+ * booking budget (30 requests per 5 minutes) stays unchanged; this only keeps
+ * one test from spending another test's budget when files share one runner IP.
+ */
+export function createAnonymousTestClientWithOwnIp({
+  publishableKey,
+  url,
+}: {
+  publishableKey: string;
+  url: string;
+}): TestClient {
+  return createClient<Database>(url, publishableKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+    global: { headers: { "cf-connecting-ip": randomTestIp() } },
+  });
+}
+
+export function randomTestIp(): string {
+  const hex = randomUUID().replaceAll("-", "");
+  return `2001:db8:${hex.slice(0, 4)}:${hex.slice(4, 8)}::1`;
 }
 
 export async function createAuthenticatedTestUser({
