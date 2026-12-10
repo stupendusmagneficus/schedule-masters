@@ -7,6 +7,7 @@ import {
   AppointmentStatusBadge,
   getAppointmentStatusLabel,
 } from "../../components/AppointmentStatusBadge";
+import { infoCardPadding } from "../../components/InfoCard";
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
 import type { PersonalBlock } from "../../features/availability/personalBlocks";
 import {
@@ -23,6 +24,8 @@ type DayTimelineProps = {
   readonly onPressAppointment?: (appointment: MasterAppointment) => void;
   readonly onPressBlock?: (block: PersonalBlock) => void;
   readonly onPressEmptySlot?: (minute: number) => void;
+  /** Row start minute kept highlighted while its time sheet is open. */
+  readonly highlightedMinute?: number | null;
   readonly locale: SupportedLocale;
   readonly selectedDate: string;
   readonly t: (key: MessageKey) => string;
@@ -31,6 +34,7 @@ type DayTimelineProps = {
 };
 
 export function DayTimeline({
+  highlightedMinute = null,
   onPressAppointment,
   onPressBlock,
   onPressEmptySlot,
@@ -82,11 +86,16 @@ export function DayTimeline({
               accessibilityHint={t("mobile.calendarTapToBook")}
               accessibilityLabel={`${slot.label}, ${t("mobile.calendarTapToBook")}`}
               accessibilityRole="button"
+              accessibilityState={{
+                selected: highlightedMinute === slot.minute,
+              }}
               key={slot.minute}
               onPress={() => onPressEmptySlot?.(slot.minute)}
               style={({ pressed }) => [
                 styles.gridRow,
-                pressed && onPressEmptySlot && styles.gridRowPressed,
+                ((pressed && onPressEmptySlot) ||
+                  highlightedMinute === slot.minute) &&
+                  styles.gridRowPressed,
               ]}
             >
               <View style={styles.timeColumn}>
@@ -303,9 +312,9 @@ const styles = StyleSheet.create({
   },
   currentTimeIndicator: {
     height: 20,
-    left: 0,
+    left: infoCardPadding,
     position: "absolute",
-    right: 0,
+    right: infoCardPadding,
     zIndex: 2,
   },
   currentTimeLabel: {
@@ -331,11 +340,11 @@ const styles = StyleSheet.create({
   },
   event: {
     borderLeftWidth: 4,
-    left: 58,
+    left: infoCardPadding + 58,
     paddingHorizontal: 10,
     paddingVertical: 6,
     position: "absolute",
-    right: 0,
+    right: infoCardPadding,
   },
   eventHeader: {
     alignItems: "center",
@@ -359,10 +368,16 @@ const styles = StyleSheet.create({
     borderLeftWidth: StyleSheet.hairlineWidth,
     flex: 1,
   },
-  gridRow: { flexDirection: "row", height: timelineSlotHeight },
+  // Rows bleed to the card edges so a pressed or selected row is highlighted
+  // across the whole card width, not only inside its padding.
+  gridRow: {
+    flexDirection: "row",
+    height: timelineSlotHeight,
+    paddingHorizontal: infoCardPadding,
+  },
   gridRowPressed: { backgroundColor: colors.accentSoft },
   helper: { ...typography.body, color: colors.secondaryText },
   timeColumn: { alignItems: "flex-start", width: 58 },
   timeLabel: { ...typography.caption, color: colors.secondaryText },
-  timeline: { overflow: "hidden" },
+  timeline: { marginHorizontal: -infoCardPadding, overflow: "hidden" },
 });

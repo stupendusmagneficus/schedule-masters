@@ -1,6 +1,10 @@
 import type { Database } from "@schedule-app/api";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { collectCustomerPages } from "../customers/customerPagination";
+import {
+  loadSlotOptionsWithFallback,
+  type MasterSlotOption,
+} from "./slotOptions";
 
 export type ManualBookingCustomer =
   Database["public"]["Functions"]["list_master_customers"]["Returns"][number];
@@ -113,17 +117,16 @@ export async function listMasterAvailableSlots(
   workspaceId: string,
   serviceIds: readonly string[],
   date: string,
-): Promise<AvailableSlot[]> {
-  const { data, error } = await client.rpc(
-    "get_master_available_slots_for_services",
-    {
-      p_date: date,
-      p_service_ids: [...serviceIds],
-      p_workspace_id: workspaceId,
-    },
+): Promise<MasterSlotOption[]> {
+  const params = {
+    p_date: date,
+    p_service_ids: [...serviceIds],
+    p_workspace_id: workspaceId,
+  };
+  return loadSlotOptionsWithFallback(
+    () => client.rpc("get_master_slot_options_for_services", params),
+    () => client.rpc("get_master_available_slots_for_services", params),
   );
-  if (error) throw new Error(error.message);
-  return data ?? [];
 }
 
 export async function listMasterMonthAvailableSlots(

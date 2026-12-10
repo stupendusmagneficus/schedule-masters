@@ -1,9 +1,9 @@
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import type { ReactNode } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
+import { SheetModal } from "./SheetModal";
 
 type BottomSheetProps = {
   readonly children: ReactNode;
@@ -21,61 +21,43 @@ export function BottomSheet({
   visible,
 }: BottomSheetProps) {
   return (
-    <Modal
-      accessibilityViewIsModal
-      animationType="slide"
-      onRequestClose={onClose}
+    <SheetModal
+      onClose={onClose}
+      sheetStyle={styles.sheet}
       statusBarTranslucent
-      transparent
       visible={visible}
     >
-      <View style={styles.overlay}>
-        <Pressable
-          accessibilityElementsHidden
-          accessible={false}
-          importantForAccessibility="no-hide-descendants"
-          onPress={onClose}
-          style={styles.backdrop}
-        />
-        <SafeAreaView edges={["bottom"]} style={styles.sheet}>
-          <View accessibilityElementsHidden style={styles.handleArea}>
-            <View style={styles.handle} />
-          </View>
-          <View style={styles.header}>
-            <View style={styles.headerSpacer} />
-            <Text
-              accessibilityRole="header"
-              numberOfLines={1}
-              style={styles.title}
-            >
-              {title}
-            </Text>
-            <Pressable
-              accessibilityLabel={closeLabel}
-              accessibilityRole="button"
-              hitSlop={4}
-              onPress={onClose}
-              style={({ pressed }) => [
-                styles.closeButton,
-                pressed && styles.pressed,
-              ]}
-            >
-              <MaterialCommunityIcons
-                color={colors.primaryText}
-                name="close"
-                size={26}
-              />
-            </Pressable>
-          </View>
-          {children}
-        </SafeAreaView>
+      <View accessibilityElementsHidden style={styles.handleArea}>
+        <View style={styles.handle} />
       </View>
-    </Modal>
+      <View style={styles.header}>
+        <View style={styles.headerSpacer} />
+        <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
+          {title}
+        </Text>
+        <Pressable
+          accessibilityLabel={closeLabel}
+          accessibilityRole="button"
+          hitSlop={4}
+          onPress={onClose}
+          style={({ pressed }) => [
+            styles.closeButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          <MaterialCommunityIcons
+            color={colors.primaryText}
+            name="close"
+            size={26}
+          />
+        </Pressable>
+      </View>
+      {children}
+    </SheetModal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFill },
   closeButton: {
     alignItems: "center",
     borderRadius: radii.control,
@@ -100,21 +82,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   headerSpacer: { width: 48 },
-  overlay: {
-    backgroundColor: colors.overlay,
-    flex: 1,
-    justifyContent: "flex-end",
-  },
   pressed: { opacity: 0.7 },
   sheet: {
-    alignSelf: "center",
     backgroundColor: colors.canvas,
-    bottom: 0,
     borderTopLeftRadius: radii.surface,
     borderTopRightRadius: radii.surface,
-    maxHeight: "85%",
+    flexShrink: 1,
     overflow: "hidden",
-    position: "absolute",
     width: "100%",
   },
   title: {

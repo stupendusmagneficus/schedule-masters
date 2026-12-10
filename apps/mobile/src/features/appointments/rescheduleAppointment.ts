@@ -1,7 +1,11 @@
 import type { Database } from "@schedule-app/api";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { AppointmentStatus, AvailableSlot } from "./manualBooking";
+import type { AppointmentStatus } from "./manualBooking";
+import {
+  loadSlotOptionsWithFallback,
+  type MasterSlotOption,
+} from "./slotOptions";
 
 type RescheduleClient = SupabaseClient<Database>;
 
@@ -25,14 +29,16 @@ export async function listRescheduleSlots(
   workspaceId: string,
   appointmentId: string,
   date: string,
-): Promise<AvailableSlot[]> {
-  const { data, error } = await client.rpc("get_master_reschedule_slots", {
+): Promise<MasterSlotOption[]> {
+  const params = {
     p_appointment_id: appointmentId,
     p_date: date,
     p_workspace_id: workspaceId,
-  });
-  if (error) throw new Error(error.message);
-  return data ?? [];
+  };
+  return loadSlotOptionsWithFallback(
+    () => client.rpc("get_master_reschedule_slot_options", params),
+    () => client.rpc("get_master_reschedule_slots", params),
+  );
 }
 
 export async function rescheduleMasterAppointment(

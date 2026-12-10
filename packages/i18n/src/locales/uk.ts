@@ -82,7 +82,7 @@ export const ukrainianMessages: Messages = {
   "workspace.durationPlaceholder": "Тривалість у хвилинах",
   "workspace.bookingIntervalLabel": "Інтервал між початками онлайн-запису",
   "workspace.bookingIntervalHelp":
-    "Визначає інтервал між початками онлайн-запису. У календарі майстер може створити запис із кроком 15 хвилин. Тривалість задається окремо для кожної послуги.",
+    "Крок задає час початку онлайн-запису. Під час створення запису ви спершу бачите той самий час, а будь-який час із кроком 15 хвилин доступний за кнопкою «Інший час». Тривалість задається окремо для кожної послуги.",
   "workspace.bookingInterval15": "Кожні 15 хв",
   "workspace.bookingInterval30": "Кожні 30 хв",
   "workspace.bookingInterval45": "Кожні 45 хв",
@@ -550,6 +550,12 @@ export const ukrainianMessages: Messages = {
   "mobile.manualBookingDate": "Дата *",
   "mobile.manualBookingTime": "Вільний час *",
   "mobile.manualBookingNoSlots": "На цю дату немає вільного часу.",
+  "mobile.slotsShowAllTimes": "Інший час · кожні 15 хв",
+  "mobile.slotsShowGridTimes": "Лише час онлайн-запису",
+  "mobile.slotsGridHint":
+    "Виділено час із кроком онлайн-запису. Запис поза цим кроком може закрити сусідні онлайн-вікна.",
+  "mobile.slotsNoGridTimes":
+    "За кроком онлайн-запису вільного часу немає. Показано всі варіанти з кроком 15 хвилин.",
   "mobile.manualBookingDuration": "Тривалість запису",
   "mobile.manualBookingPrice": "Ціна, Kč *",
   "mobile.manualBookingNote": "Примітка майстра",

@@ -1565,6 +1565,18 @@ export type Database = {
           starts_at: string
         }[]
       }
+      get_master_reschedule_slot_options: {
+        Args: {
+          p_appointment_id: string
+          p_date: string
+          p_workspace_id: string
+        }
+        Returns: {
+          ends_at: string
+          on_booking_grid: boolean
+          starts_at: string
+        }[]
+      }
       get_master_reschedule_slots: {
         Args: {
           p_appointment_id: string
@@ -1573,6 +1585,18 @@ export type Database = {
         }
         Returns: {
           ends_at: string
+          starts_at: string
+        }[]
+      }
+      get_master_slot_options_for_services: {
+        Args: {
+          p_date: string
+          p_service_ids: string[]
+          p_workspace_id: string
+        }
+        Returns: {
+          ends_at: string
+          on_booking_grid: boolean
           starts_at: string
         }[]
       }
