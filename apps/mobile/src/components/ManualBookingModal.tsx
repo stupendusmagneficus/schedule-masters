@@ -20,7 +20,6 @@ import {
 } from "react-native";
 
 import {
-  type AvailableSlot,
   createIdempotencyKey,
   createMasterBooking,
   createMasterRecurringBookings,
@@ -41,6 +40,7 @@ import {
   nextManualBookingStep,
   previousManualBookingStep,
 } from "../features/appointments/manualBookingFlow";
+import type { MasterSlotOption } from "../features/appointments/slotOptions";
 import type { CustomerProfile } from "../features/customers/customerDirectory";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
@@ -95,7 +95,7 @@ export function ManualBookingModal({
   const [customers, setCustomers] = useState<ManualBookingCustomer[]>([]);
   const [customerSearch, setCustomerSearch] = useState("");
   const [isExistingCustomer, setExistingCustomer] = useState(true);
-  const [slots, setSlots] = useState<AvailableSlot[]>([]);
+  const [slots, setSlots] = useState<MasterSlotOption[]>([]);
   const [isLoadingCustomers, setLoadingCustomers] = useState(false);
   const [isLoadingSlots, setLoadingSlots] = useState(false);
   const [isSaving, setSaving] = useState(false);
@@ -784,7 +784,7 @@ function TimeStep({
   readonly onChangeServices: (serviceIds: string[]) => void;
   readonly onSelectSlot: (startsAt: string) => void;
   readonly services: readonly Service[];
-  readonly slots: readonly AvailableSlot[];
+  readonly slots: readonly MasterSlotOption[];
   readonly t: (key: MessageKey) => string;
   readonly workspace: Workspace;
 }) {
@@ -956,7 +956,7 @@ function ReviewStep({
   readonly draft: ManualBookingDraft;
   readonly locale: SupportedLocale;
   readonly selectedServices: readonly Service[];
-  readonly slots: readonly AvailableSlot[];
+  readonly slots: readonly MasterSlotOption[];
   readonly t: (key: MessageKey) => string;
   readonly workspace: Workspace;
 }) {

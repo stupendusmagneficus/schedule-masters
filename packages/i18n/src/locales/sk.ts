@@ -81,7 +81,7 @@ export const slovakMessages: Messages = {
   "workspace.durationPlaceholder": "Trvanie v minútach",
   "workspace.bookingIntervalLabel": "Rozostup začiatkov online rezervácií",
   "workspace.bookingIntervalHelp":
-    "Určuje rozostup začiatkov online rezervácií. V kalendári môže majster vytvoriť rezerváciu po 15 minútach. Trvanie sa nastavuje zvlášť pri každej službe.",
+    "Určuje časy začiatku online rezervácií. Pri vytváraní rezervácie najprv uvidíte rovnaké časy, akýkoľvek čas po 15 minútach nájdete pod tlačidlom „Iný čas“. Dĺžka sa nastavuje zvlášť pri každej službe.",
   "workspace.bookingInterval15": "Každých 15 min",
   "workspace.bookingInterval30": "Každých 30 min",
   "workspace.bookingInterval45": "Každých 45 min",
@@ -552,6 +552,12 @@ export const slovakMessages: Messages = {
   "mobile.manualBookingDate": "Dátum *",
   "mobile.manualBookingTime": "Voľný čas *",
   "mobile.manualBookingNoSlots": "V tento deň nie sú voľné termíny.",
+  "mobile.slotsShowAllTimes": "Iný čas · po 15 min",
+  "mobile.slotsShowGridTimes": "Len časy online rezervácie",
+  "mobile.slotsGridHint":
+    "Zvýraznené časy zodpovedajú intervalu online rezervácie. Rezervácia mimo neho môže zablokovať okolité online termíny.",
+  "mobile.slotsNoGridTimes":
+    "V intervale online rezervácie nie je voľný čas. Zobrazené sú všetky časy po 15 minútach.",
   "mobile.manualBookingDuration": "Trvanie rezervácie",
   "mobile.manualBookingPrice": "Cena, Kč *",
   "mobile.manualBookingNote": "Poznámka majstra",

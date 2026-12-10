@@ -21,6 +21,10 @@ import { CalendarWorkloadLegend } from "./CalendarWorkloadLegend";
 import type { DashboardTabProps } from "./types";
 
 const MONTH_ROW_HEIGHT = 348;
+// Day cells reach this far into the sheet padding so seven 44 pt targets fit
+// on 320 pt screens. The list itself extends by the same amount; otherwise its
+// scroll view clips the outer (Monday and Sunday) circles.
+const GRID_BLEED = 11;
 
 type MonthItem = CalendarMonthEntry & {
   readonly days: readonly MonthCalendarDay[];
@@ -28,8 +32,6 @@ type MonthItem = CalendarMonthEntry & {
 
 type MonthCalendarProps = {
   readonly months: readonly MonthItem[];
-  readonly isLoadingPrevious: boolean;
-  readonly isLoadingNext: boolean;
   readonly loadPrevious: () => void;
   readonly loadNext: () => void;
   readonly locale: SupportedLocale;
@@ -52,8 +54,6 @@ type MonthCalendarProps = {
 
 export function MonthCalendar({
   months,
-  isLoadingPrevious,
-  isLoadingNext,
   loadPrevious,
   loadNext,
   locale,
@@ -152,6 +152,7 @@ export function MonthCalendar({
             days={item.days}
             hasData={Boolean(item.data)}
             hasError={item.hasError}
+            isLoading={item.isLoading}
             locale={locale}
             onSelectDate={onSelectDate}
             onToggleDate={onToggleDate}
@@ -218,8 +219,6 @@ export function MonthCalendar({
           />
         </View>
       ) : null}
-      {isLoadingPrevious ? <MonthLoading style={styles.loadingTop} /> : null}
-      {isLoadingNext ? <MonthLoading style={styles.loadingBottom} /> : null}
     </View>
   );
 }
@@ -228,6 +227,7 @@ function MonthGrid({
   days,
   hasData,
   hasError,
+  isLoading,
   locale,
   onSelectDate,
   onToggleDate,
@@ -238,6 +238,7 @@ function MonthGrid({
   readonly days: readonly MonthCalendarDay[];
   readonly hasData: boolean;
   readonly hasError: boolean;
+  readonly isLoading: boolean;
   readonly locale: SupportedLocale;
   readonly onSelectDate: (date: string) => void;
   readonly onToggleDate: (date: string) => void;
@@ -260,6 +261,13 @@ function MonthGrid({
         <Text style={styles.monthTitle}>{monthLabel}</Text>
         {hasError ? (
           <Text style={styles.error}>{t("common.error")}</Text>
+        ) : isLoading ? (
+          <ActivityIndicator
+            accessibilityLabel={t("common.loading")}
+            color={colors.accent}
+            size="small"
+            testID="calendar-month-loading"
+          />
         ) : null}
       </View>
       <View style={styles.weekdayRow}>
@@ -382,14 +390,6 @@ function MonthGrid({
   );
 }
 
-function MonthLoading({ style }: { readonly style: object }) {
-  return (
-    <View style={[styles.loadingRow, style]}>
-      <ActivityIndicator color={colors.accent} size="small" />
-    </View>
-  );
-}
-
 function getWorkloadColor(workloadPercent: number | null): string {
   switch (getCalendarWorkloadLevel(workloadPercent)) {
     case "high":
@@ -506,22 +506,16 @@ const styles = StyleSheet.create({
     height: 12,
     justifyContent: "center",
   },
-  loadingRow: { alignItems: "center", height: 28, justifyContent: "center" },
-  loadingBottom: { bottom: 2, left: 0, position: "absolute", right: 0 },
-  loadingTop: { left: 0, position: "absolute", right: 0, top: 2 },
-  monthGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    marginHorizontal: -11,
-  },
+  monthGrid: { flexDirection: "row", flexWrap: "wrap" },
   monthHeading: {
     alignItems: "center",
+    paddingHorizontal: GRID_BLEED,
     flexDirection: "row",
     gap: 8,
     height: 32,
     marginBottom: 6,
   },
-  monthList: { flex: 1 },
+  monthList: { flex: 1, marginHorizontal: -GRID_BLEED },
   monthToolbar: { gap: 12, paddingBottom: 12 },
   monthRow: { height: MONTH_ROW_HEIGHT, paddingBottom: 18 },
   monthTitle: {

@@ -4,14 +4,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import type {
-  AvailableSlot,
-  MasterAppointment,
-} from "../features/appointments/manualBooking";
+import type { MasterAppointment } from "../features/appointments/manualBooking";
 import {
   listRescheduleSlots,
   rescheduleMasterAppointment,
 } from "../features/appointments/rescheduleAppointment";
+import type { MasterSlotOption } from "../features/appointments/slotOptions";
 import { formatDateInTimeZone } from "../features/availability/personalBlocks";
 import { colors } from "../theme/tokens";
 import { typography } from "../theme/typography";
@@ -46,7 +44,7 @@ export function RescheduleAppointmentModal({
   const [date, setDate] = useState(() =>
     formatDateInTimeZone(new Date(appointment.starts_at), timezone),
   );
-  const [slots, setSlots] = useState<AvailableSlot[]>([]);
+  const [slots, setSlots] = useState<MasterSlotOption[]>([]);
   const [startsAt, setStartsAt] = useState("");
   const [isLoadingSlots, setLoadingSlots] = useState(false);
   const [isSaving, setSaving] = useState(false);

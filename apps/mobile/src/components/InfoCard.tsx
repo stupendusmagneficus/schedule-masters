@@ -3,6 +3,9 @@ import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 
 import { colors, radii, shadows } from "../theme/tokens";
 
+/** Inner padding of every InfoCard; full-bleed rows offset by this value. */
+export const infoCardPadding = 16;
+
 type InfoCardProps = {
   readonly children: ReactNode;
   readonly style?: StyleProp<ViewStyle>;
@@ -18,7 +21,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radii.surface,
     borderWidth: StyleSheet.hairlineWidth,
-    padding: 16,
+    padding: infoCardPadding,
     ...shadows.surface,
   },
 });

@@ -465,6 +465,10 @@ export type MessageKey =
   | "mobile.manualBookingDate"
   | "mobile.manualBookingTime"
   | "mobile.manualBookingNoSlots"
+  | "mobile.slotsShowAllTimes"
+  | "mobile.slotsShowGridTimes"
+  | "mobile.slotsGridHint"
+  | "mobile.slotsNoGridTimes"
   | "mobile.manualBookingDuration"
   | "mobile.manualBookingPrice"
   | "mobile.manualBookingNote"
@@ -768,7 +772,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.durationPlaceholder": "Длительность, минут",
     "workspace.bookingIntervalLabel": "Интервал начала онлайн-записи",
     "workspace.bookingIntervalHelp":
-      "Шаг задаёт интервалы начала для онлайн-записи. В календаре мастер может создать запись с шагом 15 минут. Длительность задаётся отдельно у каждой услуги.",
+      "Шаг задаёт время начала онлайн-записи. При создании записи вы сначала видите те же времена, а любое время с шагом 15 минут доступно по кнопке «Другое время». Длительность задаётся отдельно у каждой услуги.",
     "workspace.bookingInterval15": "Каждые 15 мин",
     "workspace.bookingInterval30": "Каждые 30 мин",
     "workspace.bookingInterval45": "Каждые 45 мин",
@@ -1240,6 +1244,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingDate": "Дата *",
     "mobile.manualBookingTime": "Свободное время *",
     "mobile.manualBookingNoSlots": "На эту дату нет свободных окон.",
+    "mobile.slotsShowAllTimes": "Другое время · каждые 15 мин",
+    "mobile.slotsShowGridTimes": "Только время онлайн-записи",
+    "mobile.slotsGridHint":
+      "Выделены времена с шагом онлайн-записи. Запись вне этого шага может закрыть онлайн-окна рядом.",
+    "mobile.slotsNoGridTimes":
+      "По шагу онлайн-записи свободного времени нет. Показаны все варианты с шагом 15 минут.",
     "mobile.manualBookingDuration": "Длительность записи",
     "mobile.manualBookingPrice": "Цена, Kč *",
     "mobile.manualBookingNote": "Заметка мастера",
@@ -1580,7 +1590,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.durationPlaceholder": "Délka, minuty",
     "workspace.bookingIntervalLabel": "Rozestup začátků online rezervací",
     "workspace.bookingIntervalHelp":
-      "Určuje rozestup začátků online rezervací. V kalendáři může mistr vytvořit rezervaci po 15 minutách. Délka se nastavuje zvlášť u každé služby.",
+      "Určuje časy začátku online rezervací. Při vytváření rezervace nejdřív uvidíte stejné časy, jakýkoli čas po 15 minutách najdete pod tlačítkem „Jiný čas“. Délka se nastavuje zvlášť u každé služby.",
     "workspace.bookingInterval15": "Každých 15 min",
     "workspace.bookingInterval30": "Každých 30 min",
     "workspace.bookingInterval45": "Každých 45 min",
@@ -2049,6 +2059,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingDate": "Datum *",
     "mobile.manualBookingTime": "Volný termín *",
     "mobile.manualBookingNoSlots": "Pro toto datum nejsou volné termíny.",
+    "mobile.slotsShowAllTimes": "Jiný čas · po 15 min",
+    "mobile.slotsShowGridTimes": "Jen časy online rezervace",
+    "mobile.slotsGridHint":
+      "Zvýrazněné časy odpovídají intervalu online rezervace. Rezervace mimo něj může zablokovat okolní online termíny.",
+    "mobile.slotsNoGridTimes":
+      "V intervalu online rezervace není volný čas. Zobrazeny jsou všechny časy po 15 minutách.",
     "mobile.manualBookingDuration": "Délka rezervace",
     "mobile.manualBookingPrice": "Cena, Kč *",
     "mobile.manualBookingNote": "Poznámka mistra",
@@ -2383,7 +2399,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.durationPlaceholder": "Duration in minutes",
     "workspace.bookingIntervalLabel": "Online booking start interval",
     "workspace.bookingIntervalHelp":
-      "This sets the spacing between online booking start times. In the calendar, masters can create bookings in 15-minute increments. Service duration is set separately for each service.",
+      "This sets online booking start times. When you create a booking, you see the same times first, and any 15-minute time is one tap away under “Other time”. Service duration is set separately for each service.",
     "workspace.bookingInterval15": "Every 15 min",
     "workspace.bookingInterval30": "Every 30 min",
     "workspace.bookingInterval45": "Every 45 min",
@@ -2855,6 +2871,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingDate": "Date *",
     "mobile.manualBookingTime": "Available time *",
     "mobile.manualBookingNoSlots": "There are no available times on this date.",
+    "mobile.slotsShowAllTimes": "Other time · every 15 min",
+    "mobile.slotsShowGridTimes": "Online booking times only",
+    "mobile.slotsGridHint":
+      "Highlighted times match your online booking interval. A booking off this interval can block nearby online times.",
+    "mobile.slotsNoGridTimes":
+      "No free times on your online booking interval. Showing every 15 minutes.",
     "mobile.manualBookingDuration": "Booking duration",
     "mobile.manualBookingPrice": "Price, Kč *",
     "mobile.manualBookingNote": "Master note",

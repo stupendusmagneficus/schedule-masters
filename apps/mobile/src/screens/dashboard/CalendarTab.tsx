@@ -122,6 +122,7 @@ export function CalendarTab({
   const [processedDates, setProcessedDates] = useState<string[]>([]);
   const [slotAction, setSlotAction] = useState<{
     readonly date: string;
+    readonly rowMinute: number;
     readonly startsAt: string;
     readonly timeOptions: readonly string[];
   } | null>(null);
@@ -137,6 +138,7 @@ export function CalendarTab({
       getDayTimelineSlotStart(date, minute, workspace.timezone);
     setSlotAction({
       date,
+      rowMinute: minute,
       startsAt,
       timeOptions: timeOptions.length ? timeOptions : [startsAt],
     });
@@ -483,6 +485,11 @@ export function CalendarTab({
               />
             ) : (
               <DayTimeline
+                highlightedMinute={
+                  slotAction?.date === calendar.selectedDate
+                    ? slotAction.rowMinute
+                    : null
+                }
                 onPressAppointment={onSelectAppointment}
                 onPressBlock={(block) =>
                   openBlockEditor(
@@ -532,8 +539,6 @@ export function CalendarTab({
           visible={calendar.view === "month"}
         >
           <MonthCalendar
-            isLoadingNext={monthWindow.isLoadingNext}
-            isLoadingPrevious={monthWindow.isLoadingPrevious}
             isBulkSaving={calendar.isSaving}
             loadNext={monthWindow.loadNext}
             loadPrevious={monthWindow.loadPrevious}

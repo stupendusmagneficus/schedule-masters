@@ -220,6 +220,7 @@ describe("multi-service manual booking API", () => {
     const rows = [
       {
         ends_at: "2030-01-03T11:00:00.000Z",
+        on_booking_grid: true,
         starts_at: "2030-01-03T09:00:00.000Z",
       },
     ];
@@ -234,14 +235,11 @@ describe("multi-service manual booking API", () => {
         "2030-01-03",
       ),
     ).resolves.toEqual(rows);
-    expect(rpc).toHaveBeenCalledWith(
-      "get_master_available_slots_for_services",
-      {
-        p_date: "2030-01-03",
-        p_service_ids: ["service-a", "service-b"],
-        p_workspace_id: "workspace-id",
-      },
-    );
+    expect(rpc).toHaveBeenCalledWith("get_master_slot_options_for_services", {
+      p_date: "2030-01-03",
+      p_service_ids: ["service-a", "service-b"],
+      p_workspace_id: "workspace-id",
+    });
   });
 
   it("loads only the future appointments affected by series cancellation", async () => {

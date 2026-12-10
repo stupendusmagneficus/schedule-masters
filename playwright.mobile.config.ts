@@ -15,6 +15,9 @@ export default defineConfig({
   use: {
     ...devices["Desktop Chrome"],
     baseURL: `http://127.0.0.1:${mobileE2ePort}`,
+    // Sheets animate with JS timers; several specs freeze the clock, so run
+    // with reduced motion, which the app honours by skipping the animation.
+    reducedMotion: "reduce",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
