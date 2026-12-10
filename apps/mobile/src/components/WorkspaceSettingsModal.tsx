@@ -120,6 +120,8 @@ export function WorkspaceSettingsModal({
       }
     >
       <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >

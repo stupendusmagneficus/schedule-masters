@@ -23,6 +23,8 @@ import {
   formatDateFieldValue,
   serializeDateFieldValue,
 } from "../utils/dateFieldValue";
+import { ActionButton } from "./ActionButton";
+import { BottomSheet } from "./BottomSheet";
 import { CalendarDatePickerSheet } from "./CalendarDatePickerSheet";
 
 type DateTimePickerFieldProps = {
@@ -50,6 +52,7 @@ export function DateTimePickerField({
 }: DateTimePickerFieldProps) {
   const [isOpen, setOpen] = useState(false);
   const [draftDate, setDraftDate] = useState(() => parseValue(value, "date"));
+  const [draftTime, setDraftTime] = useState(() => parseValue(value, "time"));
   const displayValue =
     mode === "date" ? formatDateFieldValue(value, locale) : value;
 
@@ -94,6 +97,7 @@ export function DateTimePickerField({
           ) {
             setDraftDate(parseValue(value, "date"));
           }
+          if (mode === "time") setDraftTime(parseValue(value, "time"));
           setOpen(true);
         }}
         style={({ pressed }) => [styles.input, pressed && styles.pressed]}
@@ -126,8 +130,35 @@ export function DateTimePickerField({
           t={t}
         />
       ) : null}
+      {Platform.OS === "ios" && mode === "time" ? (
+        <BottomSheet
+          closeLabel={t("common.cancel")}
+          onClose={() => setOpen(false)}
+          title={label}
+          visible={isOpen}
+        >
+          <DateTimePicker
+            display="spinner"
+            locale={getIntlLocale(locale)}
+            mode="time"
+            onChange={(_event, selected) => {
+              if (selected) setDraftTime(selected);
+            }}
+            value={draftTime}
+          />
+          <ActionButton
+            label={t("common.done")}
+            onPress={() => {
+              onChange(formatTime(draftTime));
+              setOpen(false);
+            }}
+            variant="primary"
+          />
+        </BottomSheet>
+      ) : null}
       {isOpen &&
-      !((Platform.OS === "ios" || Platform.OS === "web") && mode === "date") ? (
+      !((Platform.OS === "ios" || Platform.OS === "web") && mode === "date") &&
+      !(Platform.OS === "ios" && mode === "time") ? (
         <DateTimePicker
           display={
             mode === "date"

@@ -276,6 +276,8 @@ export function WaitingListModal({
       visible={visible}
     >
       <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >

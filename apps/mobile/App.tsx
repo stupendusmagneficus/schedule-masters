@@ -112,8 +112,12 @@ function AppContent() {
     try {
       const { error } = await supabase.auth.signOut();
       if (error) {
-        setSignOutFailed(true);
-        return;
+        // The server refused (e.g. the account was deleted): still forget this device's session.
+        const local = await supabase.auth.signOut({ scope: "local" });
+        if (local.error) {
+          setSignOutFailed(true);
+          return;
+        }
       }
       analytics.track(analyticsEvents.accountSignedOut);
       dispatchAuth({ type: "signedOut" });
@@ -189,6 +193,8 @@ function AppContent() {
       <SetupScreen
         locale={locale}
         onComplete={reloadWorkspace}
+        onSignOut={() => void signOut()}
+        signingOut={signingOut}
         userId={session.user.id}
       />
     );

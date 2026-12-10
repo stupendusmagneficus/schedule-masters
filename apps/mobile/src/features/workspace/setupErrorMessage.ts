@@ -18,9 +18,17 @@ export function getSetupValidationMessageKey(
   return messages[error];
 }
 
+// The stored session still names a user that was deleted on the server.
+export function isSetupAccountMissing(error: SetupError): boolean {
+  return (error.message ?? "").includes("workspace_members_user_id_fkey");
+}
+
 export function getSetupErrorMessageKey(error: SetupError): MessageKey {
   const message = error.message?.toLowerCase() ?? "";
 
+  if (message.includes("workspaces_slug_key") || message.includes("taken")) {
+    return "workspace.settingsSlugTaken";
+  }
   if (message.includes("slug")) return "workspace.setupInvalidSlug";
   if (message.includes("duration")) return "workspace.durationInvalid";
   if (message.includes("at least one working day")) {

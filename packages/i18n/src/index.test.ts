@@ -121,6 +121,20 @@ describe("translations and formatting", () => {
     expect(formatDuration(0, "cz")).toBe("0 minut");
   });
 
+  it("formats hours and minutes without Intl.ListFormat (Hermes on iOS)", () => {
+    const listFormat = Intl.ListFormat;
+    Reflect.deleteProperty(Intl, "ListFormat");
+    try {
+      expect(formatDuration(90, "cz")).toBe("1 hodina 30 minut");
+    } finally {
+      Object.defineProperty(Intl, "ListFormat", {
+        configurable: true,
+        value: listFormat,
+        writable: true,
+      });
+    }
+  });
+
   it("formats short durations for dense list rows", () => {
     expect(formatDuration(90, "cz", "short")).toBe("1 h 30 min");
     expect(formatDuration(60, "en", "short")).toBe("1 hr");

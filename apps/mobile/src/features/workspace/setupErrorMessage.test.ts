@@ -3,9 +3,34 @@ import { describe, expect, it } from "vitest";
 import {
   getSetupErrorMessageKey,
   getSetupValidationMessageKey,
+  isSetupAccountMissing,
 } from "./setupErrorMessage";
 
 describe("getSetupErrorMessageKey", () => {
+  it("reports a booking link that is already used as taken, not invalid", () => {
+    expect(
+      getSetupErrorMessageKey({
+        message:
+          'duplicate key value violates unique constraint "workspaces_slug_key"',
+      }),
+    ).toBe("workspace.settingsSlugTaken");
+    expect(
+      getSetupErrorMessageKey({ message: "Booking slug is already taken" }),
+    ).toBe("workspace.settingsSlugTaken");
+  });
+
+  it("detects a session whose account was deleted", () => {
+    expect(
+      isSetupAccountMissing({
+        message:
+          'insert or update on table "workspace_members" violates foreign key constraint "workspace_members_user_id_fkey"',
+      }),
+    ).toBe(true);
+    expect(isSetupAccountMissing({ message: "Booking slug is invalid" })).toBe(
+      false,
+    );
+  });
+
   it("maps known bootstrap validation errors", () => {
     expect(
       getSetupErrorMessageKey({ message: "Booking slug is invalid" }),
