@@ -1,6 +1,6 @@
-import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { SheetCloseButton } from "../../components/SheetCloseButton";
 import { SheetModal } from "../../components/SheetModal";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
@@ -36,22 +36,7 @@ export function CalendarMonthPickerSheet({
         <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
           {title}
         </Text>
-        <Pressable
-          accessibilityLabel={closeLabel}
-          accessibilityRole="button"
-          hitSlop={4}
-          onPress={onClose}
-          style={({ pressed }) => [
-            styles.closeButton,
-            pressed && styles.pressed,
-          ]}
-        >
-          <MaterialCommunityIcons
-            color={colors.primaryText}
-            name="close"
-            size={26}
-          />
-        </Pressable>
+        <SheetCloseButton closeLabel={closeLabel} onClose={onClose} />
       </View>
       <View style={styles.content} testID="calendar-month-sheet">
         {children}
@@ -61,13 +46,6 @@ export function CalendarMonthPickerSheet({
 }
 
 const styles = StyleSheet.create({
-  closeButton: {
-    alignItems: "center",
-    borderRadius: radii.control,
-    height: 48,
-    justifyContent: "center",
-    width: 48,
-  },
   content: { flex: 1, minHeight: 0, paddingHorizontal: 16 },
   handle: {
     backgroundColor: colors.border,
@@ -87,7 +65,6 @@ const styles = StyleSheet.create({
   },
   headerSpacer: { width: 48 },
   frame: { height: "92%", maxHeight: "92%" },
-  pressed: { opacity: 0.7 },
   sheet: {
     alignSelf: "center",
     backgroundColor: colors.canvas,
