@@ -1,5 +1,9 @@
 import type { MessageKey } from "@schedule-app/i18n";
-import { formatTime, type SupportedLocale } from "@schedule-app/i18n";
+import {
+  formatTime,
+  getDateTimeFormat,
+  type SupportedLocale,
+} from "@schedule-app/i18n";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -143,7 +147,7 @@ export function DayTimeline({
 }
 
 function getZonedTime(date: Date, timezone: string) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
+  const parts = getDateTimeFormat("en-CA", {
     day: "2-digit",
     hour: "2-digit",
     hourCycle: "h23",
