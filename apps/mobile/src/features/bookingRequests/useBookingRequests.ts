@@ -89,6 +89,7 @@ export function useBookingRequests({
 
   return {
     error: hasCurrentWorkspaceData ? error : null,
+    hasLoaded: hasCurrentWorkspaceData,
     isLoading: isLoading && !hasCurrentWorkspaceData,
     reload,
     requests: hasCurrentWorkspaceData ? requests : [],

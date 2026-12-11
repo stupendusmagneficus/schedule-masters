@@ -26,6 +26,7 @@ import {
   loadLocalePreference,
   saveLocalePreference,
 } from "./src/features/locale/localePreference";
+import { unregisterThisDevice } from "./src/features/notifications/masterPush";
 import { useMasterWorkspace } from "./src/features/workspace/useMasterWorkspace";
 import { analytics, analyticsEvents } from "./src/lib/analytics";
 import { supabase } from "./src/lib/supabase";
@@ -109,6 +110,8 @@ function AppContent() {
     setSigningOut(true);
     setSignOutFailed(false);
     try {
+      // Stop pushes to this device for the account being signed out (best effort, short timeout).
+      await unregisterThisDevice(supabase);
       const { error } = await supabase.auth.signOut();
       if (error) {
         // The server refused (e.g. the account was deleted): still forget this device's session.

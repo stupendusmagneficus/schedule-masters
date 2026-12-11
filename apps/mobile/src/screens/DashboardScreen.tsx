@@ -42,6 +42,10 @@ import {
   createCustomerAppointmentLink,
   recordCustomerLinkShare,
 } from "../features/notifications/customerAppointmentLink";
+import type { NotificationRoute } from "../features/notifications/masterPushState";
+import { useAppBadgeCount } from "../features/notifications/useAppBadgeCount";
+import { useMasterPushRegistration } from "../features/notifications/useMasterPushRegistration";
+import { useNotificationTaps } from "../features/notifications/useNotificationTaps";
 import {
   subscribeToWorkspaceDataChanges,
   type WorkspaceDataResource,
@@ -176,6 +180,17 @@ export function DashboardScreen({
     enabled: activeTab === "today" && !demoData,
     workspaceId: workspace.id,
   });
+  const masterPush = useMasterPushRegistration({
+    client,
+    enabled: !demoData,
+  });
+  // Unknown until this workspace's requests have loaded (the list only loads on
+  // the Today tab) or after an error, so the badge is not reset by a blank list.
+  useAppBadgeCount(
+    demoData || !bookingRequests.hasLoaded || bookingRequests.error
+      ? null
+      : bookingRequests.requests.length,
+  );
   const waitingList = useWaitingList({
     client,
     enabled: activeTab === "today" && !demoData,
@@ -250,6 +265,42 @@ export function DashboardScreen({
     });
     return () => subscription.remove();
   }, [activeTab, client, demoData]);
+  // A tapped push always lands on the Today tab (where pending requests and the
+  // day's appointments are). Open sheets are closed first and the requests modal
+  // is presented only after their dismissal, because iOS cannot present a modal
+  // while another one is still closing.
+  function openNotificationRoute(route: NotificationRoute) {
+    if (!client || demoData) return;
+    const hadOpenModal =
+      isFreeSlotsVisible ||
+      isWaitingListVisible ||
+      waitingListMatchesVisible ||
+      isManualBookingVisible ||
+      isNewBookingNoticeVisible ||
+      Boolean(selectedAppointment) ||
+      Boolean(rescheduleTarget);
+    setFreeSlotsVisible(false);
+    setWaitingListVisible(false);
+    setWaitingListMatchesVisible(false);
+    setManualBookingVisible(false);
+    setNewBookingNoticeVisible(false);
+    setSelectedAppointment(null);
+    setRescheduleTarget(null);
+    setActiveTab("today");
+    calendar.goToTodayDay();
+    void calendar.reload();
+    void bookingRequests.reload();
+    if (route.kind !== "bookingRequests") return;
+    setTimeout(
+      () => {
+        setBookingRequestActionError(false);
+        setBookingRequestsVisible(true);
+      },
+      hadOpenModal ? 700 : 0,
+    );
+  }
+  useNotificationTaps(openNotificationRoute);
+
   const navigationLabels = {
     calendar: t("mobile.calendar"),
     customers: t("mobile.customers"),
@@ -644,6 +695,8 @@ export function DashboardScreen({
             locale={locale}
             onLocaleChange={onLocaleChange}
             onOpenBookingLink={() => void Linking.openURL(bookingUrl)}
+            notificationsState={masterPush.rowState}
+            onEnableNotifications={() => void masterPush.enable()}
             onSignOut={onSignOut}
             onWorkspaceSaved={onWorkspaceSaved}
             signOutFailed={signOutFailed}

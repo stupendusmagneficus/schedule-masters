@@ -618,6 +618,15 @@ export const ukrainianMessages: Messages = {
   "booking.otherDate": "Інша дата",
   "mobile.profileBookingInterval": "Інтервал онлайн-запису: {duration}",
   "mobile.profileOpenBooking": "Відкрити сторінку запису",
+  "mobile.notificationsTitle": "Сповіщення",
+  "mobile.notificationsDescription":
+    "Отримуйте сповіщення, коли клієнт надсилає нову заявку на запис.",
+  "mobile.notificationsOn": "Увімкнено",
+  "mobile.notificationsOff": "Вимкнено",
+  "mobile.notificationsEnable": "Увімкнути",
+  "mobile.notificationsOpenSettings": "Відкрити налаштування",
+  "mobile.notificationsDeniedHint":
+    "Сповіщення вимкнені. Увімкніть їх у налаштуваннях iOS, щоб не пропускати нові заявки.",
   "mobile.paymentReceived": "Отримано за запис",
   "mobile.paymentAmountHint": "Ціна послуги",
   "mobile.paymentAmountInvalid":

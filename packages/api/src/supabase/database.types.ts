@@ -735,6 +735,105 @@ export type Database = {
           },
         ]
       }
+      master_push_devices: {
+        Row: {
+          app_version: string | null
+          created_at: string
+          disabled_at: string | null
+          disabled_reason: string | null
+          expo_push_token: string
+          id: string
+          last_registered_at: string
+          platform: string
+          user_id: string
+        }
+        Insert: {
+          app_version?: string | null
+          created_at?: string
+          disabled_at?: string | null
+          disabled_reason?: string | null
+          expo_push_token: string
+          id?: string
+          last_registered_at?: string
+          platform: string
+          user_id: string
+        }
+        Update: {
+          app_version?: string | null
+          created_at?: string
+          disabled_at?: string | null
+          disabled_reason?: string | null
+          expo_push_token?: string
+          id?: string
+          last_registered_at?: string
+          platform?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      master_push_outbox: {
+        Row: {
+          appointment_id: string
+          attempts: number
+          available_at: string
+          created_at: string
+          event: string
+          event_key: string
+          finalized_at: string | null
+          id: string
+          last_error: string | null
+          processing_at: string | null
+          status: string
+          ticket_count: number
+          workspace_id: string
+        }
+        Insert: {
+          appointment_id: string
+          attempts?: number
+          available_at?: string
+          created_at?: string
+          event: string
+          event_key: string
+          finalized_at?: string | null
+          id?: string
+          last_error?: string | null
+          processing_at?: string | null
+          status?: string
+          ticket_count?: number
+          workspace_id: string
+        }
+        Update: {
+          appointment_id?: string
+          attempts?: number
+          available_at?: string
+          created_at?: string
+          event?: string
+          event_key?: string
+          finalized_at?: string | null
+          id?: string
+          last_error?: string | null
+          processing_at?: string | null
+          status?: string
+          ticket_count?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "master_push_outbox_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "master_push_outbox_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_jobs: {
         Row: {
           appointment_id: string
@@ -1319,6 +1418,13 @@ export type Database = {
           workspace_name: string
         }[]
       }
+      claim_master_push_jobs: {
+        Args: { p_batch_size?: number }
+        Returns: {
+          attempts: number
+          id: string
+        }[]
+      }
       claim_platform_integration_budget_alerts: {
         Args: { p_batch_size?: number }
         Returns: {
@@ -1504,6 +1610,18 @@ export type Database = {
           p_provider_message_id?: string
           p_retryable?: boolean
           p_success: boolean
+        }
+        Returns: string
+      }
+      finish_master_push: {
+        Args: {
+          p_attempt: number
+          p_error?: string
+          p_id: string
+          p_invalid_tokens?: string[]
+          p_retryable?: boolean
+          p_success: boolean
+          p_ticket_count?: number
         }
         Returns: string
       }
@@ -1794,6 +1912,10 @@ export type Database = {
         Args: { p_attempt?: number; p_id: string }
         Returns: Json
       }
+      prepare_master_push: {
+        Args: { p_attempt?: number; p_id: string }
+        Returns: Json
+      }
       preview_master_recurring_bookings: {
         Args: {
           p_interval_weeks: number
@@ -1825,6 +1947,10 @@ export type Database = {
           p_error_code?: string
           p_status: Database["public"]["Enums"]["notification_delivery_status"]
         }
+        Returns: undefined
+      }
+      register_master_push_device: {
+        Args: { p_app_version?: string; p_platform: string; p_token: string }
         Returns: undefined
       }
       remove_all_master_waiting_list_entries: {
@@ -1894,6 +2020,10 @@ export type Database = {
       settle_platform_integration_usage: {
         Args: { p_actual_amount?: number; p_reservation_id: string }
         Returns: Json
+      }
+      unregister_master_push_device: {
+        Args: { p_token: string }
+        Returns: undefined
       }
       update_customer_appointment: {
         Args: { p_action: string; p_token: string }

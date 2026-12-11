@@ -62,6 +62,7 @@ try {
   );
   for (const name of [
     "send-booking-decision-emails",
+    "send-master-push-notifications",
     "translate-service-content",
   ]) {
     const probe = await fetch(`${url}/functions/v1/${name}`, {
