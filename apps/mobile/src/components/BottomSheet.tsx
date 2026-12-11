@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import { SheetCloseButton } from "./SheetCloseButton";
-import { SheetModal } from "./SheetModal";
+import { SheetDragArea, SheetModal } from "./SheetModal";
 
 type BottomSheetProps = {
   readonly children: ReactNode;
@@ -30,16 +30,22 @@ export function BottomSheet({
       statusBarTranslucent
       visible={visible}
     >
-      <View accessibilityElementsHidden style={styles.handleArea}>
-        <View style={styles.handle} />
-      </View>
-      <View style={styles.header}>
-        <View style={styles.headerSpacer} />
-        <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
-          {title}
-        </Text>
-        <SheetCloseButton closeLabel={closeLabel} onClose={onClose} />
-      </View>
+      <SheetDragArea>
+        <View accessibilityElementsHidden style={styles.handleArea}>
+          <View style={styles.handle} />
+        </View>
+        <View style={styles.header}>
+          <View style={styles.headerSpacer} />
+          <Text
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={styles.title}
+          >
+            {title}
+          </Text>
+          <SheetCloseButton closeLabel={closeLabel} onClose={onClose} />
+        </View>
+      </SheetDragArea>
       {children}
     </SheetModal>
   );

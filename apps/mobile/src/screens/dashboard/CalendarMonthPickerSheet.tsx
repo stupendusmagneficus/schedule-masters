@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { SheetCloseButton } from "../../components/SheetCloseButton";
-import { SheetModal } from "../../components/SheetModal";
+import { SheetDragArea, SheetModal } from "../../components/SheetModal";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
 
@@ -28,16 +28,22 @@ export function CalendarMonthPickerSheet({
       statusBarTranslucent
       visible={visible}
     >
-      <View accessibilityElementsHidden style={styles.handleArea}>
-        <View style={styles.handle} />
-      </View>
-      <View style={styles.header}>
-        <View style={styles.headerSpacer} />
-        <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
-          {title}
-        </Text>
-        <SheetCloseButton closeLabel={closeLabel} onClose={onClose} />
-      </View>
+      <SheetDragArea>
+        <View accessibilityElementsHidden style={styles.handleArea}>
+          <View style={styles.handle} />
+        </View>
+        <View style={styles.header}>
+          <View style={styles.headerSpacer} />
+          <Text
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={styles.title}
+          >
+            {title}
+          </Text>
+          <SheetCloseButton closeLabel={closeLabel} onClose={onClose} />
+        </View>
+      </SheetDragArea>
       <View style={styles.content} testID="calendar-month-sheet">
         {children}
       </View>
