@@ -504,7 +504,9 @@ export function DashboardScreen({
         master_note: masterNote,
       });
       setCustomerHistoryRefreshVersion((version) => version + 1);
-      await calendar.reload();
+      // The note is saved; refreshing the calendar (a whole month window when
+      // the month view is open) must not hold the "Note saved" confirmation.
+      void calendar.reload();
       return true;
     } catch {
       return false;
