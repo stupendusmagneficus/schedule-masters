@@ -175,7 +175,10 @@ Motion is functional only: 160ms for micro-interactions and 220ms for panels or 
 
 1. Day/week switcher, with day view as the MVP default.
 2. Date navigation with a clear selected date.
-3. Working-hours timeline with 30-minute visual increments.
+3. Working-hours timeline with 30-minute tap rows, labelled on full hours
+   (half-hour lines are lighter). The day view is full width on the canvas,
+   without a card frame. When bookings start below the visible part of the
+   day, a "more below: N" chip above the add action scrolls to the nearest one.
 4. Appointment blocks sized according to service duration; manual bookings use
    the established green, while online bookings use a muted palette-aligned
    violet, with a shared legend in day and week views.

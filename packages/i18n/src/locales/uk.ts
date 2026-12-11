@@ -382,6 +382,7 @@ export const ukrainianMessages: Messages = {
   "mobile.todayRetry": "Спробувати ще раз",
   "mobile.calendar": "Календар",
   "mobile.calendarCurrentTime": "Поточний час",
+  "mobile.calendarMoreBelow": "Ще нижче: {count}",
   "mobile.calendarSelectDate": "Виберіть дату",
   "mobile.calendarSelectDays": "Налаштувати кілька днів",
   "mobile.calendarSelectionHint":

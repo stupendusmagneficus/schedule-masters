@@ -9,6 +9,8 @@ export const colors = {
   // Maps to border.control: interactive outlines need stronger contrast than card dividers.
   border: "#7E8983",
   borderSubtle: "#EBEFEC",
+  // Hour lines of the frameless day grid: visible on canvas, quieter than border.
+  divider: "#DCE2DE",
   canvas: "#F7F8F7",
   danger: "#B42318",
   dangerSoft: "#FEE4E2",

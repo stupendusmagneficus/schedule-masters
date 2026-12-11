@@ -326,6 +326,7 @@ export type MessageKey =
   | "mobile.todayRetry"
   | "mobile.calendar"
   | "mobile.calendarCurrentTime"
+  | "mobile.calendarMoreBelow"
   | "mobile.calendarSelectDate"
   | "mobile.calendarSelectDays"
   | "mobile.calendarSelectionHint"
@@ -1086,6 +1087,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.todayRetry": "Повторить",
     "mobile.calendar": "Календарь",
     "mobile.calendarCurrentTime": "Текущее время",
+    "mobile.calendarMoreBelow": "Ещё ниже: {count}",
     "mobile.calendarSelectDate": "Выберите дату",
     "mobile.calendarSelectDays": "Настроить несколько дней",
     "mobile.calendarSelectionHint":
@@ -1912,6 +1914,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.todayRetry": "Zkusit znovu",
     "mobile.calendar": "Kalendář",
     "mobile.calendarCurrentTime": "Aktuální čas",
+    "mobile.calendarMoreBelow": "Níže další: {count}",
     "mobile.calendarSelectDate": "Vyberte datum",
     "mobile.calendarSelectDays": "Nastavit více dní",
     "mobile.calendarSelectionHint":
@@ -2739,6 +2742,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.todayRetry": "Try again",
     "mobile.calendar": "Calendar",
     "mobile.calendarCurrentTime": "Current time",
+    "mobile.calendarMoreBelow": "More below: {count}",
     "mobile.calendarSelectDate": "Choose a date",
     "mobile.calendarSelectDays": "Configure several days",
     "mobile.calendarSelectionHint":
