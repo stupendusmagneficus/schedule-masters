@@ -523,6 +523,13 @@ export type MessageKey =
   | "booking.otherDate"
   | "mobile.profileBookingInterval"
   | "mobile.profileOpenBooking"
+  | "mobile.notificationsTitle"
+  | "mobile.notificationsDescription"
+  | "mobile.notificationsOn"
+  | "mobile.notificationsOff"
+  | "mobile.notificationsEnable"
+  | "mobile.notificationsOpenSettings"
+  | "mobile.notificationsDeniedHint"
   | "mobile.paymentReceived"
   | "mobile.paymentAmountHint"
   | "mobile.paymentAmountInvalid"
@@ -1315,6 +1322,15 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.otherDate": "Другая дата",
     "mobile.profileBookingInterval": "Интервал онлайн-записи: {duration}",
     "mobile.profileOpenBooking": "Открыть страницу записи",
+    "mobile.notificationsTitle": "Уведомления",
+    "mobile.notificationsDescription":
+      "Получайте уведомление, когда клиент отправляет новую заявку на запись.",
+    "mobile.notificationsOn": "Включены",
+    "mobile.notificationsOff": "Выключены",
+    "mobile.notificationsEnable": "Включить",
+    "mobile.notificationsOpenSettings": "Открыть настройки",
+    "mobile.notificationsDeniedHint":
+      "Уведомления выключены. Включите их в настройках iOS, чтобы не пропускать новые заявки.",
     "mobile.paymentReceived": "Получено за запись",
     "mobile.paymentAmountHint": "Цена услуги",
     "mobile.paymentAmountInvalid":
@@ -2133,6 +2149,15 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.otherDate": "Jiné datum",
     "mobile.profileBookingInterval": "Interval online rezervací: {duration}",
     "mobile.profileOpenBooking": "Otevřít rezervační stránku",
+    "mobile.notificationsTitle": "Oznámení",
+    "mobile.notificationsDescription":
+      "Dostanete upozornění, když zákazník pošle novou žádost o rezervaci.",
+    "mobile.notificationsOn": "Zapnuto",
+    "mobile.notificationsOff": "Vypnuto",
+    "mobile.notificationsEnable": "Zapnout",
+    "mobile.notificationsOpenSettings": "Otevřít Nastavení",
+    "mobile.notificationsDeniedHint":
+      "Oznámení jsou vypnutá. Zapněte je v Nastavení iOS, ať vám nové žádosti neujdou.",
     "mobile.paymentReceived": "Přijato za rezervaci",
     "mobile.paymentAmountHint": "Cena služby",
     "mobile.paymentAmountInvalid":
@@ -2948,6 +2973,15 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.otherDate": "Another date",
     "mobile.profileBookingInterval": "Online booking interval: {duration}",
     "mobile.profileOpenBooking": "Open booking page",
+    "mobile.notificationsTitle": "Notifications",
+    "mobile.notificationsDescription":
+      "Get a push when a customer sends a new booking request.",
+    "mobile.notificationsOn": "On",
+    "mobile.notificationsOff": "Off",
+    "mobile.notificationsEnable": "Turn on",
+    "mobile.notificationsOpenSettings": "Open Settings",
+    "mobile.notificationsDeniedHint":
+      "Notifications are off. Turn them on in iOS Settings to hear about new requests.",
     "mobile.paymentReceived": "Received for appointment",
     "mobile.paymentAmountHint": "Service price",
     "mobile.paymentAmountInvalid":

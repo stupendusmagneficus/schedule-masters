@@ -619,6 +619,15 @@ export const slovakMessages: Messages = {
   "booking.otherDate": "Iný dátum",
   "mobile.profileBookingInterval": "Interval online rezervácií: {duration}",
   "mobile.profileOpenBooking": "Otvoriť rezervačnú stránku",
+  "mobile.notificationsTitle": "Upozornenia",
+  "mobile.notificationsDescription":
+    "Dostanete upozornenie, keď zákazník pošle novú žiadosť o rezerváciu.",
+  "mobile.notificationsOn": "Zapnuté",
+  "mobile.notificationsOff": "Vypnuté",
+  "mobile.notificationsEnable": "Zapnúť",
+  "mobile.notificationsOpenSettings": "Otvoriť Nastavenia",
+  "mobile.notificationsDeniedHint":
+    "Upozornenia sú vypnuté. Zapnite ich v Nastaveniach iOS, aby vám nové žiadosti neunikli.",
   "mobile.paymentReceived": "Prijatá suma za rezerváciu",
   "mobile.paymentAmountHint": "Cena služby",
   "mobile.paymentAmountInvalid":
