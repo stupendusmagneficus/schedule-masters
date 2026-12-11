@@ -5,6 +5,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "../theme/tokens";
 import { typography } from "../theme/typography";
+import { useModalDismissed } from "./useModalDismissed";
 
 type FullscreenModalProps = {
   readonly children: ReactNode;
@@ -13,6 +14,8 @@ type FullscreenModalProps = {
   readonly closeDisabled?: boolean;
   readonly headerRight?: ReactNode;
   readonly onClose: () => void;
+  /** Runs once the native modal is fully gone; open the next modal here. */
+  readonly onDismissed?: () => void;
   readonly title: string;
   readonly visible: boolean;
   readonly footer?: ReactNode;
@@ -26,15 +29,18 @@ export function FullscreenModal({
   footer,
   headerRight,
   onClose,
+  onDismissed,
   title,
   visible,
 }: FullscreenModalProps) {
+  const handleDismiss = useModalDismissed(visible, onDismissed);
   const isBackNavigation = closeIcon === "chevron-left";
 
   return (
     <Modal
       accessibilityViewIsModal
       animationType="slide"
+      onDismiss={handleDismiss}
       onRequestClose={closeDisabled ? () => undefined : onClose}
       presentationStyle="fullScreen"
       visible={visible}

@@ -22,6 +22,7 @@ export function WaitingListMatchesModal({
   matches,
   onBook,
   onClose,
+  onDismissed,
   onRetry,
   saving,
   t,
@@ -34,6 +35,7 @@ export function WaitingListMatchesModal({
   readonly matches: readonly MasterWaitingListMatch[];
   readonly onBook: (match: MasterWaitingListMatch) => void;
   readonly onClose: () => void;
+  readonly onDismissed?: () => void;
   readonly onRetry: () => void;
   readonly saving: boolean;
   readonly t: (key: MessageKey) => string;
@@ -45,6 +47,7 @@ export function WaitingListMatchesModal({
       closeDisabled={saving}
       closeLabel={t("common.close")}
       onClose={onClose}
+      onDismissed={onDismissed}
       title={t("mobile.waitingListMatches")}
       visible={visible}
     >

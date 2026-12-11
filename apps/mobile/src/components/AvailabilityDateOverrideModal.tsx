@@ -27,6 +27,7 @@ type AvailabilityDateOverrideModalProps = {
   readonly onClear: () => Promise<void>;
   readonly onAddBreak: () => void;
   readonly onClose: () => void;
+  readonly onDismissed?: () => void;
   readonly onSave: (draft: AvailabilityOverrideDraft) => Promise<void>;
   readonly startLocalTime: string;
   readonly t: (key: MessageKey) => string;
@@ -47,6 +48,7 @@ export function AvailabilityDateOverrideModal({
   onClear,
   onAddBreak,
   onClose,
+  onDismissed,
   onSave,
   startLocalTime,
   t,
@@ -105,6 +107,7 @@ export function AvailabilityDateOverrideModal({
       closeIcon="chevron-left"
       closeLabel={t("common.back")}
       onClose={onClose}
+      onDismissed={onDismissed}
       title={t("mobile.calendarDaySettings")}
       visible={visible}
       footer={

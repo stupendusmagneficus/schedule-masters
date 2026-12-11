@@ -1,5 +1,5 @@
 import type { MessageKey } from "@schedule-app/i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
@@ -44,15 +44,26 @@ export function CalendarSlotActionModal({
     if (visible) setSelectedAction("booking");
   }, [visible]);
 
+  // The next screen is a separate native modal. iOS cannot present it while
+  // this sheet is still being dismissed, so wait until the sheet is gone.
+  const pendingAction = useRef<(() => void) | null>(null);
+
   function chooseAction(action: () => void) {
+    pendingAction.current = action;
     onClose();
-    setTimeout(action, 220);
+  }
+
+  function runPendingAction() {
+    const action = pendingAction.current;
+    pendingAction.current = null;
+    action?.();
   }
 
   return (
     <BottomSheet
       closeLabel={t("common.cancel")}
       onClose={onClose}
+      onDismissed={runPendingAction}
       title={t("mobile.calendarChooseTime")}
       visible={visible}
     >
