@@ -184,9 +184,10 @@ export function DashboardScreen({
     client,
     enabled: !demoData,
   });
-  // Unknown while loading or after an error, so the badge is not reset by a blank list.
+  // Unknown until this workspace's requests have loaded (the list only loads on
+  // the Today tab) or after an error, so the badge is not reset by a blank list.
   useAppBadgeCount(
-    demoData || bookingRequests.isLoading || bookingRequests.error
+    demoData || !bookingRequests.hasLoaded || bookingRequests.error
       ? null
       : bookingRequests.requests.length,
   );
