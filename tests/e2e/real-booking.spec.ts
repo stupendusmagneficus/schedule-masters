@@ -420,13 +420,18 @@ test("master manages bookings and a working day with a real backend", async ({
     );
     expect(movedTimes).toContain("12:00");
     expect(movedTimes).not.toContain("14:00");
+    // Pauses are managed from the calendar itself (no separate list).
     await masterPage
-      .getByRole("button", { name: "Delete Lunch test", exact: true })
+      .getByRole("button", { name: "Lunch test, Edit break", exact: true })
+      .click();
+    const deleteDialog = masterPage.getByRole("dialog");
+    await deleteDialog
+      .getByRole("button", { name: "Delete", exact: true })
       .click();
     const deleteBlock = masterPage.waitForResponse((response) =>
       response.url().includes("/rpc/delete_master_availability_block"),
     );
-    await masterPage
+    await deleteDialog
       .getByRole("button", { name: "Delete", exact: true })
       .click();
     expect((await deleteBlock).status()).toBe(200);
