@@ -251,26 +251,42 @@ export function CalendarTab({
       ),
     [selectedDateSnapshots],
   );
-  const monthItems = monthWindow.entries.map((entry) => {
-    const days: MonthCalendarDay[] = demoData
-      ? buildDemoMonthCalendar(
-          demoData.appointments,
-          `${entry.month}-15`,
-          calendar.selectedDate,
-          todayDate,
-        )
-      : buildMonthCalendar({
-          appointments: monthAppointments,
-          availabilityRules: workspace.availabilityRules,
-          blocks: monthBlocks,
-          dateOverrides: monthOverrides,
-          monthDate: `${entry.month}-15`,
-          selectedDate: calendar.selectedDate,
-          timezone: workspace.timezone,
-          todayDate,
-        });
-    return { ...entry, days };
-  });
+  // Memoized so month grids re-render only when their own data changes;
+  // selecting days in the month view must feel instant.
+  const monthItems = useMemo(
+    () =>
+      monthWindow.entries.map((entry) => {
+        const days: MonthCalendarDay[] = demoData
+          ? buildDemoMonthCalendar(
+              demoData.appointments,
+              `${entry.month}-15`,
+              calendar.selectedDate,
+              todayDate,
+            )
+          : buildMonthCalendar({
+              appointments: monthAppointments,
+              availabilityRules: workspace.availabilityRules,
+              blocks: monthBlocks,
+              dateOverrides: monthOverrides,
+              monthDate: `${entry.month}-15`,
+              selectedDate: calendar.selectedDate,
+              timezone: workspace.timezone,
+              todayDate,
+            });
+        return { ...entry, days };
+      }),
+    [
+      calendar.selectedDate,
+      demoData,
+      monthAppointments,
+      monthBlocks,
+      monthOverrides,
+      monthWindow.entries,
+      todayDate,
+      workspace.availabilityRules,
+      workspace.timezone,
+    ],
+  );
   const weekRange = calendar.range;
   const isCurrentWeek =
     calendar.view === "week" &&
@@ -558,32 +574,34 @@ export function CalendarTab({
             selectionMode={isDateSelectionMode}
             t={t}
           />
+          {/* Nested on purpose: iOS shows a modal over the month sheet only
+              when it is presented from inside that sheet's modal. */}
+          <BulkAvailabilityOverrideModal
+            appointmentsByDate={appointmentsByDate}
+            closedDateCount={selectionSummary.closedDates.length}
+            dates={bulkActionDates}
+            error={calendar.error}
+            isSaving={calendar.isSaving}
+            locale={locale}
+            mode={bulkMode ?? "close"}
+            openDateCount={selectionSummary.openDates.length}
+            onApply={applyBulkOverrides}
+            onClose={() => setBulkMode(null)}
+            t={t}
+            timezone={workspace.timezone}
+            visible={bulkMode !== null}
+          />
+          <WeeklyAvailabilityModal
+            dates={selectedDates}
+            error={calendar.error}
+            isSaving={calendar.isSaving}
+            locale={locale}
+            onApply={applyWeeklyAvailability}
+            onClose={() => setWeeklyAvailabilityVisible(false)}
+            t={t}
+            visible={isWeeklyAvailabilityVisible}
+          />
         </CalendarMonthPickerSheet>
-        <BulkAvailabilityOverrideModal
-          appointmentsByDate={appointmentsByDate}
-          closedDateCount={selectionSummary.closedDates.length}
-          dates={bulkActionDates}
-          error={calendar.error}
-          isSaving={calendar.isSaving}
-          locale={locale}
-          mode={bulkMode ?? "close"}
-          openDateCount={selectionSummary.openDates.length}
-          onApply={applyBulkOverrides}
-          onClose={() => setBulkMode(null)}
-          t={t}
-          timezone={workspace.timezone}
-          visible={bulkMode !== null}
-        />
-        <WeeklyAvailabilityModal
-          dates={selectedDates}
-          error={calendar.error}
-          isSaving={calendar.isSaving}
-          locale={locale}
-          onApply={applyWeeklyAvailability}
-          onClose={() => setWeeklyAvailabilityVisible(false)}
-          t={t}
-          visible={isWeeklyAvailabilityVisible}
-        />
       </View>
       <AvailabilityDateOverrideModal
         appointments={selectedDayAppointments}
