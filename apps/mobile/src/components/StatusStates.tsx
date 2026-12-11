@@ -1,22 +1,7 @@
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
-
-export function LoadingState() {
-  return (
-    <View style={styles.center}>
-      <ActivityIndicator color={colors.accent} />
-      <Text style={styles.muted}>Loading…</Text>
-    </View>
-  );
-}
 
 export function ConfigurationState() {
   return (
