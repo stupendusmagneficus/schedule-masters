@@ -86,7 +86,7 @@ Google Play-аккаунт: исходная рекомендация была �
 | Share картинки | `src/features/appointments/shareFreeSlotsImage.ts` — `expo-sharing` + `react-native-view-shot` | Работает на Android; `UTI` игнорируется. Проверить качество PNG и цель «сохранить» |
 | Back-кнопка | `FullscreenModal.tsx:38`, `BottomSheet.tsx:27` задают `onRequestClose` | Хорошо. Проверить back на корне (выход) |
 | `tel:`/`sms:` | `CustomersTab.tsx:143–162` | Работает на Android |
-| Push | Не используются | Нет работы |
+| Push | Push мастеру о новых заявках через Expo Push (`expo-notifications`, Edge Function `send-master-push-notifications`) — реализован для iOS; на Android потребуется FCM-ключ в EAS (`eas credentials`) и проверка канала уведомлений | Добавить FCM credentials, проверить `channelId` и разрешение `POST_NOTIFICATIONS` (Android 13+). 0.5 дня |
 | Политики Play | — | Data safety, privacy policy URL (`/privacy` — черновик), веб-ссылка на удаление аккаунта, контент-рейтинг |
 
 **Оценка Android:** код и конфиг 3–6 дней; QA на 2–3 устройствах 2–4 дня;
