@@ -4,8 +4,14 @@ import {
   getDateTimeFormat,
   type SupportedLocale,
 } from "@schedule-app/i18n";
-import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { type RefObject, useEffect, useRef, useState } from "react";
+import {
+  Pressable,
+  type ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import {
   AppointmentStatusBadge,
@@ -20,6 +26,7 @@ import {
   timelineSlotHeight,
   timelineSlotMinutes,
 } from "../../features/calendar/dayTimeline";
+import { getDayTimelineFocusMinute } from "../../features/calendar/dayTimelineFocus";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
 import { CalendarEventLegend } from "./CalendarEventLegend";
@@ -30,7 +37,10 @@ type DayTimelineProps = {
   readonly onPressEmptySlot?: (minute: number) => void;
   /** Row start minute kept highlighted while its time sheet is open. */
   readonly highlightedMinute?: number | null;
+  readonly isLoading?: boolean;
   readonly locale: SupportedLocale;
+  /** Page scroll view; the day opens scrolled to its next booking. */
+  readonly pageScrollRef?: RefObject<ScrollView | null>;
   readonly selectedDate: string;
   readonly t: (key: MessageKey) => string;
   readonly timeline: DayTimelineData;
@@ -39,10 +49,12 @@ type DayTimelineProps = {
 
 export function DayTimeline({
   highlightedMinute = null,
+  isLoading = false,
   onPressAppointment,
   onPressBlock,
   onPressEmptySlot,
   locale,
+  pageScrollRef,
   selectedDate,
   t,
   timeline,
@@ -63,6 +75,48 @@ export function DayTimeline({
     ((zonedNow.minute - timeline.startMinute) / timelineSlotMinutes) *
       timelineSlotHeight -
     9;
+  const timelineRef = useRef<View>(null);
+  const focusedDate = useRef<string | null>(null);
+  const focusMinute = getDayTimelineFocusMinute(
+    timeline.events,
+    zonedNow.date === selectedDate ? zonedNow.minute : null,
+  );
+  // Once per opened day: bring the next booking (or now) into view, so a
+  // 17:00 booking is visible without scrolling at 10:00.
+  useEffect(() => {
+    if (isLoading || focusedDate.current === selectedDate) return;
+    focusedDate.current = selectedDate;
+    const scrollView = pageScrollRef?.current;
+    const timelineView = timelineRef.current;
+    // getInnerViewRef exists on iOS and web but is missing from the RN types.
+    const content = (
+      scrollView as
+        | (ScrollView & {
+            getInnerViewRef?: () => Parameters<View["measureLayout"]>[0];
+          })
+        | null
+        | undefined
+    )?.getInnerViewRef?.();
+    if (focusMinute === null || !scrollView || !timelineView || !content)
+      return;
+    const offset =
+      ((focusMinute - timeline.startMinute) / timelineSlotMinutes) *
+        timelineSlotHeight -
+      timelineSlotHeight;
+    if (offset <= 0) return;
+    timelineView.measureLayout(
+      content,
+      (_x, y) => scrollView.scrollTo({ animated: true, y: y + offset }),
+      () => undefined,
+    );
+  }, [
+    focusMinute,
+    isLoading,
+    pageScrollRef,
+    selectedDate,
+    timeline.startMinute,
+  ]);
+
   const currentTimeLabel = formatTime(now, locale, {
     hour: "2-digit",
     minute: "2-digit",
@@ -83,7 +137,7 @@ export function DayTimeline({
       {timeline.isClosed ? (
         <View style={styles.closedNoticeAbove}>{closedNotice}</View>
       ) : null}
-      <View accessibilityRole="list" style={styles.timeline}>
+      <View accessibilityRole="list" ref={timelineRef} style={styles.timeline}>
         {timeline.slots.map((slot) =>
           slot.bookable ? (
             <Pressable

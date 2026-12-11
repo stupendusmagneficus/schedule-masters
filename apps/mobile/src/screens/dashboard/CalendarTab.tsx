@@ -5,10 +5,11 @@ import {
   formatTime,
 } from "@schedule-app/i18n";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useMemo, useRef, useState } from "react";
+import { type RefObject, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
+  type ScrollView,
   StyleSheet,
   Text,
   View,
@@ -84,6 +85,7 @@ type CalendarTabProps = DashboardTabProps & {
   readonly onSelectTime?: (date: string, startsAt: string) => void;
   readonly onFeedback: (message: string) => void;
   readonly onWorkspaceSaved: () => void;
+  readonly pageScrollRef?: RefObject<ScrollView | null>;
   readonly workspace: Workspace;
 };
 
@@ -97,6 +99,7 @@ export function CalendarTab({
   onSelectTime,
   onFeedback,
   onWorkspaceSaved,
+  pageScrollRef,
   t,
   workspace,
 }: CalendarTabProps) {
@@ -497,6 +500,8 @@ export function CalendarTab({
               />
             ) : (
               <DayTimeline
+                isLoading={calendar.isLoading}
+                pageScrollRef={pageScrollRef}
                 highlightedMinute={
                   slotAction?.date === calendar.selectedDate
                     ? slotAction.rowMinute
