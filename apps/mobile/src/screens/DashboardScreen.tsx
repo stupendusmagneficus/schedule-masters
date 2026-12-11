@@ -137,6 +137,8 @@ export function DashboardScreen({
     startsAt: string;
   } | null>(null);
   const [isManualBookingVisible, setManualBookingVisible] = useState(false);
+  // The day view scrolls the page to the next booking when it opens.
+  const pageScrollRef = useRef<ScrollView>(null);
   // iOS cannot present the booking modal while the matches modal is closing.
   const afterMatchesDismissed = useRef<(() => void) | null>(null);
   const [selectedAppointment, setSelectedAppointment] =
@@ -539,6 +541,7 @@ export function DashboardScreen({
       <ScrollView
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="interactive"
+        ref={pageScrollRef}
         contentContainerStyle={[
           styles.content,
           isFullscreenMonthCalendar && styles.monthCalendarContent,
@@ -591,6 +594,7 @@ export function DashboardScreen({
         {activeTab === "calendar" && (
           <CalendarTab
             calendar={calendar}
+            pageScrollRef={pageScrollRef}
             monthWindow={calendarMonthWindow}
             client={client}
             demoData={demoData}
