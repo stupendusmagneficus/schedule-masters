@@ -1,8 +1,8 @@
-import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
+import { SheetCloseButton } from "./SheetCloseButton";
 import { SheetModal } from "./SheetModal";
 
 type BottomSheetProps = {
@@ -38,22 +38,7 @@ export function BottomSheet({
         <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
           {title}
         </Text>
-        <Pressable
-          accessibilityLabel={closeLabel}
-          accessibilityRole="button"
-          hitSlop={4}
-          onPress={onClose}
-          style={({ pressed }) => [
-            styles.closeButton,
-            pressed && styles.pressed,
-          ]}
-        >
-          <MaterialCommunityIcons
-            color={colors.primaryText}
-            name="close"
-            size={26}
-          />
-        </Pressable>
+        <SheetCloseButton closeLabel={closeLabel} onClose={onClose} />
       </View>
       {children}
     </SheetModal>
@@ -61,13 +46,6 @@ export function BottomSheet({
 }
 
 const styles = StyleSheet.create({
-  closeButton: {
-    alignItems: "center",
-    borderRadius: radii.control,
-    height: 48,
-    justifyContent: "center",
-    width: 48,
-  },
   handle: {
     backgroundColor: colors.border,
     borderRadius: radii.control,
@@ -85,7 +63,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   headerSpacer: { width: 48 },
-  pressed: { opacity: 0.7 },
   sheet: {
     backgroundColor: colors.canvas,
     borderTopLeftRadius: radii.surface,
