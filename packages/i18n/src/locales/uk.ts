@@ -633,6 +633,10 @@ export const ukrainianMessages: Messages = {
   "mobile.noBookingsOnDay": "На цю дату записів немає.",
   "mobile.daySchedule": "Розклад на день",
   "mobile.firstService": "Ваша перша послуга",
+  "mobile.manualBookingChooseServiceFirst":
+    "Спершу виберіть послугу — покажемо вільний час.",
+  "mobile.manualBookingLastServiceHint":
+    "Підставили послугу, на яку клієнт записувався минулого разу.",
   "mobile.noServices": "Активних послуг поки немає.",
   "mobile.workingHours": "Робочі години",
   "mobile.publicBookingLink": "Публічне посилання для запису",

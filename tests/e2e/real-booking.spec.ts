@@ -238,7 +238,12 @@ test("master manages bookings and a working day with a real backend", async ({
       .getByRole("button", { name: "New booking", exact: true })
       .last()
       .click();
+    // No service is preselected; the master picks both.
     await masterPage.getByRole("button", { name: /Add service/ }).click();
+    await masterPage
+      .getByRole("button", { name: /Manicure/ })
+      .last()
+      .click();
     await masterPage
       .getByRole("button", { name: /Pedicure/ })
       .last()
@@ -442,6 +447,12 @@ test("master manages bookings and a working day with a real backend", async ({
       .getByRole("button", { name: "New booking", exact: true })
       .last()
       .click();
+    await masterPage.getByRole("button", { name: /Add service/ }).click();
+    await masterPage
+      .getByRole("button", { name: /Manicure/ })
+      .last()
+      .click();
+    await masterPage.getByRole("button", { name: "Done", exact: true }).click();
     await masterPage
       .getByRole("button", { name: "10:00 AM", exact: true })
       .click();
