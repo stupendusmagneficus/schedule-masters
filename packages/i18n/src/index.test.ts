@@ -9,6 +9,7 @@ import {
   formatDate,
   formatDuration,
   formatTime,
+  getDateTimeFormat,
   getIntlLocale,
   localeLabels,
   resolveLocale,
@@ -249,5 +250,16 @@ describe("compact date formatting", () => {
         "Europe/Prague",
       ),
     ).toContain("2026");
+  });
+});
+
+describe("getDateTimeFormat", () => {
+  it("reuses one formatter for the same locale and options", () => {
+    const first = getDateTimeFormat("cs-CZ", { timeZone: "Europe/Prague" });
+    const second = getDateTimeFormat("cs-CZ", { timeZone: "Europe/Prague" });
+    const other = getDateTimeFormat("cs-CZ", { timeZone: "UTC" });
+
+    expect(second).toBe(first);
+    expect(other).not.toBe(first);
   });
 });

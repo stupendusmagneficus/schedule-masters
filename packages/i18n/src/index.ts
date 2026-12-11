@@ -3211,12 +3211,31 @@ export function createTranslator(locale: SupportedLocale) {
   return (key: MessageKey) => translate(locale, key);
 }
 
+const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * Returns a shared `Intl.DateTimeFormat`. Creating one is expensive on
+ * Hermes (iOS), and calendar screens format hundreds of dates per render.
+ */
+export function getDateTimeFormat(
+  intlLocale: string,
+  options?: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  const key = `${intlLocale}|${options ? JSON.stringify(options) : ""}`;
+  let format = dateTimeFormats.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(intlLocale, options);
+    dateTimeFormats.set(key, format);
+  }
+  return format;
+}
+
 export function formatDate(
   value: Date | number,
   locale: SupportedLocale,
   options?: Intl.DateTimeFormatOptions,
 ): string {
-  return new Intl.DateTimeFormat(getIntlLocale(locale), options).format(value);
+  return getDateTimeFormat(getIntlLocale(locale), options).format(value);
 }
 
 export type CompactDateOptions = {
@@ -3286,7 +3305,7 @@ export function formatTime(
   locale: SupportedLocale,
   options: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" },
 ): string {
-  return new Intl.DateTimeFormat(getIntlLocale(locale), options).format(value);
+  return getDateTimeFormat(getIntlLocale(locale), options).format(value);
 }
 
 const durationUnits: Record<

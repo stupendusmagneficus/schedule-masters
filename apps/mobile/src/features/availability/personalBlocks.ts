@@ -1,4 +1,5 @@
 import type { Database } from "@schedule-app/api";
+import { getDateTimeFormat } from "@schedule-app/i18n";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type PersonalBlockDraft = {
@@ -112,7 +113,7 @@ export async function deletePersonalBlock(
 }
 
 export function formatDateInTimeZone(date: Date, timezone: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
+  const parts = getDateTimeFormat("en-CA", {
     day: "2-digit",
     month: "2-digit",
     timeZone: timezone,
@@ -128,7 +129,7 @@ export function formatDateInTimeZone(date: Date, timezone: string): string {
 }
 
 export function formatTimeInTimeZone(date: Date, timezone: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
+  return getDateTimeFormat("en-GB", {
     hour: "2-digit",
     hourCycle: "h23",
     minute: "2-digit",

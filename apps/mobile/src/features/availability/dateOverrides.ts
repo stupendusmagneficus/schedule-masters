@@ -1,4 +1,5 @@
 import type { Database } from "@schedule-app/api";
+import { getDateTimeFormat } from "@schedule-app/i18n";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { WorkspaceAvailabilityRule } from "../../types";
 import type { MasterAppointment } from "../appointments/manualBooking";
@@ -255,7 +256,7 @@ function localDateTimeOrdinal(date: string, time: string): number {
 }
 
 function instantLocalDateTimeOrdinal(value: string, timezone: string): number {
-  const parts = new Intl.DateTimeFormat("en-CA", {
+  const parts = getDateTimeFormat("en-CA", {
     day: "2-digit",
     hour: "2-digit",
     hourCycle: "h23",

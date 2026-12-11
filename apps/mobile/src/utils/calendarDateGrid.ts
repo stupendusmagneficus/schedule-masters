@@ -1,4 +1,8 @@
-import { getIntlLocale, type SupportedLocale } from "@schedule-app/i18n";
+import {
+  getDateTimeFormat,
+  getIntlLocale,
+  type SupportedLocale,
+} from "@schedule-app/i18n";
 
 export function moveCalendarMonth(date: Date, offset: number) {
   return new Date(date.getFullYear(), date.getMonth() + offset, 1, 12);
@@ -29,7 +33,7 @@ export function getCalendarDays(date: Date, locale: SupportedLocale): Date[] {
 
 export function getWeekdayLabels(locale: SupportedLocale) {
   const weekStart = locale === "en" ? 0 : 1;
-  const formatter = new Intl.DateTimeFormat(getIntlLocale(locale), {
+  const formatter = getDateTimeFormat(getIntlLocale(locale), {
     weekday: "short",
   });
 

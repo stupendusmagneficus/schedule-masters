@@ -1,5 +1,6 @@
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import {
+  getDateTimeFormat,
   getIntlLocale,
   type MessageKey,
   type SupportedLocale,
@@ -84,7 +85,7 @@ export function CalendarDatePickerSheet({
           />
         </Pressable>
         <Text style={styles.monthTitle}>
-          {new Intl.DateTimeFormat(getIntlLocale(locale), {
+          {getDateTimeFormat(getIntlLocale(locale), {
             month: "long",
             year: "numeric",
           }).format(visibleMonth)}
