@@ -160,6 +160,48 @@ async function sendToExpo(
   };
 }
 
+function constantTimeEqual(left: string, right: string): boolean {
+  const encoder = new TextEncoder();
+  const a = encoder.encode(left);
+  const b = encoder.encode(right);
+  let difference = a.length ^ b.length;
+  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
+    difference |= (a[index] ?? 0) ^ (b[index] ?? 0);
+  }
+  return difference === 0;
+}
+
+/**
+ * Accepts the service-role key (manual runs) or the database scheduler's
+ * worker token, which lives only in Vault and is checked by an RPC. The
+ * function is deployed without gateway JWT verification, so this is the gate.
+ */
+async function isAuthorized(
+  request: Request,
+  fetcher: typeof fetch,
+  supabaseUrl: string,
+  serviceRoleKey: string,
+): Promise<boolean> {
+  const header = request.headers.get("authorization") ?? "";
+  if (!header.startsWith("Bearer ")) return false;
+  const token = header.slice("Bearer ".length);
+  if (token.length === 0 || token.length > 512) return false;
+  if (constantTimeEqual(token, serviceRoleKey)) return true;
+  const response = await callRpc(
+    fetcher,
+    supabaseUrl,
+    serviceRoleKey,
+    "verify_master_push_worker_token",
+    { p_token: token },
+  );
+  if (!response.ok) return false;
+  try {
+    return (await response.json()) === true;
+  } catch {
+    return false;
+  }
+}
+
 export function createHandler({ env, fetcher = fetch }: Dependencies) {
   return async (request: Request): Promise<Response> => {
     if (request.method !== "POST") {
@@ -171,7 +213,7 @@ export function createHandler({ env, fetcher = fetch }: Dependencies) {
     if (!supabaseUrl || !serviceRoleKey) {
       return jsonResponse({ error: "worker_not_configured" }, 503);
     }
-    if (request.headers.get("authorization") !== `Bearer ${serviceRoleKey}`) {
+    if (!(await isAuthorized(request, fetcher, supabaseUrl, serviceRoleKey))) {
       return jsonResponse({ error: "unauthorized" }, 401);
     }
     if (env.get("MASTER_PUSH_ENABLED") !== "true") {

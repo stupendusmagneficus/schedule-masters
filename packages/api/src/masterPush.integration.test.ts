@@ -167,6 +167,32 @@ async function fixture() {
 
 describe("master push notifications", () => {
   contract(
+    "checks the scheduler's worker token only for the service role",
+    async () => {
+      if (!url || !publishableKey || !serviceRoleKey)
+        throw new Error("Local integration configuration required");
+      const admin = createSupabaseAdminTestClient({ url, serviceRoleKey });
+      const anonymous = createAnonymousTestClientWithOwnIp({
+        url,
+        publishableKey,
+      });
+      const token = "t".repeat(40);
+
+      const denied = await anonymous.rpc("verify_master_push_worker_token", {
+        p_token: token,
+      });
+      expect(denied.error?.code).toBe("42501");
+
+      // No Vault value (CI and local): every token is refused.
+      const withoutVault = await admin.rpc("verify_master_push_worker_token", {
+        p_token: token,
+      });
+      expect(withoutVault.error).toBeNull();
+      expect(withoutVault.data).toBe(false);
+    },
+  );
+
+  contract(
     "queues one new_request per public booking, none for master-created bookings",
     async () => {
       const f = await fixture();

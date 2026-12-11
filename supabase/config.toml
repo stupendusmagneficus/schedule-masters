@@ -35,8 +35,9 @@ verify_jwt = true
 [functions.send-platform-budget-alerts]
 verify_jwt = true
 
+# The database scheduler authenticates with a Vault-only worker token that the function verifies by RPC.
 [functions.send-master-push-notifications]
-verify_jwt = true
+verify_jwt = false
 
 # Resend authenticates this public callback with Svix HMAC, never a client JWT.
 [functions.booking-email-webhook]

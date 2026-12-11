@@ -90,11 +90,15 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";
           const functions = JSON.parse(readFileSync("/tmp/release-functions.json", "utf8"));
-          for (const name of ["send-booking-decision-emails", "translate-service-content", "send-platform-budget-alerts", "send-master-push-notifications"]) {
+          for (const name of ["send-booking-decision-emails", "translate-service-content", "send-platform-budget-alerts"]) {
             const deployed = functions.find((entry) => entry.slug === name);
             if (deployed?.status !== "ACTIVE" || deployed.verify_jwt !== true) {
               throw new Error(`Function ${name} must be ACTIVE with JWT verification enabled`);
             }
+          }
+          const pushWorker = functions.find((entry) => entry.slug === "send-master-push-notifications");
+          if (pushWorker?.status !== "ACTIVE" || pushWorker.verify_jwt !== false) {
+            throw new Error("Master push worker must be ACTIVE; authentication is its Vault worker token");
           }
           const webhook = functions.find((entry) => entry.slug === "booking-email-webhook");
           if (webhook?.status !== "ACTIVE" || webhook.verify_jwt !== false) {
