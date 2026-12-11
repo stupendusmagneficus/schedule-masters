@@ -160,6 +160,41 @@ async function sendToExpo(
   };
 }
 
+const minimumWorkerSecretLength = 32;
+
+function constantTimeEqual(left: string, right: string): boolean {
+  const encoder = new TextEncoder();
+  const a = encoder.encode(left);
+  const b = encoder.encode(right);
+  let difference = a.length ^ b.length;
+  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
+    difference |= (a[index] ?? 0) ^ (b[index] ?? 0);
+  }
+  return difference === 0;
+}
+
+/**
+ * The database scheduler authenticates with a dedicated worker secret (the
+ * hosted service-role key cannot be copied into Vault); the service-role key
+ * stays accepted for manual runs. The function is deployed without gateway JWT
+ * verification, so this check is the only gate.
+ */
+function isAuthorized(
+  request: Request,
+  serviceRoleKey: string,
+  workerSecret: string | undefined,
+): boolean {
+  const header = request.headers.get("authorization") ?? "";
+  if (!header.startsWith("Bearer ")) return false;
+  const token = header.slice("Bearer ".length);
+  if (constantTimeEqual(token, serviceRoleKey)) return true;
+  return (
+    workerSecret !== undefined &&
+    workerSecret.length >= minimumWorkerSecretLength &&
+    constantTimeEqual(token, workerSecret)
+  );
+}
+
 export function createHandler({ env, fetcher = fetch }: Dependencies) {
   return async (request: Request): Promise<Response> => {
     if (request.method !== "POST") {
@@ -171,7 +206,13 @@ export function createHandler({ env, fetcher = fetch }: Dependencies) {
     if (!supabaseUrl || !serviceRoleKey) {
       return jsonResponse({ error: "worker_not_configured" }, 503);
     }
-    if (request.headers.get("authorization") !== `Bearer ${serviceRoleKey}`) {
+    if (
+      !isAuthorized(
+        request,
+        serviceRoleKey,
+        env.get("MASTER_PUSH_WORKER_SECRET"),
+      )
+    ) {
       return jsonResponse({ error: "unauthorized" }, 401);
     }
     if (env.get("MASTER_PUSH_ENABLED") !== "true") {

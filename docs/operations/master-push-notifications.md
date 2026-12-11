@@ -13,18 +13,22 @@ migration and deploying the function is safe.
 ## Enable delivery
 
 1. Deploy the migration and the function with the `Deploy backend` workflow.
-2. Set the Edge Function secrets:
+2. Generate a worker secret (at least 32 characters, e.g. `openssl rand -hex 32`)
+   and set the Edge Function secrets:
+   - `MASTER_PUSH_WORKER_SECRET=<worker secret>`. The function is deployed with
+     `verify_jwt = false`; it accepts only this secret or the service-role key as
+     `Authorization: Bearer …` (constant-time comparison).
    - `MASTER_PUSH_ENABLED=true` (anything else leaves jobs `pending`).
    - `EXPO_ACCESS_TOKEN=<token>` is optional. Set it only when "enhanced push
      security" is turned on for the Expo account.
-3. Store the worker URL and the service-role bearer token in Supabase Vault
-   (never in a migration or `cron.job`):
+3. Store the worker URL and the same worker secret in Supabase Vault (never in
+   a migration or `cron.job`):
 
    ```sql
    select vault.create_secret(
      'https://<project-ref>.supabase.co/functions/v1/send-master-push-notifications',
      'master_push_worker_url');
-   select vault.create_secret('<service-role key>', 'master_push_worker_token');
+   select vault.create_secret('<worker secret>', 'master_push_worker_token');
    ```
 
    The migration already creates the `chvilio-master-push` pg_cron job (every

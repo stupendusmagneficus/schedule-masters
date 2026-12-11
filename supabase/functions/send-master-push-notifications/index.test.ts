@@ -89,6 +89,47 @@ Deno.test("refuses calls without the service role bearer token", async () => {
   assert.equal(response.status, 401);
 });
 
+const workerSecret = "w".repeat(48);
+
+function bearerRequest(token: string) {
+  return new Request(
+    "https://edge.example.test/send-master-push-notifications",
+    { headers: { authorization: `Bearer ${token}` }, method: "POST" },
+  );
+}
+
+Deno.test("accepts the dedicated worker secret used by the database scheduler", async () => {
+  const response = await createHandler({
+    env: environment({
+      ...baseEnvironment,
+      MASTER_PUSH_ENABLED: "false",
+      MASTER_PUSH_WORKER_SECRET: workerSecret,
+    }),
+  })(bearerRequest(workerSecret));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { configured: false, processed: 0 });
+});
+
+Deno.test("refuses a wrong worker secret", async () => {
+  const response = await createHandler({
+    env: environment({
+      ...baseEnvironment,
+      MASTER_PUSH_WORKER_SECRET: workerSecret,
+    }),
+  })(bearerRequest(`${workerSecret.slice(0, -1)}x`));
+  assert.equal(response.status, 401);
+});
+
+Deno.test("ignores a worker secret shorter than 32 characters", async () => {
+  const response = await createHandler({
+    env: environment({
+      ...baseEnvironment,
+      MASTER_PUSH_WORKER_SECRET: "short",
+    }),
+  })(bearerRequest("short"));
+  assert.equal(response.status, 401);
+});
+
 Deno.test("leaves jobs pending when push delivery is disabled", async () => {
   const { calls, fetcher } = scenario({ expo: () => Response.json({}) });
   const handler = createHandler({
