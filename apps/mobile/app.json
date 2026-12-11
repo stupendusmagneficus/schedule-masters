@@ -8,6 +8,7 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "plugins": [
+      "expo-notifications",
       [
         "expo-splash-screen",
         {
