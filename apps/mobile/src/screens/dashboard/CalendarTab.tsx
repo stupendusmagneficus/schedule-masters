@@ -1,7 +1,6 @@
 import type { Database } from "@schedule-app/api";
 import {
   formatAccessibleDate,
-  formatCompactDate,
   formatDate,
   formatTime,
 } from "@schedule-app/i18n";
@@ -34,10 +33,7 @@ import {
   getEffectiveAvailability,
   summarizeAvailabilityDateSnapshots,
 } from "../../features/availability/dateOverrides";
-import type {
-  PersonalBlock,
-  PersonalBlockDraft,
-} from "../../features/availability/personalBlocks";
+import type { PersonalBlockDraft } from "../../features/availability/personalBlocks";
 import {
   createDefaultPersonalBlockDraft,
   formatDateInTimeZone,
@@ -108,7 +104,6 @@ export function CalendarTab({
   const [blockDraft, setBlockDraft] = useState(() =>
     createDefaultPersonalBlockDraft(calendar.selectedDate),
   );
-  const [demoBlocks, setDemoBlocks] = useState(demoData?.personalBlocks ?? []);
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
   const [isDaySettingsVisible, setDaySettingsVisible] = useState(false);
   // Opened only after the day settings modal is gone (iOS cannot stack them).
@@ -180,7 +175,6 @@ export function CalendarTab({
         selectedDate: calendar.selectedDate,
         timezone: workspace.timezone,
       });
-  const personalBlocks = demoData ? demoBlocks : calendar.blocks;
   const effectiveAvailability = getEffectiveAvailability(
     calendar.selectedDate,
     workspace.availabilityRules,
@@ -590,68 +584,6 @@ export function CalendarTab({
           t={t}
           visible={isWeeklyAvailabilityVisible}
         />
-        {calendar.view !== "month" ? (
-          <InfoCard>
-            <View style={styles.sectionHeader}>
-              <View style={styles.sectionHeaderCopy}>
-                <View style={styles.sectionTitleRow}>
-                  <Text style={styles.sectionTitle}>
-                    {t("mobile.personalBlocks")}
-                  </Text>
-                  {calendar.isRefreshing ? (
-                    <ActivityIndicator color={colors.accent} size="small" />
-                  ) : null}
-                </View>
-                <Text style={styles.helper}>
-                  {t("mobile.personalBlockDescription")}
-                </Text>
-              </View>
-              <ActionButton
-                disabled={!client}
-                label={t("mobile.personalBlockAdd")}
-                onPress={() =>
-                  openBlockEditor(
-                    createDefaultPersonalBlockDraft(calendar.selectedDate),
-                  )
-                }
-                size="compact"
-                variant="secondary"
-              />
-            </View>
-            {calendar.isLoading && !calendar.isRefreshing ? (
-              <Text style={styles.helper}>{t("common.loading")}</Text>
-            ) : personalBlocks.length ? (
-              <View style={styles.blocksList}>
-                {personalBlocks.map((block) => (
-                  <PersonalBlockRow
-                    block={block}
-                    key={block.id}
-                    locale={locale}
-                    onDelete={async (blockId) => {
-                      if (demoData) {
-                        setDemoBlocks((current) =>
-                          current.filter((item) => item.id !== blockId),
-                        );
-                      } else {
-                        await calendar.removeBlock(blockId);
-                      }
-                      onFeedback(t("mobile.personalBlockDeleted"));
-                    }}
-                    t={t}
-                    timezone={workspace.timezone}
-                  />
-                ))}
-              </View>
-            ) : (
-              <Text style={styles.helper}>
-                {t("mobile.personalBlockEmpty")}
-              </Text>
-            )}
-            {calendar.error && !isBlockModalVisible ? (
-              <Text style={styles.error}>{t("common.error")}</Text>
-            ) : null}
-          </InfoCard>
-        ) : null}
       </View>
       <AvailabilityDateOverrideModal
         appointments={selectedDayAppointments}
@@ -820,132 +752,9 @@ function CalendarViewButton({
   );
 }
 
-function PersonalBlockRow({
-  block,
-  locale,
-  onDelete,
-  t,
-  timezone,
-}: {
-  readonly block: PersonalBlock;
-  readonly locale: DashboardTabProps["locale"];
-  readonly onDelete: (blockId: string) => Promise<void>;
-  readonly t: DashboardTabProps["t"];
-  readonly timezone: string;
-}) {
-  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const date = formatCompactDate(new Date(block.starts_at), locale, {
-    timeZone: timezone,
-  });
-  const start = formatTime(new Date(block.starts_at), locale, {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: timezone,
-  });
-  const end = formatTime(new Date(block.ends_at), locale, {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: timezone,
-  });
-
-  async function handleDelete() {
-    setIsDeleting(true);
-    try {
-      await onDelete(block.id);
-      setIsConfirmingDelete(false);
-    } catch {
-      // The parent exposes the server error in the personal blocks card.
-    } finally {
-      setIsDeleting(false);
-    }
-  }
-
-  return (
-    <View
-      testID={`personal-block-row-${block.id}`}
-      style={[styles.blockRow, isConfirmingDelete && styles.blockRowConfirming]}
-    >
-      <View style={styles.blockCopy}>
-        <Text style={styles.blockTitle}>
-          {block.reason || t("mobile.personalBlocks")}
-        </Text>
-        <Text
-          accessibilityLabel={`${formatAccessibleDate(
-            new Date(block.starts_at),
-            locale,
-            timezone,
-          )}, ${start} – ${end}`}
-          style={styles.helper}
-        >
-          {date} · {start} – {end}
-        </Text>
-      </View>
-      {isConfirmingDelete ? (
-        <View style={styles.blockDeleteConfirmation}>
-          <Text accessibilityRole="alert" style={styles.blockDeletePrompt}>
-            {t("mobile.personalBlockDeleteConfirm")}
-          </Text>
-          <View style={styles.blockDeleteActions}>
-            <ActionButton
-              disabled={isDeleting}
-              label={t("common.cancel")}
-              onPress={() => setIsConfirmingDelete(false)}
-              size="compact"
-              variant="secondary"
-            />
-            <ActionButton
-              disabled={isDeleting}
-              label={t("mobile.personalBlockDelete")}
-              loading={isDeleting}
-              loadingLabel={t("common.loading")}
-              onPress={() => void handleDelete()}
-              size="compact"
-              variant="destructiveConfirm"
-            />
-          </View>
-        </View>
-      ) : (
-        <Pressable
-          accessibilityLabel={`${t("mobile.personalBlockDelete")} ${block.reason || ""}`}
-          accessibilityRole="button"
-          disabled={isDeleting}
-          onPress={() => setIsConfirmingDelete(true)}
-          style={styles.deleteButton}
-        >
-          <Text style={styles.deleteButtonText}>
-            {t("mobile.personalBlockDelete")}
-          </Text>
-        </Pressable>
-      )}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   content: { gap: spacing.section },
   fullscreenMonthContent: { flex: 1, gap: 8, minHeight: 0 },
-  blockCopy: { flex: 1, gap: 2 },
-  blockRow: {
-    alignItems: "center",
-    backgroundColor: colors.subtleSurface,
-    borderLeftColor: colors.border,
-    borderLeftWidth: 3,
-    borderRadius: radii.surface,
-    flexDirection: "row",
-    gap: 12,
-    padding: 12,
-  },
-  blockRowConfirming: { alignItems: "stretch", flexDirection: "column" },
-  blockDeleteActions: { flexDirection: "row", gap: 8 },
-  blockDeleteConfirmation: { gap: 8 },
-  blockDeletePrompt: {
-    ...typography.body,
-    color: colors.danger,
-    fontWeight: "600",
-  },
-  blockTitle: { ...typography.label, color: colors.primaryText },
-  blocksList: { gap: 8, marginTop: 14 },
   calendarCard: { position: "relative" },
   dayAvailabilityControl: {
     alignItems: "center",
@@ -979,18 +788,6 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 8,
   },
-  deleteButton: {
-    justifyContent: "center",
-    minHeight: 44,
-    paddingHorizontal: 4,
-    paddingVertical: 8,
-  },
-  deleteButtonText: {
-    ...typography.caption,
-    color: colors.danger,
-    fontWeight: "700",
-  },
-  error: { ...typography.caption, color: colors.danger, marginTop: 12 },
   calendarLoadError: { alignItems: "flex-start", gap: 8, paddingVertical: 24 },
   calendarLoadErrorTitle: {
     ...typography.label,
@@ -998,23 +795,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   helper: { ...typography.body, color: colors.secondaryText },
-  sectionTitle: {
-    color: colors.primaryText,
-    marginBottom: 10,
-    ...typography.section,
-  },
-  sectionHeader: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: 12,
-    justifyContent: "space-between",
-  },
-  sectionHeaderCopy: { flex: 1 },
-  sectionTitleRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.compact,
-  },
   viewButton: {
     alignItems: "center",
     borderColor: "transparent",
