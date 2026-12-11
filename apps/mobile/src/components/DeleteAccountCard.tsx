@@ -5,6 +5,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { deleteMyAccount } from "../features/account/deleteAccount";
+import { unregisterThisDevice } from "../features/notifications/masterPush";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import { ActionButton } from "./ActionButton";
@@ -25,6 +26,7 @@ export function DeleteAccountCard({ client, t }: DeleteAccountCardProps) {
     setFailed(false);
     try {
       // On success the auth listener returns the app to the sign-in screen.
+      await unregisterThisDevice(client);
       await deleteMyAccount(client);
     } catch {
       setFailed(true);

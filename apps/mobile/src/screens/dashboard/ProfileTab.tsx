@@ -11,9 +11,11 @@ import { InfoCard } from "../../components/InfoCard";
 import { LocalePicker } from "../../components/LocalePicker";
 import { ServiceCatalogCard } from "../../components/ServiceCatalogCard";
 import { WorkspaceSettingsModal } from "../../components/WorkspaceSettingsModal";
+import type { NotificationsRowState } from "../../features/notifications/masterPushState";
 import type { ServiceCatalogController } from "../../features/services/useServiceCatalog";
 import { summarizeWorkingHours } from "../../features/workspace/workingHoursSummary";
 import type { WorkspaceSettingsDraft } from "../../features/workspace/workspaceSettings";
+import { openSystemSettings } from "../../lib/pushNotifications";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
 import type { Workspace } from "../../types";
@@ -24,6 +26,8 @@ type ProfileTabProps = DashboardTabProps & {
   readonly canManageServices: boolean;
   readonly client: SupabaseClient<Database> | null;
   readonly isSigningOut: boolean;
+  readonly notificationsState: NotificationsRowState;
+  readonly onEnableNotifications: () => void;
   readonly onLocaleChange: (locale: DashboardTabProps["locale"]) => void;
   readonly onOpenBookingLink: () => void;
   readonly onSignOut: () => void;
@@ -40,6 +44,8 @@ export function ProfileTab({
   client,
   isSigningOut,
   locale,
+  notificationsState,
+  onEnableNotifications,
   onLocaleChange,
   onOpenBookingLink,
   onSignOut,
@@ -143,6 +149,47 @@ export function ProfileTab({
         ) : null}
       </InfoCard>
 
+      {notificationsState !== "unavailable" ? (
+        <InfoCard>
+          <View style={styles.notificationsHeading}>
+            <Text style={styles.sectionTitle}>
+              {t("mobile.notificationsTitle")}
+            </Text>
+            <Text
+              style={[
+                styles.notificationsStatus,
+                notificationsState === "on" && styles.notificationsStatusOn,
+              ]}
+            >
+              {notificationsState === "on"
+                ? t("mobile.notificationsOn")
+                : t("mobile.notificationsOff")}
+            </Text>
+          </View>
+          <Text style={styles.helper}>
+            {notificationsState === "denied"
+              ? t("mobile.notificationsDeniedHint")
+              : t("mobile.notificationsDescription")}
+          </Text>
+          {notificationsState === "denied" ? (
+            <ActionButton
+              label={t("mobile.notificationsOpenSettings")}
+              onPress={() => void openSystemSettings()}
+              size="compact"
+              variant="secondary"
+            />
+          ) : null}
+          {notificationsState === "undetermined" ? (
+            <ActionButton
+              label={t("mobile.notificationsEnable")}
+              onPress={onEnableNotifications}
+              size="compact"
+              variant="primary"
+            />
+          ) : null}
+        </InfoCard>
+      ) : null}
+
       <InfoCard>
         <Text style={styles.sectionTitle}>{t("common.language")}</Text>
         <LocalePicker locale={locale} onLocaleChange={onLocaleChange} />
@@ -193,6 +240,16 @@ const styles = StyleSheet.create({
   },
   headingText: { flex: 1, gap: 4 },
   sectionTitle: { ...typography.section, color: colors.primaryText },
+  notificationsHeading: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  notificationsStatus: {
+    ...typography.label,
+    color: colors.secondaryText,
+  },
+  notificationsStatusOn: { color: colors.accent },
   helper: { ...typography.caption, color: colors.secondaryText },
   bookingUrl: {
     ...typography.label,
