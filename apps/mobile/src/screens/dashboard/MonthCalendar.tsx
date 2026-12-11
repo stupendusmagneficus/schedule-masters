@@ -1,6 +1,6 @@
 import type { SupportedLocale } from "@schedule-app/i18n";
 import { formatDate } from "@schedule-app/i18n";
-import { useCallback, useEffect, useRef } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -74,6 +74,24 @@ export function MonthCalendar({
   t,
 }: MonthCalendarProps) {
   const listRef = useRef<FlatList<MonthItem>>(null);
+  // Stable callbacks and per-month selection keys let MonthGrid skip
+  // re-rendering the months that a tap did not change.
+  const selectDateRef = useRef(onSelectDate);
+  selectDateRef.current = onSelectDate;
+  const toggleDateRef = useRef(onToggleDate);
+  toggleDateRef.current = onToggleDate;
+  const selectDate = useCallback(
+    (date: string) => selectDateRef.current(date),
+    [],
+  );
+  const toggleDate = useCallback(
+    (date: string) => toggleDateRef.current(date),
+    [],
+  );
+  const selectedDateSet = useMemo(
+    () => new Set(selectedDates),
+    [selectedDates],
+  );
   const scrollOffset = useRef(0);
   const firstMonth = useRef(months[0]?.month);
   useEffect(() => {
@@ -154,10 +172,13 @@ export function MonthCalendar({
             hasError={item.hasError}
             isLoading={item.isLoading}
             locale={locale}
-            onSelectDate={onSelectDate}
-            onToggleDate={onToggleDate}
+            onSelectDate={selectDate}
+            onToggleDate={toggleDate}
             selectionMode={selectionMode}
-            selectedDates={selectedDates}
+            selectedKey={item.days
+              .filter((day) => selectedDateSet.has(day.date))
+              .map((day) => day.date)
+              .join(",")}
             t={t}
           />
         )}
@@ -223,7 +244,7 @@ export function MonthCalendar({
   );
 }
 
-function MonthGrid({
+const MonthGrid = memo(function MonthGrid({
   days,
   hasData,
   hasError,
@@ -232,7 +253,7 @@ function MonthGrid({
   onSelectDate,
   onToggleDate,
   selectionMode,
-  selectedDates,
+  selectedKey,
   t,
 }: {
   readonly days: readonly MonthCalendarDay[];
@@ -243,9 +264,11 @@ function MonthGrid({
   readonly onSelectDate: (date: string) => void;
   readonly onToggleDate: (date: string) => void;
   readonly selectionMode: boolean;
-  readonly selectedDates: readonly string[];
+  /** Comma-separated selected dates of this grid (a string keeps memo cheap). */
+  readonly selectedKey: string;
   readonly t: MonthCalendarProps["t"];
 }) {
+  const selectedDates = selectedKey ? selectedKey.split(",") : [];
   const month = days.find((day) => day.isCurrentMonth)?.date ?? days[0]?.date;
   if (!month) return <View style={styles.monthRow} />;
   const monthLabel = formatDate(
@@ -388,7 +411,7 @@ function MonthGrid({
       </View>
     </View>
   );
-}
+});
 
 function getWorkloadColor(workloadPercent: number | null): string {
   switch (getCalendarWorkloadLevel(workloadPercent)) {
