@@ -22,7 +22,6 @@ import {
   type CalendarTimeOption,
 } from "../../components/CalendarSlotActionModal";
 import { DashboardPageHeader } from "../../components/DashboardPageHeader";
-import { InfoCard } from "../../components/InfoCard";
 import { PersonalBlockModal } from "../../components/PersonalBlockModal";
 import { WeeklyAvailabilityModal } from "../../components/WeeklyAvailabilityModal";
 import type { DemoData } from "../../demo/types";
@@ -71,10 +70,10 @@ import { spacing } from "../../theme/spacing";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
 import type { Workspace } from "../../types";
-import { CalendarMonthPickerSheet } from "./CalendarMonthPickerSheet";
 import { CalendarPeriodNavigation } from "./CalendarPeriodNavigation";
 import { DayTimeline } from "./DayTimeline";
 import { MonthCalendar } from "./MonthCalendar";
+import { MonthDayCard, type MonthDayCardBooking } from "./MonthDayCard";
 import type { DashboardTabProps } from "./types";
 import { WeekCalendar } from "./WeekCalendar";
 
@@ -157,18 +156,19 @@ export function CalendarTab({
     setEditingBlockId(blockId);
     setBlockModalVisible(true);
   };
-  const previousNonMonthView = useRef<CalendarView>("day");
   const openMonthPicker = () => {
-    if (calendar.view !== "month") previousNonMonthView.current = calendar.view;
     calendar.setView("month");
   };
-  const closeMonthPicker = () => {
-    setDateSelectionMode(false);
-    setSelectedDates([]);
-    setSelectedDateSnapshots({});
-    setProcessedDates([]);
-    setBulkMode(null);
-    calendar.setView(previousNonMonthView.current);
+  // Leaving the month ends any multi-day selection.
+  const leaveMonth = (view: Exclude<CalendarView, "month">) => {
+    if (calendar.view === "month") {
+      setDateSelectionMode(false);
+      setSelectedDates([]);
+      setSelectedDateSnapshots({});
+      setProcessedDates([]);
+      setBulkMode(null);
+    }
+    calendar.setView(view);
   };
   const dateLabel =
     calendar.view === "week"
@@ -296,6 +296,52 @@ export function CalendarTab({
       workspace.timezone,
     ],
   );
+  // The selected day's card under the month grid, from the month's data
+  // (the day range itself is not loaded while the month is shown).
+  const monthDay = useMemo(() => {
+    if (calendar.view !== "month") return null;
+    const dayTimeline = demoData
+      ? buildDemoDayTimeline(demoData.appointments)
+      : buildDayTimeline({
+          appointments: monthAppointments,
+          availabilityRules: workspace.availabilityRules,
+          blocks: monthBlocks,
+          dateOverrides: monthOverrides,
+          selectedDate: calendar.selectedDate,
+          timezone: workspace.timezone,
+        });
+    const bookings: MonthDayCardBooking[] = dayTimeline.events
+      .filter((event) => event.kind === "appointment")
+      .sort((left, right) => left.startMinute - right.startMinute)
+      .map((event) => ({
+        id: event.id,
+        subtitle: event.subtitle,
+        time: formatMinuteOfDay(event.startMinute),
+        title: event.title,
+      }));
+    const availability = getEffectiveAvailability(
+      calendar.selectedDate,
+      workspace.availabilityRules,
+      monthOverrides,
+    );
+    const hoursLabel =
+      availability.isClosed ||
+      !availability.startLocalTime ||
+      !availability.endLocalTime
+        ? t("mobile.calendarClosed")
+        : `${t("mobile.workingHours")} ${availability.startLocalTime.slice(0, 5)}–${availability.endLocalTime.slice(0, 5)}`;
+    return { bookings, hoursLabel };
+  }, [
+    calendar.selectedDate,
+    calendar.view,
+    demoData,
+    monthAppointments,
+    monthBlocks,
+    monthOverrides,
+    t,
+    workspace.availabilityRules,
+    workspace.timezone,
+  ]);
   const weekRange = calendar.range;
   const isCurrentWeek =
     calendar.view === "week" &&
@@ -386,10 +432,6 @@ export function CalendarTab({
     </View>
   );
 
-  // The day sits on the canvas without a card frame so the timeline gets the
-  // full width; the week keeps its card.
-  const CalendarSurface = calendar.view === "day" ? View : InfoCard;
-
   return (
     <>
       <View
@@ -405,12 +447,12 @@ export function CalendarTab({
               <CalendarViewButton
                 active={calendar.view === "day"}
                 label={t("mobile.calendarDayView")}
-                onPress={() => calendar.setView("day")}
+                onPress={() => leaveMonth("day")}
               />
               <CalendarViewButton
                 active={calendar.view === "week"}
                 label={t("mobile.calendarWeekView")}
-                onPress={() => calendar.setView("week")}
+                onPress={() => leaveMonth("week")}
               />
               <CalendarViewButton
                 active={calendar.view === "month"}
@@ -421,12 +463,7 @@ export function CalendarTab({
           </View>
         </View>
         {calendar.view !== "month" ? (
-          <CalendarSurface
-            style={[
-              styles.calendarCard,
-              calendar.view === "week" && styles.weekInfoCard,
-            ]}
-          >
+          <View style={styles.calendarCard}>
             {calendar.view === "day" ? (
               <CalendarPeriodNavigation
                 disabled={navigationDisabled}
@@ -555,70 +592,74 @@ export function CalendarTab({
                 </Text>
               </View>
             ) : null}
-          </CalendarSurface>
+          </View>
         ) : null}
-        <CalendarMonthPickerSheet
-          closeLabel={t("common.close")}
-          onClose={closeMonthPicker}
-          title={
-            isDateSelectionMode
-              ? t("mobile.calendarSelectDays")
-              : t("mobile.calendarSelectDate")
-          }
-          visible={calendar.view === "month"}
-        >
-          <MonthCalendar
-            isBulkSaving={calendar.isSaving}
-            loadNext={monthWindow.loadNext}
-            loadPrevious={monthWindow.loadPrevious}
-            locale={locale}
-            months={monthItems}
-            closedDateCount={selectionSummary.closedDates.length}
-            onCancelSelection={cancelDateSelection}
-            onCloseOpenDates={() => setBulkMode("close")}
-            onConfigureSelectedDates={() => setBulkMode("configure")}
-            onRepeatWeekly={() => setWeeklyAvailabilityVisible(true)}
-            onSelectDate={(date) => {
-              calendar.setSelectedDate(date);
-              calendar.setView("day");
-            }}
-            onStartSelection={startDateSelection}
-            onToggleDate={toggleSelectedDate}
-            openDateCount={selectionSummary.openDates.length}
-            processedDates={processedDates}
-            selectedDates={selectedDates}
-            selectionEnabled={Boolean(client)}
-            selectionMode={isDateSelectionMode}
-            t={t}
-          />
-          {/* Nested on purpose: iOS shows a modal over the month sheet only
-              when it is presented from inside that sheet's modal. */}
-          <BulkAvailabilityOverrideModal
-            appointmentsByDate={appointmentsByDate}
-            closedDateCount={selectionSummary.closedDates.length}
-            dates={bulkActionDates}
-            error={calendar.error}
-            isSaving={calendar.isSaving}
-            locale={locale}
-            mode={bulkMode ?? "close"}
-            openDateCount={selectionSummary.openDates.length}
-            onApply={applyBulkOverrides}
-            onClose={() => setBulkMode(null)}
-            t={t}
-            timezone={workspace.timezone}
-            visible={bulkMode !== null}
-          />
-          <WeeklyAvailabilityModal
-            dates={selectedDates}
-            error={calendar.error}
-            isSaving={calendar.isSaving}
-            locale={locale}
-            onApply={applyWeeklyAvailability}
-            onClose={() => setWeeklyAvailabilityVisible(false)}
-            t={t}
-            visible={isWeeklyAvailabilityVisible}
-          />
-        </CalendarMonthPickerSheet>
+        {calendar.view === "month" ? (
+          <View style={styles.monthArea}>
+            <MonthCalendar
+              isBulkSaving={calendar.isSaving}
+              loadNext={monthWindow.loadNext}
+              loadPrevious={monthWindow.loadPrevious}
+              locale={locale}
+              months={monthItems}
+              closedDateCount={selectionSummary.closedDates.length}
+              onCancelSelection={cancelDateSelection}
+              onCloseOpenDates={() => setBulkMode("close")}
+              onConfigureSelectedDates={() => setBulkMode("configure")}
+              onRepeatWeekly={() => setWeeklyAvailabilityVisible(true)}
+              onSelectDate={(date) => {
+                // A second tap on the selected day opens it.
+                if (date === calendar.selectedDate) leaveMonth("day");
+                else calendar.setSelectedDate(date);
+              }}
+              selectedDate={calendar.selectedDate}
+              dayCard={
+                monthDay ? (
+                  <MonthDayCard
+                    bookings={monthDay.bookings}
+                    hoursLabel={monthDay.hoursLabel}
+                    onOpenDay={() => leaveMonth("day")}
+                    t={t}
+                    title={dateLabel}
+                  />
+                ) : null
+              }
+              onStartSelection={startDateSelection}
+              onToggleDate={toggleSelectedDate}
+              openDateCount={selectionSummary.openDates.length}
+              processedDates={processedDates}
+              selectedDates={selectedDates}
+              selectionEnabled={Boolean(client)}
+              selectionMode={isDateSelectionMode}
+              t={t}
+            />
+          </View>
+        ) : null}
+        <BulkAvailabilityOverrideModal
+          appointmentsByDate={appointmentsByDate}
+          closedDateCount={selectionSummary.closedDates.length}
+          dates={bulkActionDates}
+          error={calendar.error}
+          isSaving={calendar.isSaving}
+          locale={locale}
+          mode={bulkMode ?? "close"}
+          openDateCount={selectionSummary.openDates.length}
+          onApply={applyBulkOverrides}
+          onClose={() => setBulkMode(null)}
+          t={t}
+          timezone={workspace.timezone}
+          visible={bulkMode !== null}
+        />
+        <WeeklyAvailabilityModal
+          dates={selectedDates}
+          error={calendar.error}
+          isSaving={calendar.isSaving}
+          locale={locale}
+          onApply={applyWeeklyAvailability}
+          onClose={() => setWeeklyAvailabilityVisible(false)}
+          t={t}
+          visible={isWeeklyAvailabilityVisible}
+        />
       </View>
       <AvailabilityDateOverrideModal
         appointments={selectedDayAppointments}
@@ -790,6 +831,7 @@ function CalendarViewButton({
 const styles = StyleSheet.create({
   content: { gap: spacing.section },
   fullscreenMonthContent: { flex: 1, gap: 8, minHeight: 0 },
+  monthArea: { flex: 1, minHeight: 0 },
   calendarCard: { position: "relative" },
   dayAvailabilityControl: {
     alignItems: "center",
@@ -855,5 +897,10 @@ const styles = StyleSheet.create({
     gap: 4,
     padding: 4,
   },
-  weekInfoCard: { padding: 12 },
 });
+
+function formatMinuteOfDay(minute: number) {
+  const hours = Math.floor(minute / 60);
+  const minutes = minute % 60;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}

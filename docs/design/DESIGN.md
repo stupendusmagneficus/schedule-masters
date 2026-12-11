@@ -173,11 +173,11 @@ Motion is functional only: 160ms for micro-interactions and 220ms for panels or 
 
 **Structure:**
 
-1. Day/week switcher, with day view as the MVP default.
+1. Day/week/month switcher, with day view as the MVP default. All three views
+   sit on the page canvas without a card frame, so they look and behave alike.
 2. Date navigation with a clear selected date.
 3. Working-hours timeline with 30-minute tap rows, labelled on full hours
-   (half-hour lines are lighter). The day view is full width on the canvas,
-   without a card frame. When bookings start below the visible part of the
+   (half-hour lines are lighter). The day view is full width. When bookings start below the visible part of the
    day, a "more below: N" chip above the add action scrolls to the nearest one.
 4. Appointment blocks sized according to service duration; manual bookings use
    the established green, while online bookings use a muted palette-aligned
@@ -186,8 +186,13 @@ Motion is functional only: 160ms for micro-interactions and 220ms for panels or 
    edge/text to communicate that the time is blocked without turning the
    calendar into a high-saturation alert. This treatment remains distinct from
    both booking sources.
-6. Free slots visibly distinct from booked time and remain tappable.
-7. Bottom/right primary action for adding an appointment or break.
+6. Month view shows one month at a time (arrows or a horizontal swipe). Day
+   load is 1–3 dots under the date (low/medium/high, readable without colour).
+   A tap selects the day and shows its summary under the grid (bookings,
+   working hours, "Open day"); a second tap opens the day. "Configure several
+   days" switches the same grid to multi-select with actions at the bottom.
+7. Free slots visibly distinct from booked time and remain tappable.
+8. Bottom/right primary action for adding an appointment or break.
 
 **Interaction rules:**
 
