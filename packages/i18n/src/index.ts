@@ -327,6 +327,9 @@ export type MessageKey =
   | "mobile.calendar"
   | "mobile.calendarCurrentTime"
   | "mobile.calendarMoreBelow"
+  | "mobile.calendarOpenDay"
+  | "mobile.calendarMoreBookings"
+  | "mobile.calendarDayBookingsCount"
   | "mobile.calendarSelectDate"
   | "mobile.calendarSelectDays"
   | "mobile.calendarSelectionHint"
@@ -1088,6 +1091,9 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendar": "Календарь",
     "mobile.calendarCurrentTime": "Текущее время",
     "mobile.calendarMoreBelow": "Ещё ниже: {count}",
+    "mobile.calendarOpenDay": "Открыть день",
+    "mobile.calendarMoreBookings": "Ещё записей: {count}",
+    "mobile.calendarDayBookingsCount": "Записей: {count}",
     "mobile.calendarSelectDate": "Выберите дату",
     "mobile.calendarSelectDays": "Настроить несколько дней",
     "mobile.calendarSelectionHint":
@@ -1915,6 +1921,9 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendar": "Kalendář",
     "mobile.calendarCurrentTime": "Aktuální čas",
     "mobile.calendarMoreBelow": "Níže další: {count}",
+    "mobile.calendarOpenDay": "Otevřít den",
+    "mobile.calendarMoreBookings": "Další rezervace: {count}",
+    "mobile.calendarDayBookingsCount": "Rezervací: {count}",
     "mobile.calendarSelectDate": "Vyberte datum",
     "mobile.calendarSelectDays": "Nastavit více dní",
     "mobile.calendarSelectionHint":
@@ -2743,6 +2752,9 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendar": "Calendar",
     "mobile.calendarCurrentTime": "Current time",
     "mobile.calendarMoreBelow": "More below: {count}",
+    "mobile.calendarOpenDay": "Open day",
+    "mobile.calendarMoreBookings": "More bookings: {count}",
+    "mobile.calendarDayBookingsCount": "Bookings: {count}",
     "mobile.calendarSelectDate": "Choose a date",
     "mobile.calendarSelectDays": "Configure several days",
     "mobile.calendarSelectionHint":

@@ -384,6 +384,9 @@ export const slovakMessages: Messages = {
   "mobile.calendar": "Kalendár",
   "mobile.calendarCurrentTime": "Aktuálny čas",
   "mobile.calendarMoreBelow": "Nižšie ďalšie: {count}",
+  "mobile.calendarOpenDay": "Otvoriť deň",
+  "mobile.calendarMoreBookings": "Ďalšie rezervácie: {count}",
+  "mobile.calendarDayBookingsCount": "Rezervácií: {count}",
   "mobile.calendarSelectDate": "Vyberte dátum",
   "mobile.calendarSelectDays": "Nastaviť viac dní",
   "mobile.calendarSelectionHint":

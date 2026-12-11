@@ -590,10 +590,14 @@ test("master manages bookings and a working day with a real backend", async ({
       .getByRole("button", { name: "Configure several days", exact: true })
       .click();
     for (const date of [bookingDate, secondDate]) {
-      await masterPage
-        .getByTestId(`calendar-month-day-${date}`)
-        .first()
-        .click();
+      const day = masterPage.getByTestId(`calendar-month-day-${date}`).first();
+      // The month shows one month (with its edge weeks); turn to a later one.
+      if ((await day.count()) === 0) {
+        await masterPage
+          .getByRole("button", { name: "Next month", exact: true })
+          .click();
+      }
+      await day.click();
     }
     await masterPage
       .getByRole("button", { name: "Close working days: 2", exact: true })
@@ -608,10 +612,7 @@ test("master manages bookings and a working day with a real backend", async ({
     expect(await slotsForDate(bookingDate)).toEqual([]);
     expect(await slotsForDate(secondDate)).toEqual([]);
     expect(await slotsForDate(controlDate)).toEqual(controlSlots);
-    await masterPage
-      .getByRole("dialog")
-      .getByRole("button", { name: "Close", exact: true })
-      .click();
+    await expect(masterPage.getByRole("dialog")).toHaveCount(0);
     await masterPage
       .getByRole("tab", { name: "Customers", exact: true })
       .click();

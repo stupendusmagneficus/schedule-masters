@@ -1,9 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
-
-// The month-sheet tests name October/November 2026 dates; pin the clock so the
-// month window stays around them whatever day CI runs.
-const freezeInOctober2026 = (page: Page) =>
-  page.clock.setFixedTime(new Date("2026-10-05T09:00:00+02:00"));
+import { expect, test } from "@playwright/test";
 
 // The demo calendar opens on today's month, so month and date labels are computed, not hard-coded.
 const monthStart = (offset: number) => {
@@ -508,10 +503,9 @@ test.describe("mobile web smoke", () => {
     expect(new Set(tops).size).toBe(1);
   });
 
-  test("selecting a month date opens that day immediately", async ({
+  test("selecting a month date shows its card and opens the day from it", async ({
     page,
   }) => {
-    await freezeInOctober2026(page);
     await page.goto("/?demo=1");
     await page.getByRole("tab", { name: "Kalendář" }).click();
     await page.getByRole("tab", { name: "Měsíc" }).click();
@@ -520,54 +514,60 @@ test.describe("mobile web smoke", () => {
     const fourteenthLabel = czechDate(fourteenth);
     await page
       .getByRole("button", { name: new RegExp(escapeRegExp(fourteenthLabel)) })
+      .first()
       .click();
-    await expect(page.getByTestId("calendar-month-sheet")).toBeHidden();
+    const card = page.getByTestId("calendar-month-day-card");
+    await expect(card).toBeVisible();
+    await expect(
+      card.getByText(fourteenthLabel, { exact: true }),
+    ).toBeVisible();
+    await card.getByRole("button", { name: "Otevřít den" }).click();
+    await expect(card).toBeHidden();
     await expect(
       page.getByText(fourteenthLabel, { exact: true }),
     ).toBeVisible();
     await expect(page.getByText("Denní rozvrh", { exact: true })).toBeVisible();
   });
 
-  test("fills the calendar area with a virtualized, scrollable month window", async ({
+  test("shows one month at a time and turns it with the arrows", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
-    await freezeInOctober2026(page);
     await page.goto("/?demo=1");
     await page.getByRole("tab", { name: "Kalendář" }).click();
     await page.getByRole("tab", { name: "Měsíc" }).click();
-    await expect(page.getByTestId("calendar-month-sheet")).toBeVisible();
+    const grid = page.getByTestId("calendar-month-grid");
     await expect(
-      page.getByRole("heading", { name: "Vyberte datum" }),
+      grid.getByText(czechMonth(monthStart(0)), { exact: true }),
     ).toBeVisible();
-    const monthList = page.getByTestId("calendar-month-list");
     await expect(
-      monthList.getByText(czechMonth(monthStart(-1)), { exact: true }),
-    ).toHaveCount(1);
+      grid.getByText(czechMonth(monthStart(1)), { exact: true }),
+    ).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Následující měsíc" }).click();
     await expect(
-      monthList.getByText(czechMonth(monthStart(0)), { exact: true }),
+      grid.getByText(czechMonth(monthStart(1)), { exact: true }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Předchozí měsíc" }).click();
+    await page.getByRole("button", { name: "Předchozí měsíc" }).click();
+    await expect(
+      grid.getByText(czechMonth(monthStart(-1)), { exact: true }),
     ).toBeVisible();
 
-    await expect(monthList).toBeVisible();
-    const dimensions = await monthList.evaluate((element) => ({
-      clientHeight: element.clientHeight,
-      scrollHeight: element.scrollHeight,
-    }));
-    expect(dimensions.clientHeight).toBeGreaterThan(200);
-    expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.clientHeight);
-
-    const firstOfMonthLabel = czechDate(monthStart(0));
-    const nextMonthDate = page
+    // A second tap on the selected day opens it.
+    const firstOfMonthLabel = czechDate(monthStart(-1));
+    const firstOfMonth = page
       .getByRole("button", {
         name: new RegExp(`^${escapeRegExp(firstOfMonthLabel)}`),
       })
-      .last();
-    await nextMonthDate.scrollIntoViewIfNeeded();
-    await nextMonthDate.click();
-    await expect(page.getByTestId("calendar-month-sheet")).toBeHidden();
+      .first();
+    await firstOfMonth.click();
     await expect(
-      page.getByText(firstOfMonthLabel, { exact: true }),
+      page
+        .getByTestId("calendar-month-day-card")
+        .getByText(firstOfMonthLabel, { exact: true }),
     ).toBeVisible();
+    await firstOfMonth.click();
     await expect(page.getByText("Denní rozvrh", { exact: true })).toBeVisible();
   });
 
@@ -575,11 +575,10 @@ test.describe("mobile web smoke", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 780 });
-    await freezeInOctober2026(page);
     await page.goto("/?demo=1");
     await page.getByRole("tab", { name: "Kalendář" }).click();
     await page.getByRole("tab", { name: "Měsíc" }).click();
-    await expect(page.getByTestId("calendar-month-sheet")).toBeVisible();
+    await expect(page.getByTestId("calendar-month-grid")).toBeVisible();
 
     const target = await page
       .getByTestId(
