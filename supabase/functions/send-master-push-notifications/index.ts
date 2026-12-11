@@ -1,0 +1,298 @@
+import { chunk, parseExpoTickets } from "./expoTickets.ts";
+import {
+  createPushContent,
+  type PushEvent,
+  type PushLocale,
+  pushEvents,
+  pushLocales,
+} from "./pushContent.ts";
+
+const expoPushUrl = "https://exp.host/--/api/v2/push/send";
+const expoBatchSize = 100;
+const claimBatchSize = 50;
+
+type ClaimedJob = { readonly attempts: number; readonly id: string };
+
+type PreparedPush = {
+  readonly appointmentId: string;
+  readonly badge: number;
+  readonly customerName: string | null;
+  readonly event: PushEvent;
+  readonly locale: PushLocale;
+  readonly serviceName: string | null;
+  readonly startsAt: string;
+  readonly timezone: string;
+  readonly tokens: string[];
+  readonly workspaceId: string;
+};
+
+type Environment = { get(name: string): string | undefined };
+
+type Dependencies = {
+  readonly env: Environment;
+  readonly fetcher?: typeof fetch;
+};
+
+type SendOutcome = {
+  readonly errorCode: string | null;
+  readonly invalidTokens: string[];
+  readonly okCount: number;
+  readonly retryable: boolean;
+};
+
+function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    headers: { "content-type": "application/json" },
+    status,
+  });
+}
+
+function parsePrepared(value: unknown): PreparedPush | null {
+  if (!value || typeof value !== "object") return null;
+  const data = value as Record<string, unknown>;
+  if (
+    typeof data.appointmentId !== "string" ||
+    typeof data.workspaceId !== "string" ||
+    typeof data.startsAt !== "string" ||
+    typeof data.timezone !== "string" ||
+    !pushEvents.includes(data.event as PushEvent) ||
+    !pushLocales.includes(data.locale as PushLocale) ||
+    !Array.isArray(data.tokens) ||
+    data.tokens.length === 0 ||
+    !data.tokens.every((token) => typeof token === "string")
+  ) {
+    return null;
+  }
+  return {
+    appointmentId: data.appointmentId,
+    badge:
+      typeof data.badge === "number" && data.badge >= 0
+        ? Math.floor(data.badge)
+        : 0,
+    customerName:
+      typeof data.customerName === "string" ? data.customerName : null,
+    event: data.event as PushEvent,
+    locale: data.locale as PushLocale,
+    serviceName: typeof data.serviceName === "string" ? data.serviceName : null,
+    startsAt: data.startsAt,
+    timezone: data.timezone,
+    tokens: data.tokens as string[],
+    workspaceId: data.workspaceId,
+  };
+}
+
+async function sendToExpo(
+  fetcher: typeof fetch,
+  accessToken: string | undefined,
+  prepared: PreparedPush,
+): Promise<SendOutcome> {
+  const content = createPushContent(prepared);
+  const headers: Record<string, string> = {
+    accept: "application/json",
+    "content-type": "application/json",
+  };
+  if (accessToken) headers.authorization = `Bearer ${accessToken}`;
+
+  let okCount = 0;
+  let retryable = false;
+  let rejected = false;
+  const invalidTokens: string[] = [];
+
+  for (const tokens of chunk(prepared.tokens, expoBatchSize)) {
+    const messages = tokens.map((to) => ({
+      badge: prepared.badge,
+      body: content.body,
+      data: {
+        appointmentId: prepared.appointmentId,
+        type: prepared.event,
+        workspaceId: prepared.workspaceId,
+      },
+      priority: "high",
+      sound: "default",
+      title: content.title,
+      to,
+    }));
+    try {
+      const response = await fetcher(expoPushUrl, {
+        body: JSON.stringify(messages),
+        headers,
+        method: "POST",
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!response.ok) {
+        if (response.status === 429 || response.status >= 500) retryable = true;
+        else rejected = true;
+        continue;
+      }
+      const summary = parseExpoTickets(await response.json(), tokens);
+      if (!summary) {
+        retryable = true;
+        continue;
+      }
+      okCount += summary.okCount;
+      invalidTokens.push(...summary.invalidTokens);
+      if (summary.retryableCount > 0) retryable = true;
+      if (summary.rejectedCount > 0) rejected = true;
+    } catch {
+      retryable = true;
+    }
+  }
+
+  if (okCount > 0) {
+    return { errorCode: null, invalidTokens, okCount, retryable: false };
+  }
+  if (retryable) {
+    return {
+      errorCode: "provider_unavailable",
+      invalidTokens,
+      okCount,
+      retryable: true,
+    };
+  }
+  return {
+    errorCode:
+      !rejected && invalidTokens.length > 0
+        ? "device_not_registered"
+        : "provider_rejected",
+    invalidTokens,
+    okCount,
+    retryable: false,
+  };
+}
+
+export function createHandler({ env, fetcher = fetch }: Dependencies) {
+  return async (request: Request): Promise<Response> => {
+    if (request.method !== "POST") {
+      return jsonResponse({ error: "method_not_allowed" }, 405);
+    }
+
+    const supabaseUrl = env.get("SUPABASE_URL");
+    const serviceRoleKey = env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !serviceRoleKey) {
+      return jsonResponse({ error: "worker_not_configured" }, 503);
+    }
+    if (request.headers.get("authorization") !== `Bearer ${serviceRoleKey}`) {
+      return jsonResponse({ error: "unauthorized" }, 401);
+    }
+    if (env.get("MASTER_PUSH_ENABLED") !== "true") {
+      return jsonResponse({ configured: false, processed: 0 });
+    }
+    const accessToken = env.get("EXPO_ACCESS_TOKEN")?.trim() || undefined;
+
+    const claimResponse = await callRpc(
+      fetcher,
+      supabaseUrl,
+      serviceRoleKey,
+      "claim_master_push_jobs",
+      { p_batch_size: claimBatchSize },
+    );
+    if (!claimResponse.ok) {
+      return jsonResponse({ error: "queue_claim_failed" }, 502);
+    }
+    const jobs = (await claimResponse.json()) as ClaimedJob[];
+    let sent = 0;
+    let failed = 0;
+    let retrying = 0;
+    let skipped = 0;
+
+    for (const job of jobs) {
+      const attempt = job.attempts ?? 1;
+      const finish = (body: Record<string, unknown>) =>
+        callRpc(fetcher, supabaseUrl, serviceRoleKey, "finish_master_push", {
+          p_attempt: attempt,
+          p_id: job.id,
+          ...body,
+        });
+
+      const prepareResponse = await callRpc(
+        fetcher,
+        supabaseUrl,
+        serviceRoleKey,
+        "prepare_master_push",
+        { p_attempt: attempt, p_id: job.id },
+      );
+      let prepared: PreparedPush | null = null;
+      let deliver = false;
+      if (prepareResponse.ok) {
+        try {
+          const value = await prepareResponse.json();
+          deliver = (value as { deliver?: unknown } | null)?.deliver === true;
+          prepared = deliver ? parsePrepared(value) : null;
+        } catch {
+          prepared = null;
+        }
+      }
+      if (prepareResponse.ok && !deliver) {
+        // The database already settled it as superseded or no_devices.
+        skipped += 1;
+        continue;
+      }
+      if (!prepared) {
+        const response = await finish({
+          p_error: "invalid_response",
+          p_retryable: true,
+          p_success: false,
+        });
+        if (response.ok) retrying += 1;
+        else failed += 1;
+        continue;
+      }
+
+      const outcome = await sendToExpo(fetcher, accessToken, prepared);
+      const finishResponse = await finish({
+        p_error: outcome.errorCode,
+        p_invalid_tokens: outcome.invalidTokens,
+        p_retryable: outcome.retryable,
+        p_success: outcome.okCount > 0,
+        p_ticket_count: outcome.okCount,
+      });
+      if (!finishResponse.ok) {
+        failed += 1;
+        continue;
+      }
+      let status = "";
+      try {
+        status = String(await finishResponse.json());
+      } catch {
+        status = "";
+      }
+      if (status === "sent") sent += 1;
+      else if (status === "pending") retrying += 1;
+      else failed += 1;
+    }
+
+    return jsonResponse({
+      failed,
+      processed: jobs.length,
+      retrying,
+      sent,
+      skipped,
+    });
+  };
+}
+
+async function callRpc(
+  fetcher: typeof fetch,
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  name: string,
+  body: Record<string, unknown>,
+) {
+  try {
+    return await fetcher(`${supabaseUrl}/rest/v1/rpc/${name}`, {
+      body: JSON.stringify(body),
+      headers: {
+        apikey: serviceRoleKey,
+        authorization: `Bearer ${serviceRoleKey}`,
+        "content-type": "application/json",
+      },
+      method: "POST",
+    });
+  } catch {
+    return new Response(null, { status: 503 });
+  }
+}
+
+if (import.meta.main) {
+  Deno.serve(createHandler({ env: Deno.env }));
+}
