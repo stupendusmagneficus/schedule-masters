@@ -634,6 +634,10 @@ export const slovakMessages: Messages = {
   "mobile.noBookingsOnDay": "Na tento dátum nemáte žiadne rezervácie.",
   "mobile.daySchedule": "Denný rozvrh",
   "mobile.firstService": "Vaša prvá služba",
+  "mobile.manualBookingChooseServiceFirst":
+    "Najprv vyberte službu, potom ukážeme voľné časy.",
+  "mobile.manualBookingLastServiceHint":
+    "Predvyplnili sme službu z poslednej návštevy klienta.",
   "mobile.noServices": "Zatiaľ nemáte žiadne aktívne služby.",
   "mobile.workingHours": "Pracovný čas",
   "mobile.publicBookingLink": "Verejný odkaz na rezerváciu",

@@ -18,7 +18,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-
+import { getLastCustomerServiceIds } from "../features/appointments/lastCustomerService";
 import {
   createIdempotencyKey,
   createMasterBooking,
@@ -41,7 +41,10 @@ import {
   previousManualBookingStep,
 } from "../features/appointments/manualBookingFlow";
 import type { MasterSlotOption } from "../features/appointments/slotOptions";
-import type { CustomerProfile } from "../features/customers/customerDirectory";
+import {
+  type CustomerProfile,
+  listCustomerHistory,
+} from "../features/customers/customerDirectory";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import type { Service, Workspace } from "../types";
@@ -83,14 +86,16 @@ export function ManualBookingModal({
   visible,
   workspace,
 }: ManualBookingModalProps) {
+  // No service is preselected: the master picks it (pilot feedback). Only an
+  // explicit service (free slots, waiting list) or the client's last visit
+  // fills it in.
   const [draft, setDraft] = useState<ManualBookingDraft>(() =>
     createInitialDraft(
-      services.find((service) => service.id === initialServiceId) ??
-        services[0] ??
-        null,
+      services.find((service) => service.id === initialServiceId) ?? null,
       initialDate,
     ),
   );
+  const [isLastServiceSuggested, setLastServiceSuggested] = useState(false);
   const [step, setStep] = useState<ManualBookingStep>("time");
   const [customers, setCustomers] = useState<ManualBookingCustomer[]>([]);
   const [customerSearch, setCustomerSearch] = useState("");
@@ -153,18 +158,12 @@ export function ManualBookingModal({
       setRecurrencePreview([]);
       return;
     }
-    const defaultServiceId =
-      services.find((service) => service.id === initialServiceId)?.id ??
-      services[0]?.id ??
-      "";
-    const nextKey = `${initialDate}:${initialStartsAt ?? ""}:${initialServiceId ?? defaultServiceId}:${initialCustomer?.id ?? ""}`;
+    const nextKey = `${initialDate}:${initialStartsAt ?? ""}:${initialServiceId ?? ""}:${initialCustomer?.id ?? ""}`;
     if (initializedKey.current === nextKey) return;
     initializedKey.current = nextKey;
     setDraft({
       ...createInitialDraft(
-        services.find((service) => service.id === initialServiceId) ??
-          services[0] ??
-          null,
+        services.find((service) => service.id === initialServiceId) ?? null,
         initialDate,
         initialStartsAt,
       ),
@@ -179,6 +178,7 @@ export function ManualBookingModal({
         hasStartsAt: Boolean(initialStartsAt),
       }),
     );
+    setLastServiceSuggested(false);
     setCustomerSearch("");
     setExistingCustomer(true);
     setCustomers([]);
@@ -194,6 +194,35 @@ export function ManualBookingModal({
     initialStartsAt,
     services,
     visible,
+  ]);
+
+  // Booking for a known client: suggest the service of their last visit.
+  useEffect(() => {
+    const customerId = initialCustomer?.id;
+    if (!visible || !customerId || initialServiceId) return;
+    let active = true;
+    void listCustomerHistory(client, workspace.id, customerId)
+      .then((visits) => {
+        const serviceIds = getLastCustomerServiceIds(visits, services);
+        if (!active || !serviceIds.length) return;
+        setDraft((current) =>
+          current.serviceIds.length ? current : { ...current, serviceIds },
+        );
+        setLastServiceSuggested(true);
+      })
+      .catch(() => {
+        // Only a suggestion: without history the master picks the service.
+      });
+    return () => {
+      active = false;
+    };
+  }, [
+    client,
+    initialCustomer,
+    initialServiceId,
+    services,
+    visible,
+    workspace.id,
   ]);
 
   useEffect(() => {
@@ -352,6 +381,7 @@ export function ManualBookingModal({
   }
 
   function selectServices(serviceIds: string[]) {
+    setLastServiceSuggested(false);
     updateDraft({ serviceIds, startsAt: "" });
     setStep("time");
   }
@@ -553,6 +583,7 @@ export function ManualBookingModal({
           {step === "time" ? (
             <TimeStep
               draft={draft}
+              isLastServiceSuggested={isLastServiceSuggested}
               isLoadingSlots={isLoadingSlots}
               locale={locale}
               onChangeDate={(date) => updateDraft({ date })}
@@ -767,6 +798,7 @@ export function ManualBookingModal({
 
 function TimeStep({
   draft,
+  isLastServiceSuggested,
   isLoadingSlots,
   locale,
   onChangeDate,
@@ -778,6 +810,7 @@ function TimeStep({
   workspace,
 }: {
   readonly draft: ManualBookingDraft;
+  readonly isLastServiceSuggested: boolean;
   readonly isLoadingSlots: boolean;
   readonly locale: SupportedLocale;
   readonly onChangeDate: (date: string) => void;
@@ -791,13 +824,20 @@ function TimeStep({
   return (
     <View>
       {services.length ? (
-        <ManualBookingServicesField
-          locale={locale}
-          onChange={onChangeServices}
-          services={services}
-          serviceIds={draft.serviceIds}
-          t={t}
-        />
+        <>
+          <ManualBookingServicesField
+            locale={locale}
+            onChange={onChangeServices}
+            services={services}
+            serviceIds={draft.serviceIds}
+            t={t}
+          />
+          {isLastServiceSuggested && draft.serviceIds.length ? (
+            <Text style={styles.helper}>
+              {t("mobile.manualBookingLastServiceHint")}
+            </Text>
+          ) : null}
+        </>
       ) : (
         <Text style={styles.helper}>{t("mobile.noServices")}</Text>
       )}
@@ -816,15 +856,21 @@ function TimeStep({
 
       <View style={styles.field}>
         <Text style={styles.sectionTitle}>{t("mobile.manualBookingTime")}</Text>
-        <SlotGrid
-          isLoading={isLoadingSlots}
-          locale={locale}
-          onSelect={onSelectSlot}
-          selectedStartsAt={draft.startsAt}
-          slots={slots}
-          t={t}
-          timezone={workspace.timezone}
-        />
+        {draft.serviceIds.length ? (
+          <SlotGrid
+            isLoading={isLoadingSlots}
+            locale={locale}
+            onSelect={onSelectSlot}
+            selectedStartsAt={draft.startsAt}
+            slots={slots}
+            t={t}
+            timezone={workspace.timezone}
+          />
+        ) : (
+          <Text style={styles.helper}>
+            {t("mobile.manualBookingChooseServiceFirst")}
+          </Text>
+        )}
       </View>
     </View>
   );

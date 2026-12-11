@@ -537,6 +537,8 @@ export type MessageKey =
   | "mobile.noBookingsOnDay"
   | "mobile.daySchedule"
   | "mobile.firstService"
+  | "mobile.manualBookingChooseServiceFirst"
+  | "mobile.manualBookingLastServiceHint"
   | "mobile.noServices"
   | "mobile.workingHours"
   | "mobile.publicBookingLink"
@@ -1328,6 +1330,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.noBookingsOnDay": "На эту дату записей нет.",
     "mobile.daySchedule": "Расписание дня",
     "mobile.firstService": "Первая услуга",
+    "mobile.manualBookingChooseServiceFirst":
+      "Сначала выберите услугу — покажем свободное время.",
+    "mobile.manualBookingLastServiceHint":
+      "Подставили услугу, на которую клиент записывался в прошлый раз.",
     "mobile.noServices": "Активных услуг пока нет.",
     "mobile.workingHours": "Рабочие часы",
     "mobile.publicBookingLink": "Публичная ссылка на запись",
@@ -2142,6 +2148,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.noBookingsOnDay": "Na tento den nejsou žádné rezervace.",
     "mobile.daySchedule": "Denní rozvrh",
     "mobile.firstService": "První služba",
+    "mobile.manualBookingChooseServiceFirst":
+      "Nejdřív vyberte službu, pak ukážeme volné časy.",
+    "mobile.manualBookingLastServiceHint":
+      "Předvyplnili jsme službu z poslední návštěvy klienta.",
     "mobile.noServices": "Zatím nemáte žádné aktivní služby.",
     "mobile.workingHours": "Pracovní doba",
     "mobile.publicBookingLink": "Veřejný odkaz pro rezervace",
@@ -2953,6 +2963,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.noBookingsOnDay": "There are no bookings for this date.",
     "mobile.daySchedule": "Day schedule",
     "mobile.firstService": "Your first service",
+    "mobile.manualBookingChooseServiceFirst":
+      "Choose a service first to see free times.",
+    "mobile.manualBookingLastServiceHint":
+      "We picked the service from this client's last visit.",
     "mobile.noServices": "No active services yet.",
     "mobile.workingHours": "Working hours",
     "mobile.publicBookingLink": "Public booking link",
