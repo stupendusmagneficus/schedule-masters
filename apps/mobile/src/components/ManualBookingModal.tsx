@@ -35,6 +35,9 @@ import {
 } from "../features/appointments/manualBooking";
 import {
   getInitialManualBookingStep,
+  getManualBookingOrder,
+  getManualBookingSteps,
+  type ManualBookingOrder,
   type ManualBookingStep,
   manualBookingStepIndex,
   nextManualBookingStep,
@@ -96,7 +99,10 @@ export function ManualBookingModal({
     ),
   );
   const [isLastServiceSuggested, setLastServiceSuggested] = useState(false);
+  const [order, setOrder] = useState<ManualBookingOrder>("timeFirst");
   const [step, setStep] = useState<ManualBookingStep>("time");
+  const steps = getManualBookingSteps(order);
+  const firstStep = steps[0];
   const [customers, setCustomers] = useState<ManualBookingCustomer[]>([]);
   const [customerSearch, setCustomerSearch] = useState("");
   const [isExistingCustomer, setExistingCustomer] = useState(true);
@@ -172,12 +178,12 @@ export function ManualBookingModal({
       name: initialCustomer?.name ?? "",
       phone: initialCustomer?.phone ?? "",
     });
-    setStep(
-      getInitialManualBookingStep({
-        hasCustomer: Boolean(initialCustomer),
-        hasStartsAt: Boolean(initialStartsAt),
-      }),
-    );
+    const prefill = {
+      hasCustomer: Boolean(initialCustomer),
+      hasStartsAt: Boolean(initialStartsAt),
+    };
+    setOrder(getManualBookingOrder(prefill));
+    setStep(getInitialManualBookingStep(prefill));
     setLastServiceSuggested(false);
     setCustomerSearch("");
     setExistingCustomer(true);
@@ -196,9 +202,13 @@ export function ManualBookingModal({
     visible,
   ]);
 
-  // Booking for a known client: suggest the service of their last visit.
+  // Booking for a known client: suggest the service of their last visit,
+  // either for a prefilled client or one picked before the time step.
+  const suggestionCustomerId =
+    initialCustomer?.id ??
+    (order === "customerFirst" ? draft.customerId : null);
   useEffect(() => {
-    const customerId = initialCustomer?.id;
+    const customerId = suggestionCustomerId;
     if (!visible || !customerId || initialServiceId) return;
     let active = true;
     void listCustomerHistory(client, workspace.id, customerId)
@@ -218,9 +228,9 @@ export function ManualBookingModal({
     };
   }, [
     client,
-    initialCustomer,
     initialServiceId,
     services,
+    suggestionCustomerId,
     visible,
     workspace.id,
   ]);
@@ -387,6 +397,11 @@ export function ManualBookingModal({
   }
 
   function selectCustomer(customer: ManualBookingCustomer) {
+    // Another client: drop the previous client's suggested service.
+    if (isLastServiceSuggested && customer.id !== draft.customerId) {
+      setLastServiceSuggested(false);
+      updateDraft({ serviceIds: [], startsAt: "" });
+    }
     updateDraft({
       customerId: customer.id,
       email: customer.email ?? "",
@@ -396,11 +411,11 @@ export function ManualBookingModal({
   }
 
   function handleBack() {
-    if (step === "time") {
+    if (step === firstStep) {
       onClose();
       return;
     }
-    setStep(previousManualBookingStep(step));
+    setStep(previousManualBookingStep(step, order));
     setValidationError(null);
     setError(null);
   }
@@ -426,7 +441,7 @@ export function ManualBookingModal({
     }
     setValidationError(null);
     setError(null);
-    setStep(nextManualBookingStep(step));
+    setStep(nextManualBookingStep(step, order));
   }
 
   async function handleSubmit() {
@@ -480,16 +495,18 @@ export function ManualBookingModal({
   const errorMessage = validationError
     ? validationMessage(validationError, t)
     : error;
-  const stepLabels = [
-    t("mobile.manualBookingStepTime"),
-    t("mobile.manualBookingStepCustomer"),
-    t("mobile.manualBookingStepReview"),
-  ];
+  const stepLabelKeys: Record<ManualBookingStep, MessageKey> = {
+    customer: "mobile.manualBookingStepCustomer",
+    review: "mobile.manualBookingStepReview",
+    time: "mobile.manualBookingStepTime",
+  };
+  const stepLabels = steps.map((item) => t(stepLabelKeys[item]));
+  const stepIndex = manualBookingStepIndex(step, order);
 
   return (
     <FullscreenModal
-      closeLabel={step === "time" ? t("common.cancel") : t("common.back")}
-      closeIcon={step === "time" ? "close" : "chevron-left"}
+      closeLabel={step === firstStep ? t("common.cancel") : t("common.back")}
+      closeIcon={step === firstStep ? "close" : "chevron-left"}
       closeDisabled={isSaving}
       onClose={handleBack}
       title={t("mobile.manualBookingTitle")}
@@ -553,15 +570,13 @@ export function ManualBookingModal({
                 <View
                   style={[
                     styles.progressDot,
-                    index <= manualBookingStepIndex(step) &&
-                      styles.progressDotActive,
+                    index <= stepIndex && styles.progressDotActive,
                   ]}
                 >
                   <Text
                     style={[
                       styles.progressNumber,
-                      index <= manualBookingStepIndex(step) &&
-                        styles.progressNumberActive,
+                      index <= stepIndex && styles.progressNumberActive,
                     ]}
                   >
                     {index + 1}
