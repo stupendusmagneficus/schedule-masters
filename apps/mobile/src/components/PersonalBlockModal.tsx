@@ -232,7 +232,7 @@ function Field({
       <Text style={styles.label}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        autoCapitalize="none"
+        autoCapitalize="sentences"
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={colors.secondaryText}
