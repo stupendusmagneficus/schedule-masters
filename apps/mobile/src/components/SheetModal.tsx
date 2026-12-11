@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -11,8 +12,11 @@ import {
   AccessibilityInfo,
   Animated,
   Easing,
+  type GestureResponderHandlers,
   type LayoutChangeEvent,
   Modal,
+  PanResponder,
+  type PanResponderGestureState,
   Pressable,
   type StyleProp,
   StyleSheet,
@@ -32,6 +36,10 @@ const closeDurationMs = 200;
 const openEasing = Easing.bezier(0.2, 0.9, 0.3, 1);
 const closeEasing = Easing.bezier(0.3, 0, 0.8, 0.2);
 const closeWatchdogMs = closeDurationMs + 300;
+// Swipe down: close past a quarter of the sheet (at most 120 pt) or on a
+// quick flick; otherwise the sheet springs back.
+const dismissDistance = 120;
+const dismissVelocity = 1;
 
 function once(callback: () => void): () => void {
   let called = false;
@@ -71,6 +79,31 @@ export function useSheetRequestClose(fallback: () => void): () => void {
   return useContext(SheetCloseContext) ?? fallback;
 }
 
+const SheetDragContext = createContext<GestureResponderHandlers | null>(null);
+
+/**
+ * Area that drags the sheet down (the grab handle and the header). Taps on
+ * buttons inside it still work: the gesture starts only on a vertical move.
+ */
+export function SheetDragArea({
+  children,
+  style,
+}: {
+  readonly children: ReactNode;
+  readonly style?: StyleProp<ViewStyle>;
+}) {
+  const panHandlers = useContext(SheetDragContext);
+  return (
+    <View {...(panHandlers ?? {})} style={style}>
+      {children}
+    </View>
+  );
+}
+
+function isDownwardDrag(gesture: PanResponderGestureState) {
+  return gesture.dy > 4 && Math.abs(gesture.dy) > Math.abs(gesture.dx);
+}
+
 export function SheetModal({
   backdropAccessibilityLabel,
   children,
@@ -85,6 +118,9 @@ export function SheetModal({
   const [isMounted, setMounted] = useState(visible);
   const [sheetHeight, setSheetHeight] = useState(0);
   const progress = useRef(new Animated.Value(0)).current;
+  const drag = useRef(new Animated.Value(0)).current;
+  const sheetHeightRef = useRef(0);
+  sheetHeightRef.current = sheetHeight;
   const reduceMotion = useReducedMotion();
   const handleDismiss = useModalDismissed(isMounted, onDismissed);
   const onCloseRef = useRef(onClose);
@@ -109,8 +145,38 @@ export function SheetModal({
     setTimeout(close, closeWatchdogMs);
   }, [progress, reduceMotion]);
 
+  const panHandlers = useMemo(() => {
+    const springBack = () =>
+      Animated.spring(drag, {
+        bounciness: 0,
+        toValue: 0,
+        useNativeDriver: true,
+      }).start();
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_event, gesture) => isDownwardDrag(gesture),
+      onMoveShouldSetPanResponderCapture: (_event, gesture) =>
+        isDownwardDrag(gesture),
+      onPanResponderMove: (_event, gesture) =>
+        drag.setValue(Math.max(0, gesture.dy)),
+      onPanResponderRelease: (_event, gesture) => {
+        const threshold = Math.min(
+          dismissDistance,
+          Math.max(sheetHeightRef.current / 4, 1),
+        );
+        if (gesture.dy > threshold || gesture.vy > dismissVelocity) {
+          requestClose();
+        } else {
+          springBack();
+        }
+      },
+      onPanResponderTerminate: springBack,
+      onPanResponderTerminationRequest: () => false,
+    }).panHandlers;
+  }, [drag, requestClose]);
+
   useEffect(() => {
     if (visible) {
+      drag.setValue(0);
       hiddenBeforeClose.current = false;
       setClosing(false);
       setMounted(true);
@@ -141,7 +207,7 @@ export function SheetModal({
       animation.stop();
       clearTimeout(watchdog);
     };
-  }, [progress, reduceMotion, visible]);
+  }, [drag, progress, reduceMotion, visible]);
 
   // Start sliding in only after the sheet is measured: changing the slide
   // distance mid-animation made the sheet jump.
@@ -158,10 +224,22 @@ export function SheetModal({
     return () => animation.stop();
   }, [isMeasured, isMounted, progress, reduceMotion, visible]);
 
-  const translateY = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [isMeasured ? sheetHeight : windowHeight, 0],
-  });
+  const translateY = Animated.add(
+    progress.interpolate({
+      inputRange: [0, 1],
+      outputRange: [isMeasured ? sheetHeight : windowHeight, 0],
+    }),
+    drag,
+  );
+  // The backdrop lightens as the sheet is dragged down.
+  const backdropOpacity = Animated.multiply(
+    progress,
+    drag.interpolate({
+      extrapolate: "clamp",
+      inputRange: [0, Math.max(sheetHeight, 1)],
+      outputRange: [1, 0],
+    }),
+  );
   const interactive = visible && !isClosing;
 
   return (
@@ -175,40 +253,44 @@ export function SheetModal({
       visible={isMounted}
     >
       <SheetCloseContext.Provider value={requestClose}>
-        <View
-          pointerEvents={interactive ? "box-none" : "none"}
-          style={styles.root}
-        >
-          <Animated.View style={[styles.backdrop, { opacity: progress }]}>
-            <Pressable
-              accessibilityElementsHidden={!backdropAccessibilityLabel}
-              accessibilityLabel={backdropAccessibilityLabel}
-              accessibilityRole={
-                backdropAccessibilityLabel ? "button" : undefined
-              }
-              accessible={Boolean(backdropAccessibilityLabel)}
-              importantForAccessibility={
-                backdropAccessibilityLabel ? "auto" : "no-hide-descendants"
-              }
-              onPress={requestClose}
-              style={StyleSheet.absoluteFill}
-            />
-          </Animated.View>
-          <Animated.View
-            onLayout={(event: LayoutChangeEvent) =>
-              setSheetHeight(event.nativeEvent.layout.height)
-            }
-            style={[
-              styles.sheetFrame,
-              frameStyle,
-              { transform: [{ translateY }] },
-            ]}
+        <SheetDragContext.Provider value={panHandlers}>
+          <View
+            pointerEvents={interactive ? "box-none" : "none"}
+            style={styles.root}
           >
-            <SafeAreaView edges={["bottom"]} style={sheetStyle}>
-              {children}
-            </SafeAreaView>
-          </Animated.View>
-        </View>
+            <Animated.View
+              style={[styles.backdrop, { opacity: backdropOpacity }]}
+            >
+              <Pressable
+                accessibilityElementsHidden={!backdropAccessibilityLabel}
+                accessibilityLabel={backdropAccessibilityLabel}
+                accessibilityRole={
+                  backdropAccessibilityLabel ? "button" : undefined
+                }
+                accessible={Boolean(backdropAccessibilityLabel)}
+                importantForAccessibility={
+                  backdropAccessibilityLabel ? "auto" : "no-hide-descendants"
+                }
+                onPress={requestClose}
+                style={StyleSheet.absoluteFill}
+              />
+            </Animated.View>
+            <Animated.View
+              onLayout={(event: LayoutChangeEvent) =>
+                setSheetHeight(event.nativeEvent.layout.height)
+              }
+              style={[
+                styles.sheetFrame,
+                frameStyle,
+                { transform: [{ translateY }] },
+              ]}
+            >
+              <SafeAreaView edges={["bottom"]} style={sheetStyle}>
+                {children}
+              </SafeAreaView>
+            </Animated.View>
+          </View>
+        </SheetDragContext.Provider>
       </SheetCloseContext.Provider>
     </Modal>
   );

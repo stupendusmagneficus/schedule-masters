@@ -20,7 +20,7 @@ import {
   formatDateFieldValue,
   serializeDateFieldValue,
 } from "../utils/dateFieldValue";
-import { SheetModal } from "./SheetModal";
+import { SheetDragArea, SheetModal } from "./SheetModal";
 
 type CalendarDatePickerSheetProps = {
   readonly initialDate: Date;
@@ -49,7 +49,7 @@ export function CalendarDatePickerSheet({
       sheetStyle={styles.sheet}
       visible
     >
-      <View style={styles.sheetHeader}>
+      <SheetDragArea style={styles.sheetHeader}>
         <Pressable
           accessibilityRole="button"
           onPress={onCancel}
@@ -68,7 +68,7 @@ export function CalendarDatePickerSheet({
         >
           <Text style={styles.doneText}>{t("common.done")}</Text>
         </Pressable>
-      </View>
+      </SheetDragArea>
       <View style={styles.monthHeader}>
         <Pressable
           accessibilityLabel={t("mobile.datePickerPreviousMonth")}
