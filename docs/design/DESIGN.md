@@ -115,6 +115,8 @@ decorative serif typography into operational screens.
 
 Use a 4px base scale. Standard screen padding is 16px on mobile and 32px on desktop. Use pill shapes for buttons, inputs, language selectors, status badges and bottom navigation. Use 16px rounded cards, thin borders and minimal shadows for grouped surfaces.
 
+**Count badges.** A count that asks for the master's attention is a filled pill with a white number: red (`danger`) when it needs an action (booking requests), green (`action`) when it is informational (active waiting list). Zero stays neutral (`subtleSurface` with secondary text). A red count also appears on the bottom-navigation tab that leads to the action (Today for booking requests).
+
 ### Shadcn-inspired surface rules
 
 - **Master Dashboard and Calendar:** off-white canvas, crisp white panels,

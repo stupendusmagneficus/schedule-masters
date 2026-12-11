@@ -18,6 +18,7 @@ import {
   AppointmentStatusBadge,
   getAppointmentStatusLabel,
 } from "../../components/AppointmentStatusBadge";
+import { CountBadge } from "../../components/CountBadge";
 import { DashboardActionCard } from "../../components/DashboardActionCard";
 import { DashboardPageHeader } from "../../components/DashboardPageHeader";
 import { InfoCard } from "../../components/InfoCard";
@@ -28,7 +29,7 @@ import { getTodayCalendarDate } from "../../features/calendar/calendar";
 import { formatAmountsByCurrency } from "../../features/finance/formatAmountsByCurrency";
 import { sumReceivedRevenueByCurrency } from "../../features/finance/todayRevenue";
 import { spacing } from "../../theme/spacing";
-import { colors, radii } from "../../theme/tokens";
+import { colors } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
 import type { Workspace } from "../../types";
 import { shouldShowBookingRequests } from "./bookingRequestsVisibility";
@@ -158,9 +159,7 @@ export function TodayTab({
           bookingRequestsLoading && bookingRequestCount === null ? (
             <ActivityIndicator color={colors.accent} />
           ) : bookingRequestsError ? null : bookingRequestCount !== null ? (
-            <View style={styles.requestCount}>
-              <Text style={styles.requestCountText}>{bookingRequestCount}</Text>
-            </View>
+            <CountBadge count={bookingRequestCount} tone="alert" />
           ) : null
         }
       />
@@ -355,9 +354,7 @@ export function TodayTab({
             waitingListLoading && waitingListCount === null ? (
               <ActivityIndicator color={colors.accent} />
             ) : waitingListCount !== null ? (
-              <View style={styles.requestCount}>
-                <Text style={styles.requestCountText}>{waitingListCount}</Text>
-              </View>
+              <CountBadge count={waitingListCount} tone="info" />
             ) : null
           }
         />
@@ -399,20 +396,6 @@ const styles = StyleSheet.create({
   },
   appointmentsList: { gap: 12 },
   bookingRequestsHint: { ...typography.caption, color: colors.secondaryText },
-  requestCount: {
-    alignItems: "center",
-    backgroundColor: colors.pendingSoft,
-    borderRadius: radii.pill,
-    justifyContent: "center",
-    minHeight: 40,
-    minWidth: 40,
-    paddingHorizontal: 10,
-  },
-  requestCountText: {
-    ...typography.label,
-    color: colors.pendingText,
-    fontWeight: "700",
-  },
   requestError: {
     alignItems: "center",
     flexDirection: "row",

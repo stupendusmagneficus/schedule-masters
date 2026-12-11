@@ -22,6 +22,8 @@ type NavigationLabels = Record<MobileTab, string>;
 
 type BottomNavigationProps = {
   readonly activeTab: MobileTab | null;
+  /** Items that need the master's action, shown as a red count on the tab. */
+  readonly badges?: Partial<Record<MobileTab, number>>;
   readonly labels: NavigationLabels;
   readonly onTabChange: (tab: MobileTab) => void;
 };
@@ -43,6 +45,7 @@ const navigationPadding = 4;
 
 export function BottomNavigation({
   activeTab,
+  badges,
   labels,
   onTabChange,
 }: BottomNavigationProps) {
@@ -95,9 +98,12 @@ export function BottomNavigation({
       {navigationItems.map((item) => {
         const isActive = item.id === activeTab;
         const color = isActive ? colors.accent : colors.secondaryText;
+        const badge = badges?.[item.id] ?? 0;
         return (
           <Pressable
-            accessibilityLabel={labels[item.id]}
+            accessibilityLabel={
+              badge > 0 ? `${labels[item.id]}, ${badge}` : labels[item.id]
+            }
             accessibilityRole="tab"
             accessibilityState={{ selected: isActive }}
             aria-selected={isActive}
@@ -105,7 +111,20 @@ export function BottomNavigation({
             onPress={() => onTabChange(item.id)}
             style={styles.item}
           >
-            <MaterialCommunityIcons color={color} name={item.icon} size={21} />
+            <View>
+              <MaterialCommunityIcons
+                color={color}
+                name={item.icon}
+                size={21}
+              />
+              {badge > 0 ? (
+                <View accessibilityElementsHidden style={styles.badge}>
+                  <Text style={styles.badgeText}>
+                    {badge > 9 ? "9+" : badge}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
             <Text numberOfLines={2} style={[styles.label, { color }]}>
               {labels[item.id]}
             </Text>
@@ -117,6 +136,26 @@ export function BottomNavigation({
 }
 
 const styles = StyleSheet.create({
+  badge: {
+    alignItems: "center",
+    backgroundColor: colors.danger,
+    borderColor: colors.surface,
+    borderRadius: radii.pill,
+    borderWidth: 1.5,
+    height: 18,
+    justifyContent: "center",
+    minWidth: 18,
+    paddingHorizontal: 4,
+    position: "absolute",
+    right: -10,
+    top: -6,
+  },
+  badgeText: {
+    color: colors.actionText,
+    fontSize: 11,
+    fontWeight: "700",
+    lineHeight: 13,
+  },
   container: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
