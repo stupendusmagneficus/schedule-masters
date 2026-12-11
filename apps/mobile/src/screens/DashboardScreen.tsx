@@ -660,6 +660,9 @@ export function DashboardScreen({
       <SafeAreaView edges={["bottom"]} style={styles.bottomSafeArea}>
         <BottomNavigation
           activeTab={activeTab}
+          badges={{
+            today: bookingRequests.error ? 0 : bookingRequests.requests.length,
+          }}
           labels={navigationLabels}
           onTabChange={changeTab}
         />
