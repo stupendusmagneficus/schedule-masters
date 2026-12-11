@@ -124,6 +124,8 @@ test("master records a payment and sees it in Finances", async ({
         .click(),
     ]);
     expect(payment.ok()).toBe(true);
+    // The details modal slides away first; then only the toast remains.
+    await expect(masterPage.getByRole("dialog")).toHaveCount(0);
     await expect(
       masterPage
         .getByText("Payment saved", { exact: true })
