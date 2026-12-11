@@ -147,6 +147,25 @@ export function DashboardScreen({
   const afterMatchesDismissed = useRef<(() => void) | null>(null);
   const [selectedAppointment, setSelectedAppointment] =
     useState<MasterAppointment | null>(null);
+  // The details modal keeps its last appointment while it slides away, so a
+  // close does not remount it; it remounts (fresh state) on every open.
+  const [shownAppointment, setShownAppointment] =
+    useState<MasterAppointment | null>(null);
+  const [detailsOpenCount, setDetailsOpenCount] = useState(0);
+  const [openedAppointmentId, setOpenedAppointmentId] = useState<string | null>(
+    null,
+  );
+  const selectedAppointmentId = selectedAppointment?.id ?? null;
+  if (selectedAppointmentId !== openedAppointmentId) {
+    setOpenedAppointmentId(selectedAppointmentId);
+    if (selectedAppointmentId) setDetailsOpenCount((count) => count + 1);
+  }
+  if (selectedAppointment && selectedAppointment !== shownAppointment) {
+    setShownAppointment(selectedAppointment);
+  }
+  // iOS cannot present the matches modal while details or requests close.
+  const afterDetailsDismissed = useRef<(() => void) | null>(null);
+  const afterRequestsDismissed = useRef<(() => void) | null>(null);
   const [rescheduleTarget, setRescheduleTarget] =
     useState<MasterAppointment | null>(null);
   const [manualBookingDate, setManualBookingDate] = useState<string | null>(
@@ -331,8 +350,10 @@ export function DashboardScreen({
         status === "cancelled_by_master" ||
         status === "cancelled_by_customer"
       ) {
+        const cancelledId = selectedAppointment.id;
+        afterDetailsDismissed.current = () =>
+          void loadWaitingListMatches(cancelledId);
         setSelectedAppointment(null);
-        await loadWaitingListMatches(selectedAppointment.id);
       } else {
         setSelectedAppointment(null);
         setFeedback(t("mobile.appointmentStatusUpdated"));
@@ -394,8 +415,9 @@ export function DashboardScreen({
         status === "cancelled_by_master" ||
         status === "cancelled_by_customer"
       ) {
+        afterRequestsDismissed.current = () =>
+          void loadWaitingListMatches(appointmentId);
         setBookingRequestsVisible(false);
-        await loadWaitingListMatches(appointmentId);
       }
       setFeedback(
         result.notificationStatus === "not_configured"
@@ -829,8 +851,8 @@ export function DashboardScreen({
             />
           ) : undefined
         }
-        key={selectedAppointment?.id ?? "closed"}
-        appointment={selectedAppointment}
+        key={detailsOpenCount}
+        appointment={selectedAppointment ?? shownAppointment}
         error={appointmentActionError ? t("mobile.statusUpdateFailed") : null}
         isSaving={isUpdatingAppointment}
         locale={locale}
@@ -839,6 +861,11 @@ export function DashboardScreen({
             setSelectedAppointment(null);
             setAppointmentActionError(false);
           }
+        }}
+        onDismissed={() => {
+          const next = afterDetailsDismissed.current;
+          afterDetailsDismissed.current = null;
+          next?.();
         }}
         onStatusChange={updateAppointmentStatus}
         onPaymentSave={saveAppointmentPayment}
@@ -871,6 +898,11 @@ export function DashboardScreen({
         isLoading={bookingRequests.isLoading}
         locale={locale}
         onClose={() => setBookingRequestsVisible(false)}
+        onDismissed={() => {
+          const next = afterRequestsDismissed.current;
+          afterRequestsDismissed.current = null;
+          next?.();
+        }}
         onMoveToWaitingList={moveBookingRequestIntoWaitingList}
         onRespond={respondToBookingRequest}
         onRetry={() => void bookingRequests.reload()}

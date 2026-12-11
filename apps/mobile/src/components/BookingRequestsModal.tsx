@@ -26,6 +26,8 @@ type BookingRequestsModalProps = {
   readonly isLoading: boolean;
   readonly locale: SupportedLocale;
   readonly onClose: () => void;
+  /** Runs once the modal is fully gone; open the next modal here. */
+  readonly onDismissed?: () => void;
   readonly onRespond: (
     appointmentId: string,
     status: AppointmentStatus,
@@ -45,6 +47,7 @@ export function BookingRequestsModal({
   isLoading,
   locale,
   onClose,
+  onDismissed,
   onRespond,
   onMoveToWaitingList,
   onRetry,
@@ -68,6 +71,7 @@ export function BookingRequestsModal({
       closeDisabled={savingRequestId !== null}
       closeLabel={t("common.close")}
       onClose={onClose}
+      onDismissed={onDismissed}
       title={t("mobile.bookingRequests")}
       visible={visible}
     >

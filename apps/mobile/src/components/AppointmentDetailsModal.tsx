@@ -41,6 +41,8 @@ type AppointmentDetailsModalProps = {
   readonly isSaving: boolean;
   readonly locale: SupportedLocale;
   readonly onClose: () => void;
+  /** Runs once the modal is fully gone; open the next modal here. */
+  readonly onDismissed?: () => void;
   readonly onStatusChange: (status: AppointmentStatus) => Promise<void>;
   readonly onPaymentSave?: (amount: number) => Promise<boolean>;
   readonly onNoteSave?: (note: string) => Promise<boolean>;
@@ -74,6 +76,7 @@ export function AppointmentDetailsModal({
   isSaving,
   locale,
   onClose,
+  onDismissed,
   onStatusChange,
   onPaymentSave,
   onNoteSave,
@@ -158,6 +161,7 @@ export function AppointmentDetailsModal({
         setStatusConfirmation(null);
         onClose();
       }}
+      onDismissed={onDismissed}
       title={t("mobile.appointmentDetails")}
       visible={visible}
     >

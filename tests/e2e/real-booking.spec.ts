@@ -643,6 +643,7 @@ test("master manages bookings and a working day with a real backend", async ({
       details.getByText("Note saved", { exact: true }),
     ).toBeVisible();
     await details.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(details).toHaveCount(0);
     await expect(
       masterPage.getByText(visitNote, { exact: true }),
     ).toBeVisible();
