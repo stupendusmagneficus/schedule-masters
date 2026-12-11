@@ -6,7 +6,7 @@ import {
   formatDuration,
   formatTime,
 } from "@schedule-app/i18n";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -111,9 +111,13 @@ export function AppointmentDetailsModal({
   >([]);
   const [isLoadingFutureSeries, setLoadingFutureSeries] = useState(false);
   const [futureSeriesLoadError, setFutureSeriesLoadError] = useState(false);
+  // The note this modal just saved: its echo from the parent must not wipe
+  // the "Note saved" confirmation, whichever of the two lands first.
+  const savingNote = useRef<string | null>(null);
   useEffect(() => {
-    setNoteDraft(appointment?.master_note ?? "");
-    setNoteMessage(null);
+    const note = appointment?.master_note ?? "";
+    setNoteDraft(note);
+    if (note !== savingNote.current) setNoteMessage(null);
   }, [appointment?.master_note]);
   const [pendingStatus, setPendingStatus] = useState<AppointmentStatus | null>(
     null,
@@ -318,6 +322,7 @@ export function AppointmentDetailsModal({
                   loading={isSavingNote}
                   onPress={async () => {
                     setSavingNote(true);
+                    savingNote.current = noteDraft.trim();
                     const saved = await onNoteSave(noteDraft);
                     setSavingNote(false);
                     setNoteMessage(
