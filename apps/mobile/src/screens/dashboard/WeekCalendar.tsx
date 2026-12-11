@@ -566,7 +566,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
     width: 32,
   },
-  weekDayNumberSelected: { backgroundColor: colors.accent },
+  weekDayNumberSelected: { backgroundColor: colors.selectedFill },
   weekDayNumberSelectedText: { color: colors.actionText },
   weekDayNumberToday: { borderColor: colors.accent, borderWidth: 1.5 },
   weekDayNumberTodayText: { color: colors.accent },

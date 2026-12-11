@@ -1,4 +1,4 @@
-export const colors = {
+export const lightColors = {
   // Text/selection green is a shade darker than the action fill so it passes WCAG AA (4.5:1) on accentSoft and subtle surfaces.
   accent: "#2A7454",
   accentPressed: "#256246",
@@ -14,7 +14,10 @@ export const colors = {
   canvas: "#F7F8F7",
   danger: "#B42318",
   dangerSoft: "#FEE4E2",
+  // Text on danger/alert fills.
   inverse: "#FFFFFF",
+  // Translucent veil over content while it reloads.
+  loadingVeil: "rgba(255, 255, 255, 0.78)",
   overlay: "rgba(32, 37, 34, 0.32)",
   pendingSoft: "#FFF4D6",
   pendingText: "#8A5A12",
@@ -22,9 +25,67 @@ export const colors = {
   scheduleOnline: "#705983",
   scheduleOnlineSoft: "#F0EDF5",
   secondaryText: "#636C67",
+  // Filled selected states (selected day, chosen slot) under actionText.
+  selectedFill: "#2A7454",
   subtleSurface: "#F0F2F0",
   surface: "#FFFFFF",
-} as const;
+};
+
+export type ColorTokens = {
+  readonly [Key in keyof typeof lightColors]: string;
+};
+
+/**
+ * Graphite dark theme (owner choice, 2026-12-11): neutral grey, not black.
+ * Every text/background pair keeps WCAG AA contrast.
+ */
+export const darkColors: ColorTokens = {
+  accent: "#7CCBA2",
+  accentPressed: "#6AB892",
+  accentSoft: "#2E4A3C",
+  action: "#2F7D5C",
+  actionPressed: "#276B4E",
+  actionText: "#FFFFFF",
+  border: "#7A8085",
+  borderSubtle: "#43484C",
+  divider: "#3A3F43",
+  canvas: "#222426",
+  danger: "#FF8A7A",
+  dangerSoft: "#4A2B27",
+  inverse: "#1A1C1E",
+  loadingVeil: "rgba(34, 36, 38, 0.78)",
+  overlay: "rgba(0, 0, 0, 0.5)",
+  pendingSoft: "#4A3D1F",
+  pendingText: "#EBB866",
+  primaryText: "#EDEFF0",
+  scheduleOnline: "#C9B6E0",
+  scheduleOnlineSoft: "#3D3548",
+  secondaryText: "#B0B6BA",
+  selectedFill: "#2F7D5C",
+  subtleSurface: "#373B3E",
+  surface: "#2D3033",
+};
+
+export type ColorSchemeName = "light" | "dark";
+
+/**
+ * Active palette. Styles read it when their module loads, so the app entry
+ * applies the scheme before importing any screen (see index.ts); the theme
+ * follows the iPhone setting at launch.
+ */
+export const colors: ColorTokens = { ...lightColors };
+export let activeColorScheme: ColorSchemeName = "light";
+
+export function applyColorScheme(scheme: ColorSchemeName) {
+  activeColorScheme = scheme;
+  Object.assign(colors, scheme === "dark" ? darkColors : lightColors);
+  Object.assign(shadows.floating, {
+    shadowColor: scheme === "dark" ? "#000000" : "#202522",
+  });
+  Object.assign(shadows.surface, {
+    shadowColor: scheme === "dark" ? "#000000" : "#202522",
+  });
+}
 
 export const radii = {
   control: 999,
@@ -32,7 +93,16 @@ export const radii = {
   surface: 16,
 } as const;
 
-export const shadows = {
+export const shadows: Record<
+  "floating" | "surface",
+  {
+    elevation: number;
+    shadowColor: string;
+    shadowOffset: { height: number; width: number };
+    shadowOpacity: number;
+    shadowRadius: number;
+  }
+> = {
   floating: {
     elevation: 2,
     shadowColor: "#202522",
@@ -47,4 +117,4 @@ export const shadows = {
     shadowOpacity: 0.03,
     shadowRadius: 1,
   },
-} as const;
+};

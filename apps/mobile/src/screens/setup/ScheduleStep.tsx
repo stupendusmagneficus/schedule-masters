@@ -125,11 +125,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   dayButtonSelected: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
+    backgroundColor: colors.selectedFill,
+    borderColor: colors.selectedFill,
   },
   dayButtonText: { ...typography.label, color: colors.primaryText },
-  dayButtonTextSelected: { color: colors.inverse },
+  dayButtonTextSelected: { color: colors.actionText },
   dayList: { gap: 8 },
   error: { ...typography.caption, color: colors.danger },
   input: {

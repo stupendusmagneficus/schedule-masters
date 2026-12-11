@@ -141,7 +141,6 @@ export function DateTimePickerField({
             // The app is light-only; without this a dark-mode iPhone draws white
             // digits on our light sheet.
             textColor={colors.primaryText}
-            themeVariant="light"
             display="spinner"
             locale={getIntlLocale(locale)}
             mode="time"
@@ -167,7 +166,6 @@ export function DateTimePickerField({
           // The app is light-only; without this a dark-mode iPhone draws white
           // digits on our light sheet.
           textColor={colors.primaryText}
-          themeVariant="light"
           display={
             mode === "date"
               ? "default"

@@ -31,7 +31,13 @@ export default defineConfig({
   testMatch:
     "**/real-{booking,onboarding,payment,customer-privacy,reschedule,account-deletion}.spec.ts",
   workers: 1,
-  use: { ...devices["Desktop Chrome"], baseURL: "http://127.0.0.1:3102" },
+  use: {
+    ...devices["Desktop Chrome"],
+    baseURL: "http://127.0.0.1:3102",
+    // Bound each action and response wait so a stuck step fails with its own
+    // line in the CI log instead of only "Test timeout exceeded".
+    actionTimeout: 20_000,
+  },
   webServer: [
     {
       command: "node node_modules/next/dist/bin/next dev --port 3102",

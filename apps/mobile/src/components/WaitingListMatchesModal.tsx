@@ -143,5 +143,5 @@ const styles = StyleSheet.create({
     marginTop: 6,
     minHeight: 44,
   },
-  buttonText: { ...typography.label, color: colors.surface },
+  buttonText: { ...typography.label, color: colors.actionText },
 });

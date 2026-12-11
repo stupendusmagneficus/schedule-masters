@@ -848,7 +848,7 @@ const styles = StyleSheet.create({
   calendarLoadingOverlay: {
     ...StyleSheet.absoluteFill,
     alignItems: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.78)",
+    backgroundColor: colors.loadingVeil,
     borderRadius: radii.surface,
     flexDirection: "row",
     gap: 10,
