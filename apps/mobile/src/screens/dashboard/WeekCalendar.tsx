@@ -1,5 +1,9 @@
 import type { MessageKey, SupportedLocale } from "@schedule-app/i18n";
-import { formatAccessibleDate, formatDate } from "@schedule-app/i18n";
+import {
+  formatAccessibleDate,
+  formatDate,
+  getDateTimeFormat,
+} from "@schedule-app/i18n";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -409,7 +413,7 @@ function formatWeekday(date: string, locale: SupportedLocale): string {
 }
 
 function getLocalMinutes(value: string, timezone: string): number {
-  const parts = new Intl.DateTimeFormat("en-GB", {
+  const parts = getDateTimeFormat("en-GB", {
     hour: "2-digit",
     hourCycle: "h23",
     minute: "2-digit",

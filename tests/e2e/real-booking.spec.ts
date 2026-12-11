@@ -11,7 +11,9 @@ import { formatCurrency } from "../../packages/i18n/src/index";
 test("master manages bookings and a working day with a real backend", async ({
   page,
 }) => {
-  test.setTimeout(60_000);
+  // The first run also compiles the Expo web bundle, which alone can take
+  // most of a minute on CI.
+  test.setTimeout(120_000);
   const url = process.env.SUPABASE_URL as string;
   const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY as string;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string;
