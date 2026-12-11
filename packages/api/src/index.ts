@@ -3,6 +3,14 @@ export type ApiBoundary = {
 };
 
 export type {
+  MasterPushPlatform,
+  RegisterMasterPushDeviceInput,
+} from "./masterPush";
+export {
+  registerMasterPushDevice,
+  unregisterMasterPushDevice,
+} from "./masterPush";
+export type {
   SupabaseDatabaseClient,
   SupabaseStorage,
 } from "./supabase/client";
