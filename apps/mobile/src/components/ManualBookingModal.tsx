@@ -875,6 +875,7 @@ function CustomerStep({
       {isExistingCustomer ? (
         <View style={styles.customerSection}>
           <Field
+            autoCapitalize="words"
             label={t("mobile.manualBookingSearchCustomer")}
             onChangeText={onChangeSearch}
             placeholder={t("mobile.manualBookingSearchCustomer")}
@@ -920,6 +921,7 @@ function CustomerStep({
       ) : null}
 
       <Field
+        autoCapitalize="words"
         error={validationError === "name"}
         label={t("mobile.manualBookingCustomerName")}
         onChangeText={(name) => updateDraft({ customerId: null, name })}
@@ -1022,6 +1024,7 @@ function ReviewStep({
 }
 
 function Field({
+  autoCapitalize,
   error = false,
   keyboardType,
   label,
@@ -1030,6 +1033,8 @@ function Field({
   placeholder,
   value,
 }: {
+  /** Defaults to sentences for text and to none for email, phone and numbers. */
+  readonly autoCapitalize?: "none" | "sentences" | "words";
   readonly error?: boolean;
   readonly keyboardType?:
     | "decimal-pad"
@@ -1047,7 +1052,7 @@ function Field({
       <Text style={styles.label}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        autoCapitalize="none"
+        autoCapitalize={autoCapitalize ?? (keyboardType ? "none" : "sentences")}
         keyboardType={keyboardType}
         multiline={multiline}
         onChangeText={onChangeText}
