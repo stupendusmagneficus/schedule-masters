@@ -12,7 +12,6 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import {
   ConfigurationState,
-  LoadingState,
   RecoverableErrorState,
 } from "./src/components/StatusStates";
 import { mobileEnv } from "./src/config/env";
@@ -176,7 +175,7 @@ function AppContent() {
     workspaceState.userId !== session.user.id ||
     workspaceState.kind === "loading"
   ) {
-    return <LoadingState />;
+    return <AppLaunchScreen />;
   }
   if (workspaceState.kind === "error") {
     return (
