@@ -33,9 +33,7 @@ import {
   getEffectiveAvailability,
   summarizeAvailabilityDateSnapshots,
 } from "../../features/availability/dateOverrides";
-import type {
-  PersonalBlockDraft,
-} from "../../features/availability/personalBlocks";
+import type { PersonalBlockDraft } from "../../features/availability/personalBlocks";
 import {
   createDefaultPersonalBlockDraft,
   formatDateInTimeZone,
