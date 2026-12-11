@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   getInitialManualBookingStep,
+  getManualBookingOrder,
   manualBookingStepIndex,
   nextManualBookingStep,
   previousManualBookingStep,
@@ -30,5 +31,28 @@ describe("manual booking flow", () => {
     expect(manualBookingStepIndex("time")).toBe(0);
     expect(manualBookingStepIndex("customer")).toBe(1);
     expect(manualBookingStepIndex("review")).toBe(2);
+  });
+
+  it("asks for the client first when nothing is preselected", () => {
+    const flags = { hasCustomer: false, hasStartsAt: false };
+    expect(getManualBookingOrder(flags)).toBe("customerFirst");
+    expect(getInitialManualBookingStep(flags)).toBe("customer");
+    expect(nextManualBookingStep("customer", "customerFirst")).toBe("time");
+    expect(nextManualBookingStep("time", "customerFirst")).toBe("review");
+    expect(previousManualBookingStep("review", "customerFirst")).toBe("time");
+    expect(previousManualBookingStep("time", "customerFirst")).toBe("customer");
+    expect(previousManualBookingStep("customer", "customerFirst")).toBe(
+      "customer",
+    );
+    expect(manualBookingStepIndex("time", "customerFirst")).toBe(1);
+  });
+
+  it("keeps time first when the calendar or a client prefills the booking", () => {
+    expect(
+      getManualBookingOrder({ hasCustomer: false, hasStartsAt: true }),
+    ).toBe("timeFirst");
+    expect(
+      getManualBookingOrder({ hasCustomer: true, hasStartsAt: false }),
+    ).toBe("timeFirst");
   });
 });
