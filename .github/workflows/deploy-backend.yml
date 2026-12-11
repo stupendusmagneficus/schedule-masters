@@ -98,7 +98,7 @@ jobs:
           }
           const pushWorker = functions.find((entry) => entry.slug === "send-master-push-notifications");
           if (pushWorker?.status !== "ACTIVE" || pushWorker.verify_jwt !== false) {
-            throw new Error("Master push worker must be ACTIVE; authentication is its worker secret");
+            throw new Error("Master push worker must be ACTIVE; authentication is its Vault worker token");
           }
           const webhook = functions.find((entry) => entry.slug === "booking-email-webhook");
           if (webhook?.status !== "ACTIVE" || webhook.verify_jwt !== false) {

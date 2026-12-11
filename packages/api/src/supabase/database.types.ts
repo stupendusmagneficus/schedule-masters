@@ -2095,6 +2095,10 @@ export type Database = {
         }
         Returns: Json
       }
+      verify_master_push_worker_token: {
+        Args: { p_token: string }
+        Returns: boolean
+      }
     }
     Enums: {
       access_token_purpose: "manage" | "cancel" | "reschedule"

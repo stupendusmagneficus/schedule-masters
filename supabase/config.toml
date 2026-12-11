@@ -35,7 +35,7 @@ verify_jwt = true
 [functions.send-platform-budget-alerts]
 verify_jwt = true
 
-# The database scheduler authenticates with MASTER_PUSH_WORKER_SECRET, checked in the function.
+# The database scheduler authenticates with a Vault-only worker token that the function verifies by RPC.
 [functions.send-master-push-notifications]
 verify_jwt = false
 

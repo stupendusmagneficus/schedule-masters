@@ -89,7 +89,7 @@ Deno.test("refuses calls without the service role bearer token", async () => {
   assert.equal(response.status, 401);
 });
 
-const workerSecret = "w".repeat(48);
+const workerToken = "w".repeat(48);
 
 function bearerRequest(token: string) {
   return new Request(
@@ -98,35 +98,47 @@ function bearerRequest(token: string) {
   );
 }
 
-Deno.test("accepts the dedicated worker secret used by the database scheduler", async () => {
+function tokenCheckFetcher(expected: string) {
+  const checked: unknown[] = [];
+  const fetcher = async (input: Request | URL | string, init?: RequestInit) => {
+    const url = String(input);
+    if (url.endsWith("/rpc/verify_master_push_worker_token")) {
+      const body = JSON.parse(String(init?.body));
+      checked.push(body);
+      return Response.json(body.p_token === expected);
+    }
+    throw new Error(`unexpected call ${url}`);
+  };
+  return { checked, fetcher: fetcher as typeof fetch };
+}
+
+Deno.test("accepts the scheduler's worker token after the database confirms it", async () => {
+  const { checked, fetcher } = tokenCheckFetcher(workerToken);
   const response = await createHandler({
-    env: environment({
-      ...baseEnvironment,
-      MASTER_PUSH_ENABLED: "false",
-      MASTER_PUSH_WORKER_SECRET: workerSecret,
-    }),
-  })(bearerRequest(workerSecret));
+    env: environment({ ...baseEnvironment, MASTER_PUSH_ENABLED: "false" }),
+    fetcher,
+  })(bearerRequest(workerToken));
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { configured: false, processed: 0 });
+  assert.deepEqual(checked, [{ p_token: workerToken }]);
 });
 
-Deno.test("refuses a wrong worker secret", async () => {
+Deno.test("refuses a token the database does not confirm", async () => {
+  const { fetcher } = tokenCheckFetcher(workerToken);
   const response = await createHandler({
-    env: environment({
-      ...baseEnvironment,
-      MASTER_PUSH_WORKER_SECRET: workerSecret,
-    }),
-  })(bearerRequest(`${workerSecret.slice(0, -1)}x`));
+    env: environment(baseEnvironment),
+    fetcher,
+  })(bearerRequest(`${workerToken.slice(0, -1)}x`));
   assert.equal(response.status, 401);
 });
 
-Deno.test("ignores a worker secret shorter than 32 characters", async () => {
+Deno.test("refuses when the token check itself fails", async () => {
+  const fetcher = (async () =>
+    new Response(null, { status: 500 })) as typeof fetch;
   const response = await createHandler({
-    env: environment({
-      ...baseEnvironment,
-      MASTER_PUSH_WORKER_SECRET: "short",
-    }),
-  })(bearerRequest("short"));
+    env: environment(baseEnvironment),
+    fetcher,
+  })(bearerRequest(workerToken));
   assert.equal(response.status, 401);
 });
 

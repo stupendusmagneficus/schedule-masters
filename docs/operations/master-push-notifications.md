@@ -13,23 +13,26 @@ migration and deploying the function is safe.
 ## Enable delivery
 
 1. Deploy the migration and the function with the `Deploy backend` workflow.
-2. Generate a worker secret (at least 32 characters, e.g. `openssl rand -hex 32`)
-   and set the Edge Function secrets:
-   - `MASTER_PUSH_WORKER_SECRET=<worker secret>`. The function is deployed with
-     `verify_jwt = false`; it accepts only this secret or the service-role key as
-     `Authorization: Bearer …` (constant-time comparison).
+2. Set the Edge Function secrets:
    - `MASTER_PUSH_ENABLED=true` (anything else leaves jobs `pending`).
    - `EXPO_ACCESS_TOKEN=<token>` is optional. Set it only when "enhanced push
      security" is turned on for the Expo account.
-3. Store the worker URL and the same worker secret in Supabase Vault (never in
-   a migration or `cron.job`):
+3. Store the worker URL and a worker token in Supabase Vault (never in a
+   migration or `cron.job`). Generate the token inside the database so it is
+   never copied anywhere:
 
    ```sql
    select vault.create_secret(
      'https://<project-ref>.supabase.co/functions/v1/send-master-push-notifications',
      'master_push_worker_url');
-   select vault.create_secret('<worker secret>', 'master_push_worker_token');
+   select vault.create_secret(
+     encode(extensions.gen_random_bytes(32), 'hex'), 'master_push_worker_token');
    ```
+
+   The function is deployed with `verify_jwt = false`. It accepts the
+   service-role key (manual runs) or a bearer that
+   `public.verify_master_push_worker_token()` confirms against Vault (at least
+   32 characters, digest comparison). To rotate, update the Vault secret.
 
    The migration already creates the `chvilio-master-push` pg_cron job (every
    minute) and an insert trigger on `master_push_outbox` for near-instant
