@@ -5,8 +5,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, radii, shadows } from "../theme/tokens";
 
 // Bottom navigation above the safe area: 8 top inset + 4 padding + 56 item + 4 padding.
-const BOTTOM_NAVIGATION_HEIGHT = 72;
-const NAVIGATION_GAP = 12;
+export const BOTTOM_NAVIGATION_HEIGHT = 72;
+export const NAVIGATION_GAP = 12;
+/** Minimum height of the floating booking button. */
+export const FLOATING_ACTION_HEIGHT = 44;
 
 type FloatingBookingActionProps = {
   readonly label: string;
@@ -43,7 +45,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     flexDirection: "row",
     gap: 6,
-    minHeight: 44,
+    minHeight: FLOATING_ACTION_HEIGHT,
     paddingHorizontal: 14,
     position: "absolute",
     right: 20,

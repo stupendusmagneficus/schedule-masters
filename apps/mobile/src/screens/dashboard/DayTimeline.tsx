@@ -4,7 +4,13 @@ import {
   getDateTimeFormat,
   type SupportedLocale,
 } from "@schedule-app/i18n";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Pressable,
   type ScrollView,
@@ -26,7 +32,12 @@ import {
   timelineSlotHeight,
   timelineSlotMinutes,
 } from "../../features/calendar/dayTimeline";
+import {
+  type DayTimelineBelow,
+  getDayTimelineBelow,
+} from "../../features/calendar/dayTimelineBelow";
 import { getDayTimelineFocusMinute } from "../../features/calendar/dayTimelineFocus";
+import type { PageScrollEvents } from "../../features/calendar/pageScrollEvents";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
 import { CalendarEventLegend } from "./CalendarEventLegend";
@@ -39,6 +50,13 @@ type DayTimelineProps = {
   readonly highlightedMinute?: number | null;
   readonly isLoading?: boolean;
   readonly locale: SupportedLocale;
+  /**
+   * Bookings below the visible part of the day, with the page offset of the
+   * nearest one, so the screen can offer a "more below" shortcut.
+   */
+  readonly onMoreBelowChange?: (below: DayTimelineBelow | null) => void;
+  /** Page scroll position, used to find bookings below the screen. */
+  readonly pageScrollEvents?: PageScrollEvents;
   /** Page scroll view; the day opens scrolled to its next booking. */
   readonly pageScrollRef?: RefObject<ScrollView | null>;
   readonly selectedDate: string;
@@ -54,6 +72,8 @@ export function DayTimeline({
   onPressBlock,
   onPressEmptySlot,
   locale,
+  onMoreBelowChange,
+  pageScrollEvents,
   pageScrollRef,
   selectedDate,
   t,
@@ -117,6 +137,61 @@ export function DayTimeline({
     timeline.startMinute,
   ]);
 
+  // Page offset of the timeline's top edge, measured after layout.
+  const timelineTop = useRef<number | null>(null);
+  const lastBelow = useRef<string>("");
+  const reportBelow = useCallback(() => {
+    if (!onMoreBelowChange) return;
+    const metrics = pageScrollEvents?.current();
+    const top = timelineTop.current;
+    const below =
+      metrics && top !== null && metrics.viewportHeight > 0 && !isLoading
+        ? getDayTimelineBelow(
+            timeline,
+            metrics.offsetY +
+              metrics.viewportHeight -
+              floatingActionClearance -
+              top,
+          )
+        : null;
+    const pageBelow = below
+      ? { count: below.count, nextTop: below.nextTop + (top ?? 0) }
+      : null;
+    const key = pageBelow ? `${pageBelow.count}:${pageBelow.nextTop}` : "";
+    if (key === lastBelow.current) return;
+    lastBelow.current = key;
+    onMoreBelowChange(pageBelow);
+  }, [isLoading, onMoreBelowChange, pageScrollEvents, timeline]);
+  const measureTimeline = useCallback(() => {
+    const scrollView = pageScrollRef?.current as
+      | (ScrollView & {
+          getInnerViewRef?: () => Parameters<View["measureLayout"]>[0];
+        })
+      | null
+      | undefined;
+    const content = scrollView?.getInnerViewRef?.();
+    const timelineView = timelineRef.current;
+    if (!content || !timelineView) return;
+    timelineView.measureLayout(
+      content,
+      (_x, y) => {
+        timelineTop.current = y;
+        reportBelow();
+      },
+      () => undefined,
+    );
+  }, [pageScrollRef, reportBelow]);
+  useEffect(() => {
+    measureTimeline();
+    return pageScrollEvents?.subscribe(reportBelow);
+  }, [measureTimeline, pageScrollEvents, reportBelow]);
+  useEffect(
+    () => () => {
+      onMoreBelowChange?.(null);
+    },
+    [onMoreBelowChange],
+  );
+
   const currentTimeLabel = formatTime(now, locale, {
     hour: "2-digit",
     minute: "2-digit",
@@ -137,7 +212,12 @@ export function DayTimeline({
       {timeline.isClosed ? (
         <View style={styles.closedNoticeAbove}>{closedNotice}</View>
       ) : null}
-      <View accessibilityRole="list" ref={timelineRef} style={styles.timeline}>
+      <View
+        accessibilityRole="list"
+        onLayout={measureTimeline}
+        ref={timelineRef}
+        style={styles.timeline}
+      >
         {timeline.slots.map((slot) =>
           slot.bookable ? (
             <Pressable
@@ -156,17 +236,24 @@ export function DayTimeline({
                   styles.gridRowPressed,
               ]}
             >
-              <View style={styles.timeColumn}>
-                <Text style={styles.timeLabel}>{slot.label}</Text>
-              </View>
-              <View style={styles.gridCell} />
+              <TimeLabel minute={slot.minute} label={slot.label} />
+              <View
+                style={[
+                  styles.gridCell,
+                  slot.minute % 60 !== 0 && styles.gridCellHalfHour,
+                ]}
+              />
             </Pressable>
           ) : (
             <View key={slot.minute} style={styles.gridRow}>
-              <View style={styles.timeColumn}>
-                <Text style={styles.timeLabel}>{slot.label}</Text>
-              </View>
-              <View style={[styles.gridCell, styles.gridCellOutsideHours]} />
+              <TimeLabel minute={slot.minute} label={slot.label} />
+              <View
+                style={[
+                  styles.gridCell,
+                  slot.minute % 60 !== 0 && styles.gridCellHalfHour,
+                  styles.gridCellOutsideHours,
+                ]}
+              />
             </View>
           ),
         )}
@@ -196,6 +283,25 @@ export function DayTimeline({
         </View>
       </View>
       <CalendarEventLegend t={t} />
+    </View>
+  );
+}
+
+/** A booking peeking out less than this above the screen edge counts as below. */
+const floatingActionClearance = 24;
+
+// Only full hours are labelled; half-hour rows keep a lighter line so the
+// day reads by hours without losing the 30-minute tap targets.
+function TimeLabel({
+  label,
+  minute,
+}: {
+  readonly label: string;
+  readonly minute: number;
+}) {
+  return (
+    <View style={styles.timeColumn}>
+      {minute % 60 === 0 ? <Text style={styles.timeLabel}>{label}</Text> : null}
     </View>
   );
 }
@@ -420,12 +526,11 @@ const styles = StyleSheet.create({
   },
   gridCellOutsideHours: { backgroundColor: colors.subtleSurface },
   gridCell: {
-    borderBottomColor: colors.borderSubtle,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderLeftColor: colors.borderSubtle,
-    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.divider,
+    borderTopWidth: StyleSheet.hairlineWidth,
     flex: 1,
   },
+  gridCellHalfHour: { borderTopColor: colors.borderSubtle },
   // Rows bleed to the card edges so a pressed or selected row is highlighted
   // across the whole card width, not only inside its padding.
   gridRow: {
@@ -436,6 +541,11 @@ const styles = StyleSheet.create({
   gridRowPressed: { backgroundColor: colors.accentSoft },
   helper: { ...typography.body, color: colors.secondaryText },
   timeColumn: { alignItems: "flex-start", width: 58 },
-  timeLabel: { ...typography.caption, color: colors.secondaryText },
+  // Sits on the hour line, like a ruler mark.
+  timeLabel: {
+    ...typography.caption,
+    color: colors.secondaryText,
+    marginTop: -8,
+  },
   timeline: { marginHorizontal: -infoCardPadding, overflow: "hidden" },
 });

@@ -15,6 +15,7 @@ import {
 import { FloatingBookingAction } from "../components/FloatingBookingAction";
 import { FreeSlotsModal } from "../components/FreeSlotsModal";
 import { ManualBookingModal } from "../components/ManualBookingModal";
+import { MoreBelowChip } from "../components/MoreBelowChip";
 import { NewBookingNotice } from "../components/NewBookingNotice";
 import { RescheduleAppointmentModal } from "../components/RescheduleAppointmentModal";
 import { WaitingListMatchesModal } from "../components/WaitingListMatchesModal";
@@ -32,6 +33,8 @@ import {
 } from "../features/appointments/manualBooking";
 import { formatDateInTimeZone } from "../features/availability/personalBlocks";
 import { useBookingRequests } from "../features/bookingRequests/useBookingRequests";
+import type { DayTimelineBelow } from "../features/calendar/dayTimelineBelow";
+import { createPageScrollEvents } from "../features/calendar/pageScrollEvents";
 import { useCalendarData } from "../features/calendar/useCalendarData";
 import { useCalendarMonthWindow } from "../features/calendar/useCalendarMonthWindow";
 import { buildCustomerPhoneUrl } from "../features/customers/customerContact";
@@ -143,6 +146,12 @@ export function DashboardScreen({
   const [isManualBookingVisible, setManualBookingVisible] = useState(false);
   // The day view scrolls the page to the next booking when it opens.
   const pageScrollRef = useRef<ScrollView>(null);
+  // Scroll position for the day's "more below" chip, without re-rendering
+  // the dashboard on every scroll frame.
+  const [pageScrollEvents] = useState(createPageScrollEvents);
+  const [dayMoreBelow, setDayMoreBelow] = useState<DayTimelineBelow | null>(
+    null,
+  );
   // iOS cannot present the booking modal while the matches modal is closing.
   const afterMatchesDismissed = useRef<(() => void) | null>(null);
   const [selectedAppointment, setSelectedAppointment] =
@@ -615,6 +624,18 @@ export function DashboardScreen({
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="interactive"
         ref={pageScrollRef}
+        onLayout={(event) =>
+          pageScrollEvents.emit({
+            viewportHeight: event.nativeEvent.layout.height,
+          })
+        }
+        onScroll={(event) =>
+          pageScrollEvents.emit({
+            offsetY: event.nativeEvent.contentOffset.y,
+            viewportHeight: event.nativeEvent.layoutMeasurement.height,
+          })
+        }
+        scrollEventThrottle={100}
         contentContainerStyle={[
           styles.content,
           isFullscreenMonthCalendar && styles.monthCalendarContent,
@@ -667,6 +688,8 @@ export function DashboardScreen({
         {activeTab === "calendar" && (
           <CalendarTab
             calendar={calendar}
+            onDayMoreBelowChange={setDayMoreBelow}
+            pageScrollEvents={pageScrollEvents}
             pageScrollRef={pageScrollRef}
             monthWindow={calendarMonthWindow}
             client={client}
@@ -730,6 +753,20 @@ export function DashboardScreen({
         )}
       </ScrollView>
       <ActionFeedback message={feedback} onDismiss={dismissFeedback} />
+      {activeTab === "calendar" && calendar.view === "day" && dayMoreBelow ? (
+        <MoreBelowChip
+          label={t("mobile.calendarMoreBelow").replace(
+            "{count}",
+            String(dayMoreBelow.count),
+          )}
+          onPress={() =>
+            pageScrollRef.current?.scrollTo({
+              animated: true,
+              y: Math.max(0, dayMoreBelow.nextTop - 96),
+            })
+          }
+        />
+      ) : null}
       <FloatingBookingAction
         label={t("mobile.newBooking")}
         onPress={() =>

@@ -49,11 +49,13 @@ import {
   buildDemoDayTimeline,
   getDayTimelineSlotStart,
 } from "../../features/calendar/dayTimeline";
+import type { DayTimelineBelow } from "../../features/calendar/dayTimelineBelow";
 import { buildDemoMonthCalendar } from "../../features/calendar/demoMonthCalendar";
 import {
   buildMonthCalendar,
   type MonthCalendarDay,
 } from "../../features/calendar/monthCalendar";
+import type { PageScrollEvents } from "../../features/calendar/pageScrollEvents";
 import {
   type CalendarDataController,
   getAccessibleCalendarLabel,
@@ -85,6 +87,8 @@ type CalendarTabProps = DashboardTabProps & {
   readonly onSelectTime?: (date: string, startsAt: string) => void;
   readonly onFeedback: (message: string) => void;
   readonly onWorkspaceSaved: () => void;
+  readonly onDayMoreBelowChange?: (below: DayTimelineBelow | null) => void;
+  readonly pageScrollEvents?: PageScrollEvents;
   readonly pageScrollRef?: RefObject<ScrollView | null>;
   readonly workspace: Workspace;
 };
@@ -99,6 +103,8 @@ export function CalendarTab({
   onSelectTime,
   onFeedback,
   onWorkspaceSaved,
+  onDayMoreBelowChange,
+  pageScrollEvents,
   pageScrollRef,
   t,
   workspace,
@@ -380,6 +386,10 @@ export function CalendarTab({
     </View>
   );
 
+  // The day sits on the canvas without a card frame so the timeline gets the
+  // full width; the week keeps its card.
+  const CalendarSurface = calendar.view === "day" ? View : InfoCard;
+
   return (
     <>
       <View
@@ -411,7 +421,7 @@ export function CalendarTab({
           </View>
         </View>
         {calendar.view !== "month" ? (
-          <InfoCard
+          <CalendarSurface
             style={[
               styles.calendarCard,
               calendar.view === "week" && styles.weekInfoCard,
@@ -501,6 +511,8 @@ export function CalendarTab({
             ) : (
               <DayTimeline
                 isLoading={calendar.isLoading}
+                onMoreBelowChange={onDayMoreBelowChange}
+                pageScrollEvents={pageScrollEvents}
                 pageScrollRef={pageScrollRef}
                 highlightedMinute={
                   slotAction?.date === calendar.selectedDate
@@ -543,7 +555,7 @@ export function CalendarTab({
                 </Text>
               </View>
             ) : null}
-          </InfoCard>
+          </CalendarSurface>
         ) : null}
         <CalendarMonthPickerSheet
           closeLabel={t("common.close")}
