@@ -52,6 +52,7 @@ type FreeSlotsModalProps = {
   readonly locale: SupportedLocale;
   readonly onBook: (serviceId: string, date: string, startsAt: string) => void;
   readonly onClose: () => void;
+  readonly onDismissed?: () => void;
   readonly refreshVersion: number;
   readonly services: readonly Service[];
   readonly t: (key: MessageKey) => string;
@@ -67,6 +68,7 @@ export function FreeSlotsModal({
   locale,
   onBook,
   onClose,
+  onDismissed,
   refreshVersion,
   services,
   t,
@@ -304,6 +306,7 @@ export function FreeSlotsModal({
     <FullscreenModal
       closeLabel={t("common.cancel")}
       onClose={onClose}
+      onDismissed={onDismissed}
       title={t("mobile.freeSlots")}
       visible={visible}
       footer={

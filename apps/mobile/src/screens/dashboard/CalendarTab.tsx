@@ -111,6 +111,8 @@ export function CalendarTab({
   const [demoBlocks, setDemoBlocks] = useState(demoData?.personalBlocks ?? []);
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
   const [isDaySettingsVisible, setDaySettingsVisible] = useState(false);
+  // Opened only after the day settings modal is gone (iOS cannot stack them).
+  const afterDaySettingsDismissed = useRef<(() => void) | null>(null);
   const [isDateSelectionMode, setDateSelectionMode] = useState(false);
   const [selectedDates, setSelectedDates] = useState<string[]>([]);
   const [selectedDateSnapshots, setSelectedDateSnapshots] = useState<
@@ -671,10 +673,14 @@ export function CalendarTab({
         onClose={() => setDaySettingsVisible(false)}
         onAddBreak={() => {
           const date = calendar.selectedDate;
-          setDaySettingsVisible(false);
-          setTimeout(() => {
+          afterDaySettingsDismissed.current = () =>
             openBlockEditor(createDefaultPersonalBlockDraft(date));
-          }, 220);
+          setDaySettingsVisible(false);
+        }}
+        onDismissed={() => {
+          const next = afterDaySettingsDismissed.current;
+          afterDaySettingsDismissed.current = null;
+          next?.();
         }}
         onSave={async (draft: AvailabilityOverrideDraft) => {
           await calendar.saveDateOverride(draft);

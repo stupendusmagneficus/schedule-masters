@@ -137,6 +137,8 @@ export function DashboardScreen({
     startsAt: string;
   } | null>(null);
   const [isManualBookingVisible, setManualBookingVisible] = useState(false);
+  // iOS cannot present the booking modal while the matches modal is closing.
+  const afterMatchesDismissed = useRef<(() => void) | null>(null);
   const [selectedAppointment, setSelectedAppointment] =
     useState<MasterAppointment | null>(null);
   const [rescheduleTarget, setRescheduleTarget] =
@@ -521,14 +523,16 @@ export function DashboardScreen({
     setManualBookingVisible(true);
   }
 
-  useEffect(() => {
-    if (isFreeSlotsVisible || !pendingBooking) return;
+  // Runs after the free-slots modal is fully gone: iOS cannot present the
+  // booking modal while another modal is still being dismissed.
+  function openPendingBooking() {
+    if (!pendingBooking) return;
     setManualBookingDate(pendingBooking.date);
     setManualBookingStartAt(pendingBooking.startsAt);
     setManualBookingServiceId(pendingBooking.serviceId);
     setManualBookingVisible(true);
     setPendingBooking(null);
-  }, [isFreeSlotsVisible, pendingBooking]);
+  }
 
   return (
     <SafeAreaView edges={["top"]} style={styles.screen}>
@@ -680,6 +684,7 @@ export function DashboardScreen({
           else setNewBookingNoticeVisible(true);
         }}
         onClose={() => setFreeSlotsVisible(false)}
+        onDismissed={openPendingBooking}
         services={bookingServices}
         t={t}
         visible={isFreeSlotsVisible}
@@ -840,20 +845,26 @@ export function DashboardScreen({
         matches={waitingListMatches}
         onBook={(match) => {
           setSelectedWaitingListMatch(match);
-          setWaitingListMatchesVisible(false);
           setManualBookingCustomer({
             email: match.customer_email,
             id: match.customer_id,
             name: match.customer_name,
             phone: match.customer_phone,
           });
-          openManualBooking(
-            match.desired_date,
-            match.starts_at,
-            match.service_id,
-          );
+          afterMatchesDismissed.current = () =>
+            openManualBooking(
+              match.desired_date,
+              match.starts_at,
+              match.service_id,
+            );
+          setWaitingListMatchesVisible(false);
         }}
         onClose={() => setWaitingListMatchesVisible(false)}
+        onDismissed={() => {
+          const next = afterMatchesDismissed.current;
+          afterMatchesDismissed.current = null;
+          next?.();
+        }}
         onRetry={() =>
           waitingListMatchTargetId
             ? void loadWaitingListMatches(waitingListMatchTargetId)

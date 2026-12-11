@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "../theme/tokens";
+import { useModalDismissed } from "./useModalDismissed";
 
 // DESIGN.md motion rule: 220ms for panels.
 const panelDurationMs = 220;
@@ -25,6 +26,8 @@ type SheetModalProps = {
   /** Height constraints of the sliding frame; defaults to max 85% of screen. */
   readonly frameStyle?: StyleProp<ViewStyle>;
   readonly onClose: () => void;
+  /** Runs once the native modal is fully gone; open the next modal here. */
+  readonly onDismissed?: () => void;
   readonly sheetStyle: StyleProp<ViewStyle>;
   readonly statusBarTranslucent?: boolean;
   readonly visible: boolean;
@@ -40,6 +43,7 @@ export function SheetModal({
   children,
   frameStyle,
   onClose,
+  onDismissed,
   sheetStyle,
   statusBarTranslucent = false,
   visible,
@@ -49,6 +53,7 @@ export function SheetModal({
   const [sheetHeight, setSheetHeight] = useState(0);
   const progress = useRef(new Animated.Value(0)).current;
   const reduceMotion = useReducedMotion();
+  const handleDismiss = useModalDismissed(isMounted, onDismissed);
 
   useEffect(() => {
     if (visible) {
@@ -88,6 +93,7 @@ export function SheetModal({
     <Modal
       accessibilityViewIsModal
       animationType="none"
+      onDismiss={handleDismiss}
       onRequestClose={onClose}
       statusBarTranslucent={statusBarTranslucent}
       transparent

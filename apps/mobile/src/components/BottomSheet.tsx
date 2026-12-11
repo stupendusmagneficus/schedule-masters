@@ -9,6 +9,7 @@ type BottomSheetProps = {
   readonly children: ReactNode;
   readonly closeLabel: string;
   readonly onClose: () => void;
+  readonly onDismissed?: () => void;
   readonly title: string;
   readonly visible: boolean;
 };
@@ -17,12 +18,14 @@ export function BottomSheet({
   children,
   closeLabel,
   onClose,
+  onDismissed,
   title,
   visible,
 }: BottomSheetProps) {
   return (
     <SheetModal
       onClose={onClose}
+      onDismissed={onDismissed}
       sheetStyle={styles.sheet}
       statusBarTranslucent
       visible={visible}
