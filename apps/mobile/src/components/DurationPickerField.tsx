@@ -110,7 +110,6 @@ export function DurationPickerField({
           // The app is light-only; without this a dark-mode iPhone draws white
           // digits on our light sheet.
           textColor={colors.primaryText}
-          themeVariant="light"
           display="spinner"
           locale={getIntlLocale(locale)}
           minuteInterval={5}

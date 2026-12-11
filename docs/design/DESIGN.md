@@ -97,6 +97,24 @@ provide hierarchy without heavy chrome.
 
 Do not use raw hex values in screens. If a new color is needed, add it here with a semantic name and a documented reason.
 
+#### Dark theme «Графит» (mobile)
+
+The mobile app follows the iPhone appearance setting, read at launch
+(`apps/mobile/index.ts` calls `applyColorScheme` before any screen loads; a
+change applies on the next launch). Values live in `darkColors` in
+`apps/mobile/src/theme/tokens.ts`; a unit test keeps every text/background pair
+at WCAG AA in both palettes.
+
+- Neutral graphite, never near-black: canvas #222426, surface #2D3033,
+  subtle surface #373B3E, hour divider #3A3F43, subtle border #43484C.
+- Text #EDEFF0 / #B0B6BA. Green text and marks use the lighter accent #7CCBA2
+  on accentSoft #2E4A3C; filled actions keep #2F7D5C with white text.
+- Filled selected states (selected day, chosen slot, progress step) use
+  `selectedFill` with `actionText`, never `accent`, so they stay legible in both
+  themes. Text on danger fills uses `inverse`.
+- The bottom navigation keeps its floating capsule; only its colours follow the
+  theme. Native pickers follow the system theme (no forced light variant).
+
 ### Typography
 
 Use the platform system font: San Francisco on iOS and the native system

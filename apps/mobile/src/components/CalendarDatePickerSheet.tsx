@@ -231,7 +231,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     width: "14.2857%",
   },
-  selectedDay: { backgroundColor: colors.accent, borderRadius: radii.pill },
+  selectedDay: {
+    backgroundColor: colors.selectedFill,
+    borderRadius: radii.pill,
+  },
   dayText: { ...typography.body, color: colors.primaryText },
   selectedDayText: { color: colors.actionText, fontWeight: "700" },
 });

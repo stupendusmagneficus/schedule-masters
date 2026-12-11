@@ -1,6 +1,7 @@
 {
   "name": "@schedule-app/mobile",
   "private": true,
+  "main": "index.ts",
   "scripts": {
     "dev": "expo start",
     "dev:tunnel": "expo start --tunnel",

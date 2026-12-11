@@ -1006,7 +1006,7 @@ export function DashboardScreen({
         timezone={workspace.timezone}
         visible={waitingListMatchesVisible}
       />
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
     </SafeAreaView>
   );
 }

@@ -1303,7 +1303,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     width: 28,
   },
-  progressDotActive: { backgroundColor: colors.accent },
+  progressDotActive: { backgroundColor: colors.selectedFill },
   progressItem: { alignItems: "center", flex: 1, gap: 6 },
   progressLabel: {
     ...typography.caption,
@@ -1315,7 +1315,7 @@ const styles = StyleSheet.create({
     color: colors.secondaryText,
     fontWeight: "700",
   },
-  progressNumberActive: { color: colors.inverse },
+  progressNumberActive: { color: colors.actionText },
   recurrence: {
     backgroundColor: colors.subtleSurface,
     borderRadius: radii.surface,

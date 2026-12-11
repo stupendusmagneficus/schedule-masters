@@ -730,9 +730,9 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginTop: 4,
   },
-  selectedDay: { backgroundColor: colors.accent },
-  selectedDayText: { color: colors.surface, fontWeight: "700" },
-  selectedDot: { backgroundColor: colors.surface },
+  selectedDay: { backgroundColor: colors.selectedFill },
+  selectedDayText: { color: colors.actionText, fontWeight: "700" },
+  selectedDot: { backgroundColor: colors.actionText },
   slot: {
     alignItems: "center",
     backgroundColor: colors.surface,
@@ -744,14 +744,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     width: "31%",
   },
-  slotSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
+  slotSelected: {
+    backgroundColor: colors.selectedFill,
+    borderColor: colors.selectedFill,
+  },
   slotText: {
     ...typography.label,
     color: colors.primaryText,
     textAlign: "center",
     width: "100%",
   },
-  slotTextSelected: { color: colors.surface, fontWeight: "700" },
+  slotTextSelected: { color: colors.actionText, fontWeight: "700" },
   slots: {
     flexDirection: "row",
     flexWrap: "wrap",

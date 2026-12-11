@@ -6,7 +6,7 @@
     "scheme": "schedulemasters",
     "version": "0.1.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "plugins": [
       "expo-notifications",
       [
