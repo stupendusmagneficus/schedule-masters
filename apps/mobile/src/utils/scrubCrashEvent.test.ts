@@ -74,4 +74,11 @@ describe("scrubBreadcrumb", () => {
       scrubBreadcrumb({ category: "ui.click", message: "tap a@b.cz" }),
     ).toEqual({ category: "ui.click", message: "tap [email]" });
   });
+
+  it("drops touch breadcrumbs, whose labels can contain client names", () => {
+    expect(
+      scrubBreadcrumb({ category: "touch", message: "Anna Nováková, 10:00" }),
+    ).toBeNull();
+    expect(scrubBreadcrumb({ category: "ui.touch" })).toBeNull();
+  });
 });

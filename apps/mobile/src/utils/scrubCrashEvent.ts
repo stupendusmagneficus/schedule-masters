@@ -62,10 +62,18 @@ export function scrubCrashEvent<T extends object>(event: T): T {
 
 type BreadcrumbLike = { category?: string };
 
-/** Console output is free text, so it is dropped; other breadcrumbs are scrubbed. */
+// Console output is free text and touch breadcrumbs carry accessibility
+// labels that can contain client names, so both are dropped.
+const droppedBreadcrumbCategories = new Set(["console", "touch", "ui.touch"]);
+
+/** Drops free-text breadcrumbs; other breadcrumbs are scrubbed. */
 export function scrubBreadcrumb<T extends BreadcrumbLike>(
   breadcrumb: T,
 ): T | null {
-  if (breadcrumb.category === "console") return null;
+  if (
+    breadcrumb.category &&
+    droppedBreadcrumbCategories.has(breadcrumb.category)
+  )
+    return null;
   return scrubValue(breadcrumb, 0) as T;
 }
