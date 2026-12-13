@@ -1,4 +1,21 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
+const slotButtonName = /\d{1,2}:\d{2} (AM|PM)/;
+
+async function openTimeStep(page: Page) {
+  await page.getByRole("button", { name: "Choose a time" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Choose a date and time" }),
+  ).toBeVisible();
+}
+
+async function pickFirstSlotAndContinue(page: Page) {
+  await page.getByRole("button", { name: slotButtonName }).first().click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your details" }),
+  ).toBeVisible();
+}
 
 test.describe("public booking web", () => {
   test("loads a private appointment link and confirms without exposing customer contact data", async ({
@@ -329,6 +346,9 @@ test.describe("public booking web", () => {
     await expect(
       page.getByRole("heading", { name: "Elena Beauty" }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Choose a time" }),
+    ).toBeDisabled();
     const serviceOption = page.locator(".service-option").first();
     await expect(serviceOption).toHaveAttribute("aria-pressed", "false");
     await serviceOption.click();
@@ -340,23 +360,30 @@ test.describe("public booking web", () => {
       .locator(".service-option")
       .filter({ hasText: "Pedicure" });
     await pedicure.click();
+    await expect(page.locator(".booking-action-bar")).toContainText(
+      "Selected: 2",
+    );
+    await page.getByRole("button", { name: "Show selected services" }).click();
     await expect(page.locator(".selected-services-summary")).toContainText(
       "2 h",
     );
     await page.getByRole("button", { name: "Remove Pedicure" }).click();
-    await expect(page.locator(".selected-services-summary")).toContainText(
-      "1 h",
-    );
+    await expect(page.locator(".booking-action-bar")).toContainText("1 h");
     await pedicure.click();
+    await openTimeStep(page);
+    await expect(page.locator(".selected-services-recap")).toContainText(
+      "Manicure + Pedicure",
+    );
     await page.getByLabel("Choose a date").fill("2030-01-03");
     const slotOption = page
       .getByRole("button", {
-        name: /\d{1,2}:\d{2} (AM|PM)/,
+        name: slotButtonName,
       })
       .first();
     await slotOption.click();
     await expect(slotOption).toHaveAttribute("aria-pressed", "true");
     await expect(slotOption).toHaveCSS("border-width", "2px");
+    await page.getByRole("button", { name: "Continue" }).click();
     await page.getByLabel("Name").fill("Test client");
     await page.getByLabel("Phone").fill("+420 777 123 456");
     await page
@@ -366,13 +393,14 @@ test.describe("public booking web", () => {
     await expect(page.locator("p.error-state")).toContainText(
       "This time was just taken.",
     );
-    await expect(page.locator(".selected-services-summary")).toContainText(
+    await expect(
+      page.getByRole("heading", { name: "Choose a date and time" }),
+    ).toBeVisible();
+    await expect(page.locator(".selected-services-recap")).toContainText(
       "Pedicure",
     );
-    await page
-      .getByRole("button", { name: /\d{1,2}:\d{2} (AM|PM)/ })
-      .first()
-      .click();
+    await pickFirstSlotAndContinue(page);
+    await expect(page.getByLabel("Name")).toHaveValue("Test client");
     await page.getByRole("button", { name: "Confirm booking" }).click();
 
     await expect(
@@ -403,11 +431,9 @@ test.describe("public booking web", () => {
     await expect(
       page.getByRole("heading", { name: "Demo Studio" }),
     ).toBeVisible();
+    await openTimeStep(page);
     await page.getByLabel("Choose a date").fill("2030-01-03");
-    await page
-      .getByRole("button", { name: /\d{1,2}:\d{2} (AM|PM)/ })
-      .first()
-      .click();
+    await pickFirstSlotAndContinue(page);
     await page.getByLabel("Name").fill("Test client");
     await page.getByLabel("Phone").fill("+420 777 123 456");
     await page
@@ -514,11 +540,9 @@ test.describe("public booking web", () => {
     });
 
     await page.goto("/?slug=single-service");
+    await openTimeStep(page);
     await page.getByLabel("Choose a date").fill("2030-01-03");
-    await page
-      .getByRole("button", { name: /\d{1,2}:\d{2} (AM|PM)/ })
-      .first()
-      .click();
+    await pickFirstSlotAndContinue(page);
     await page.getByLabel("Name").fill("Single customer");
     await page.getByLabel("Phone").fill("777123456");
     await page.getByRole("textbox", { name: /Email/ }).fill("one@example.test");
@@ -551,8 +575,8 @@ test.describe("public booking web", () => {
       "There are no services available for booking yet.",
     );
     await expect(
-      page.getByRole("button", { name: "Confirm booking" }),
-    ).toBeVisible();
+      page.getByRole("button", { name: "Choose a time" }),
+    ).toHaveCount(0);
   });
 
   test("links from the booking page footer to the draft privacy policy", async ({
@@ -607,9 +631,9 @@ test.describe("public booking web", () => {
     await page.goto("/?demo=1");
 
     for (const [label, htmlLocale, actionName] of [
-      ["RU", "ru", "Подтвердить запись"],
-      ["CZ", "cs", "Potvrdit rezervaci"],
-      ["EN", "en", "Confirm booking"],
+      ["RU", "ru", "Выбрать время"],
+      ["CZ", "cs", "Vybrat termín"],
+      ["EN", "en", "Choose a time"],
     ]) {
       const localeButton = page.getByRole("radio", { name: label });
       await localeButton.click();
@@ -658,10 +682,9 @@ test.describe("public booking web", () => {
     page,
   }) => {
     await page.goto("/?demo=1");
-    await page
-      .getByRole("button", { name: /\d{1,2}:\d{2} (AM|PM)/ })
-      .first()
-      .click();
+    await openTimeStep(page);
+    await page.getByLabel("Choose a date").fill("2030-01-03");
+    await pickFirstSlotAndContinue(page);
     await page.getByRole("button", { name: "Confirm booking" }).click();
 
     await expect(page.locator("#booking-name-error")).toHaveText(
@@ -683,6 +706,7 @@ test.describe("public booking web", () => {
     page,
   }) => {
     await page.goto("/?demo=1");
+    await openTimeStep(page);
     await page.getByLabel("Choose a date").fill("2030-01-05");
 
     await expect(
@@ -703,6 +727,9 @@ test.describe("public booking web", () => {
     page,
   }) => {
     await page.goto("/?demo=1");
+    await openTimeStep(page);
+    await page.getByLabel("Choose a date").fill("2030-01-03");
+    await pickFirstSlotAndContinue(page);
 
     await expect(page.getByRole("textbox", { name: /Email/ })).toHaveAttribute(
       "required",
@@ -712,13 +739,9 @@ test.describe("public booking web", () => {
       "autocomplete",
       "tel",
     );
-    await expect(page.locator(".booking-instruction")).not.toContainText(
-      "email",
+    await expect(page.locator(".booking-instruction")).toHaveText(
+      "The master will confirm the booking and call you if needed.",
     );
-    await page
-      .getByRole("button", { name: /\d{1,2}:\d{2} (AM|PM)/ })
-      .first()
-      .click();
     await page.getByLabel("Name").fill("Test client");
     await page.getByLabel("Phone").fill("12");
     await page.getByRole("button", { name: "Confirm booking" }).click();
@@ -788,5 +811,75 @@ test.describe("public booking web", () => {
       "aria-pressed",
       "false",
     );
+  });
+
+  test("browses a large catalogue by category and steps back with the browser", async ({
+    page,
+  }) => {
+    const categories = ["Nails", "Feet", "Lashes"];
+    const services = Array.from({ length: 12 }, (_, index) => ({
+      id: `service-${index}`,
+      name: `Service ${index}`,
+      description: null,
+      category: categories[index % 3],
+      durationMinutes: 30,
+      priceAmount: 300 + index,
+      currency: "CZK",
+    }));
+    await page.route("**/rest/v1/rpc/**", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname.endsWith("/get_public_booking_context")) {
+        await route.fulfill({
+          json: {
+            workspace: {
+              id: "workspace-large",
+              name: "Large Studio",
+              slug: "large-studio",
+              timezone: "Europe/Prague",
+            },
+            services,
+          },
+        });
+        return;
+      }
+      await route.fulfill({ json: [] });
+    });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/?slug=large-studio");
+    await expect(page.locator(".service-card")).toHaveCount(6);
+    await expect(page.locator(".category-row")).toHaveCount(3);
+    await page.locator(".category-row").filter({ hasText: "Lashes" }).click();
+    await expect(
+      page.getByRole("button", { name: "Lashes 4", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".service-option")).toHaveCount(4);
+    await page.locator(".service-option").first().click();
+    await expect(page.locator(".booking-action-bar")).toContainText(
+      "Selected: 1",
+    );
+    const actionBox = await page
+      .getByRole("button", { name: "Choose a time" })
+      .boundingBox();
+    expect((actionBox?.y ?? 0) + (actionBox?.height ?? 0)).toBeLessThanOrEqual(
+      844,
+    );
+
+    await openTimeStep(page);
+    await expect(page).toHaveURL(/step=time/);
+    await page.goBack();
+    await expect(
+      page.getByRole("heading", { name: "Choose a service" }),
+    ).toBeVisible();
+    await expect(page.locator(".booking-action-bar")).toContainText(
+      "Selected: 1",
+    );
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth + 1,
+      ),
+    ).toBe(true);
   });
 });

@@ -10,8 +10,10 @@ import {
 import {
   createTranslator,
   detectLocale,
+  fallbackLocale,
   formatCurrency,
   formatDate,
+  formatDuration,
   formatTime,
   localeLabels,
   type MessageKey,
@@ -23,6 +25,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { analytics } from "../lib/analytics";
 import { getBookingConfirmationCopy } from "../utils/bookingConfirmation";
 import {
+  type BookingStep,
+  bookingSteps,
+  getInitials,
+  groupSlotsByDayPart,
+  isBookingStep,
+} from "../utils/bookingFlow";
+import {
   getFollowingBookableDate,
   getNextBookableDate,
   parseDateInput,
@@ -32,8 +41,13 @@ import { isValidBookingPhone } from "../utils/phoneValidation";
 import {
   getInitialServiceSelection,
   getLocalizedServiceContent,
+  getServiceSelectionSummary,
 } from "../utils/serviceSelection";
 import { BookingDateStrip } from "./BookingDateStrip";
+import { BookingActionBar } from "./booking/BookingActionBar";
+import { BookingStepHeader } from "./booking/BookingStepHeader";
+import { type ContactField, ContactInput } from "./booking/ContactInput";
+import { SelectedServicesSummary } from "./booking/SelectedServicesSummary";
 import { CustomerAppointmentPage } from "./CustomerAppointmentPage";
 import {
   PublicCancellationPolicy,
@@ -42,11 +56,11 @@ import {
 import { PublicServicePicker } from "./PublicServicePicker";
 
 const localeStorageKey = "schedule-app-locale";
+const stepSearchParam = "step";
 const demoWorkspaceId = "00000000-0000-0000-0000-000000000001";
 const demoServiceId = "00000000-0000-0000-0000-000000000002";
 
 type Slot = { startsAt: string; endsAt: string };
-type ContactField = "name" | "email" | "phone";
 type ContactErrors = Partial<Record<ContactField, MessageKey>>;
 
 /**
@@ -130,13 +144,21 @@ type BookingPageProps = {
   readonly initialContext?: PublicBookingContext;
   /** Booking slug from the route (`/<slug>`); the legacy `?slug=` still works. */
   readonly slug?: string;
+  /**
+   * Locale the server rendered with (from Accept-Language). The client starts
+   * with the same one so hydration matches, then applies a saved choice.
+   */
+  readonly initialLocale?: SupportedLocale;
 };
 
 export function BookingPage({
   initialContext,
+  initialLocale,
   slug: routeSlug,
 }: BookingPageProps) {
-  const [locale, setLocale] = useState<SupportedLocale>(detectLocale);
+  const [locale, setLocale] = useState<SupportedLocale>(
+    initialLocale ?? fallbackLocale,
+  );
   const t = useMemo(() => createTranslator(locale), [locale]);
   const [context, setContext] = useState<PublicBookingContext | null>(
     initialContext ?? null,
@@ -163,6 +185,9 @@ export function BookingPage({
   const contactInputs = useRef<
     Partial<Record<ContactField, HTMLInputElement | null>>
   >({});
+  const [requestedStep, setRequestedStep] = useState<BookingStep>("services");
+  const [isSelectionOpen, setIsSelectionOpen] = useState(false);
+  const [isNoteOpen, setIsNoteOpen] = useState(false);
   const [confirmation, setConfirmation] = useState<PublicBookingResult | null>(
     null,
   );
@@ -180,6 +205,14 @@ export function BookingPage({
   const selectedServices = selectedServiceIds
     .map((id) => context?.services.find((service) => service.id === id))
     .filter((service) => service !== undefined);
+  // A step is reachable only when the earlier steps are complete, for
+  // example after a browser "forward" into a booking that was reset.
+  const step: BookingStep =
+    requestedStep !== "services" && selectedServices.length === 0
+      ? "services"
+      : requestedStep === "details" && !selectedSlot
+        ? "time"
+        : requestedStep;
   const selectedDateLabel = formatDate(parseDateInput(date), locale, {
     day: "numeric",
     month: "long",
@@ -194,6 +227,29 @@ export function BookingPage({
   );
 
   useEffect(() => {
+    // Steps live in the URL (`?step=time`) so the phone's back gesture moves
+    // one step back. A reload starts over, so a stale step is dropped.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has(stepSearchParam)) {
+      url.searchParams.delete(stepSearchParam);
+      window.history.replaceState(
+        null,
+        "",
+        `${url.pathname}${url.search}${url.hash}`,
+      );
+    }
+    const syncStep = () => {
+      const value = new URLSearchParams(window.location.search).get(
+        stepSearchParam,
+      );
+      setRequestedStep(isBookingStep(value) ? value : "services");
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener("popstate", syncStep);
+    return () => window.removeEventListener("popstate", syncStep);
+  }, []);
+
+  useEffect(() => {
     if (hasManagementTokenInLocation()) return;
     void analytics.init();
     analytics.track(analyticsEvents.bookingPageViewed);
@@ -203,8 +259,10 @@ export function BookingPage({
     const storedLocale = window.localStorage.getItem(localeStorageKey);
     if (storedLocale) {
       setLocale(detectLocale(storedLocale));
+    } else if (!initialLocale) {
+      setLocale(detectLocale());
     }
-  }, []);
+  }, [initialLocale]);
 
   useEffect(() => {
     window.localStorage.setItem(localeStorageKey, locale);
@@ -432,6 +490,7 @@ export function BookingPage({
             current.filter((slot) => slot.startsAt !== selectedSlot.startsAt),
           );
           setError(t("booking.slotNoLongerAvailable"));
+          goBack();
           return;
         }
         if (bookingError.message.includes("Too many pending requests")) {
@@ -457,6 +516,37 @@ export function BookingPage({
     } finally {
       setIsLoading(false);
     }
+  }
+
+  function goToStep(next: BookingStep) {
+    const url = new URL(window.location.href);
+    if (next === "services") url.searchParams.delete(stepSearchParam);
+    else url.searchParams.set(stepSearchParam, next);
+    window.history.pushState(null, "", `${url.pathname}${url.search}`);
+    setRequestedStep(next);
+    setIsSelectionOpen(false);
+    window.scrollTo({ top: 0 });
+  }
+
+  function goBack() {
+    const value = new URLSearchParams(window.location.search).get(
+      stepSearchParam,
+    );
+    if (isBookingStep(value)) {
+      window.history.back();
+      return;
+    }
+    setRequestedStep(step === "details" ? "time" : "services");
+  }
+
+  function toggleService(serviceId: string) {
+    setSelectedServiceIds((current) =>
+      current.includes(serviceId)
+        ? current.filter((id) => id !== serviceId)
+        : [...current, serviceId],
+    );
+    setSelectedSlot(null);
+    bookingRequestKey.current = null;
   }
 
   function selectDate(value: string) {
@@ -559,323 +649,399 @@ export function BookingPage({
     );
   }
 
+  const totals = getServiceSelectionSummary(selectedServices);
+  const currency =
+    selectedServices[0]?.currency ?? context.services[0]?.currency ?? "CZK";
+  const totalsLabel =
+    selectedServices.length > 0
+      ? `${formatDuration(totals.durationMinutes, locale)} · ${formatCurrency(
+          totals.priceAmount,
+          locale,
+          currency,
+        )}`
+      : undefined;
+  const selectedServiceNames = selectedServices
+    .map((service) => getLocalizedServiceContent(service, locale).name)
+    .join(" + ");
+  const selectedSlotLabel = selectedSlot
+    ? `${formatDate(new Date(selectedSlot.startsAt), locale, {
+        day: "numeric",
+        month: "numeric",
+        weekday: "short",
+      })} · ${formatTime(new Date(selectedSlot.startsAt), locale)}`
+    : null;
+  const stepNumber = bookingSteps.indexOf(step) + 1;
+  const progressLabel = t("booking.stepOf")
+    .replace("{current}", String(stepNumber))
+    .replace("{total}", String(bookingSteps.length));
+  const slotGroups = groupSlotsByDayPart(slots, (slot) =>
+    new Date(slot.startsAt).getHours(),
+  );
+
   return (
-    <main className="booking-page page-shell">
+    <main className="booking-page page-shell booking-flow">
       <section className="booking-panel">
-        <div className="booking-header">
-          <div
-            className="language-picker"
-            aria-label={t("common.language")}
-            role="radiogroup"
-          >
-            {supportedLocales.map((item) => (
-              <button
-                aria-checked={item === locale}
-                className={
-                  item === locale
-                    ? "language-button selected"
-                    : "language-button"
-                }
-                key={item}
-                onClick={() => setLocale(item)}
-                role="radio"
-                type="button"
+        {step === "services" ? (
+          <>
+            <div className="booking-header">
+              <div
+                className="language-picker"
+                aria-label={t("common.language")}
+                role="radiogroup"
               >
-                {localeLabels[item]}
-              </button>
-            ))}
-          </div>
-          <div className="booking-intro">
-            <p className="eyebrow">{t("common.appName")}</p>
-            <p className="booking-with-label">{t("booking.bookingWith")}</p>
-            <h1>{context.workspace.name}</h1>
-            <PublicProfileHeader t={t} workspace={context.workspace} />
-            <p className="booking-instruction">
-              {t(
-                bookingEmailsEnabled
-                  ? "booking.description"
-                  : "booking.descriptionNoEmail",
-              )}
-            </p>
-          </div>
-        </div>
+                {supportedLocales.map((item) => (
+                  <button
+                    aria-checked={item === locale}
+                    className={
+                      item === locale
+                        ? "language-button selected"
+                        : "language-button"
+                    }
+                    key={item}
+                    onClick={() => setLocale(item)}
+                    role="radio"
+                    type="button"
+                  >
+                    {localeLabels[item]}
+                  </button>
+                ))}
+              </div>
+              <div className="booking-intro">
+                <div className="master-title">
+                  <span aria-hidden="true" className="master-avatar">
+                    {getInitials(context.workspace.name)}
+                  </span>
+                  <h1>{context.workspace.name}</h1>
+                </div>
+                <PublicProfileHeader t={t} workspace={context.workspace} />
+              </div>
+            </div>
 
-        <div className="booking-section">
-          <h2>
-            <span className="step-number" aria-hidden="true">
-              1
-            </span>
-            {t("booking.chooseService")}
-            <span className="required-marker" aria-hidden="true">
-              *
-            </span>
-          </h2>
-          <PublicServicePicker
-            locale={locale}
-            onToggleService={(serviceId) => {
-              setSelectedServiceIds((current) =>
-                current.includes(serviceId)
-                  ? current.filter((id) => id !== serviceId)
-                  : [...current, serviceId],
-              );
-              setSelectedSlot(null);
-              bookingRequestKey.current = null;
-            }}
-            selectedServiceIds={selectedServiceIds}
-            services={context.services}
-            t={t}
-          />
-        </div>
+            <div className="booking-section services-step">
+              <div className="step-title-row">
+                <h2>{t("booking.chooseService")}</h2>
+                <span className="step-progress-label">{progressLabel}</span>
+              </div>
+              <PublicServicePicker
+                locale={locale}
+                onToggleService={toggleService}
+                selectedServiceIds={selectedServiceIds}
+                services={context.services}
+                t={t}
+              />
+            </div>
+          </>
+        ) : null}
 
-        <div className="booking-section">
-          <label htmlFor="booking-date">
-            <h2>
-              <span className="step-number" aria-hidden="true">
-                2
-              </span>
-              {t("booking.chooseDate")}
-              <span className="required-marker" aria-hidden="true">
-                *
-              </span>
-            </h2>
-          </label>
-          <BookingDateStrip
-            locale={locale}
-            onSelect={selectDate}
-            selectedDate={date}
-          />
-          <div className="other-date">
-            <span aria-hidden="true">{t("booking.otherDate")}</span>
-            <input
-              id="booking-date"
-              className="date-input"
-              min={new Date().toISOString().slice(0, 10)}
-              onChange={(event) => selectDate(event.target.value)}
-              type="date"
-              value={date}
+        {step === "time" ? (
+          <>
+            <BookingStepHeader
+              backLabel={t("booking.back")}
+              onBack={goBack}
+              progressLabel={progressLabel}
+              step={step}
+              title={t("booking.chooseSlot")}
             />
-          </div>
-          <p className="date-context" aria-live="polite">
-            {availabilityForSelectedDate}
-          </p>
-        </div>
+            <div className="selected-services-recap">
+              <span className="selected-services-recap-copy">
+                <strong>{selectedServiceNames}</strong>
+                <small>{totalsLabel}</small>
+              </span>
+              <button className="link-button" onClick={goBack} type="button">
+                {t("booking.change")}
+              </button>
+            </div>
 
-        <div className="booking-section">
-          <h2>
-            <span className="step-number" aria-hidden="true">
-              3
-            </span>
-            {t("booking.chooseTime")}
-            <span className="required-marker" aria-hidden="true">
-              *
-            </span>
-          </h2>
-          {isLoadingSlots && (
-            <p className="empty-state" role="status">
-              {t("booking.loadingSlots")}
-            </p>
-          )}
-          {!isLoadingSlots && !demoMode && selectedServiceIds.length === 0 && (
-            <p className="empty-state">{t("booking.chooseServiceFirst")}</p>
-          )}
-          {!isLoadingSlots &&
-            slots.length === 0 &&
-            (demoMode || selectedServiceIds.length > 0) && (
-              <div className="empty-state">
-                <p>{noSlotsForSelectedDate}</p>
-                <button
-                  className="secondary-button neutral-button"
-                  onClick={() => setDate(getFollowingBookableDate(date))}
-                  type="button"
+            <div className="booking-section time-step">
+              <label htmlFor="booking-date">
+                <h3>{t("booking.chooseDate")}</h3>
+              </label>
+              <BookingDateStrip
+                locale={locale}
+                onSelect={selectDate}
+                selectedDate={date}
+              />
+              <div className="other-date">
+                <span aria-hidden="true">{t("booking.otherDate")}</span>
+                <input
+                  id="booking-date"
+                  className="date-input"
+                  min={new Date().toISOString().slice(0, 10)}
+                  onChange={(event) => selectDate(event.target.value)}
+                  type="date"
+                  value={date}
+                />
+              </div>
+              <p className="date-context" aria-live="polite">
+                {availabilityForSelectedDate}
+              </p>
+
+              {error && (
+                <p className="error-state" role="alert">
+                  {error}
+                </p>
+              )}
+              {isLoadingSlots && (
+                <p className="empty-state" role="status">
+                  {t("booking.loadingSlots")}
+                </p>
+              )}
+              {!isLoadingSlots && slots.length === 0 && (
+                <div className="empty-state">
+                  <p>{noSlotsForSelectedDate}</p>
+                  <button
+                    className="secondary-button neutral-button"
+                    onClick={() => selectDate(getFollowingBookableDate(date))}
+                    type="button"
+                  >
+                    {t("booking.chooseAnotherDate")}
+                  </button>
+                </div>
+              )}
+              {slotGroups.map((group) => (
+                <section
+                  aria-label={t(`booking.${group.part}`)}
+                  className="slot-group"
+                  key={group.part}
                 >
-                  {t("booking.chooseAnotherDate")}
+                  <h3>{t(`booking.${group.part}`)}</h3>
+                  <div className="slot-list">
+                    {group.slots.map((slot) => (
+                      <button
+                        aria-pressed={selectedSlot?.startsAt === slot.startsAt}
+                        className={
+                          selectedSlot?.startsAt === slot.startsAt
+                            ? "slot-option selected"
+                            : "slot-option"
+                        }
+                        key={slot.startsAt}
+                        onClick={() => {
+                          setSelectedSlot(slot);
+                          setError(null);
+                          bookingRequestKey.current = null;
+                          analytics.track(analyticsEvents.bookingSlotSelected, {
+                            locale,
+                          });
+                        }}
+                        type="button"
+                      >
+                        {formatTime(new Date(slot.startsAt), locale)}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          </>
+        ) : null}
+
+        {step === "details" && selectedSlot ? (
+          <>
+            <BookingStepHeader
+              backLabel={t("booking.back")}
+              onBack={goBack}
+              progressLabel={progressLabel}
+              step={step}
+              title={t("booking.yourDetails")}
+            />
+            <div className="booking-recap">
+              <div className="booking-recap-when">
+                <strong>
+                  {formatDate(new Date(selectedSlot.startsAt), locale, {
+                    day: "numeric",
+                    month: "long",
+                    weekday: "long",
+                  })}
+                  {" · "}
+                  {formatTime(new Date(selectedSlot.startsAt), locale)}–
+                  {formatTime(new Date(selectedSlot.endsAt), locale)}
+                </strong>
+                <button className="link-button" onClick={goBack} type="button">
+                  {t("booking.change")}
                 </button>
               </div>
-            )}
-          <div className="slot-list">
-            {slots.map((slot) => (
-              <button
-                aria-pressed={selectedSlot?.startsAt === slot.startsAt}
-                className={
-                  selectedSlot?.startsAt === slot.startsAt
-                    ? "slot-option selected"
-                    : "slot-option"
-                }
-                key={slot.startsAt}
-                onClick={() => {
-                  setSelectedSlot(slot);
-                  bookingRequestKey.current = null;
-                  analytics.track(analyticsEvents.bookingSlotSelected, {
-                    locale,
-                  });
-                }}
-                type="button"
-              >
-                {formatTime(new Date(slot.startsAt), locale)}
-              </button>
-            ))}
-          </div>
-        </div>
+              <dl>
+                {selectedServices.map((service) => (
+                  <div key={service.id}>
+                    <dt>{getLocalizedServiceContent(service, locale).name}</dt>
+                    <dd>
+                      {formatCurrency(
+                        service.priceAmount,
+                        locale,
+                        service.currency,
+                      )}
+                    </dd>
+                  </div>
+                ))}
+                <div className="booking-recap-total">
+                  <dt>
+                    {t("booking.totalPrice")} ·{" "}
+                    {formatDuration(totals.durationMinutes, locale)}
+                  </dt>
+                  <dd>
+                    {formatCurrency(totals.priceAmount, locale, currency)}
+                  </dd>
+                </div>
+                {context.workspace.address ? (
+                  <div>
+                    <dt>{t("booking.where")}</dt>
+                    <dd>{context.workspace.address}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            </div>
 
-        <div className="booking-section details-section">
-          <h2>
-            <span className="step-number" aria-hidden="true">
-              4
-            </span>
-            {t("booking.yourDetails")}
-          </h2>
-          <p className="required-hint">{t("booking.requiredHint")}</p>
-          <div className="form-grid">
-            <ContactInput
-              autoComplete="name"
-              error={contactErrors.name && t(contactErrors.name)}
-              field="name"
-              inputRef={(element) => {
-                contactInputs.current.name = element;
-              }}
-              label={t("booking.name")}
-              onChange={(value) => {
-                setName(value);
-                clearContactError("name");
-              }}
-              value={name}
-            />
-            <ContactInput
-              autoComplete="tel"
-              error={contactErrors.phone && t(contactErrors.phone)}
-              field="phone"
-              inputMode="tel"
-              inputRef={(element) => {
-                contactInputs.current.phone = element;
-              }}
-              label={t("booking.phone")}
-              onChange={(value) => {
-                setPhone(value);
-                clearContactError("phone");
-              }}
-              type="tel"
-              value={phone}
-            />
-            <ContactInput
-              autoComplete="email"
-              error={contactErrors.email && t(contactErrors.email)}
-              field="email"
-              hint={t(
-                bookingEmailsEnabled
-                  ? "booking.emailNotificationNotice"
-                  : "booking.emailNoticeNoEmail",
+            <div className="booking-section details-section">
+              {bookingEmailsEnabled ? null : (
+                <p className="booking-instruction">
+                  {t("booking.descriptionNoEmail")}
+                </p>
               )}
-              inputMode="email"
-              inputRef={(element) => {
-                contactInputs.current.email = element;
-              }}
-              label={t("booking.email")}
-              onChange={(value) => {
-                setEmail(value);
-                clearContactError("email");
-              }}
-              type="email"
-              value={email}
-            />
-            <label>
-              <span>
-                {t("booking.note")}{" "}
-                <span className="optional-label">
-                  ({t("booking.optional")})
-                </span>
-              </span>
-              <textarea
-                onChange={(event) => setNote(event.target.value)}
-                value={note}
-              />
-            </label>
-          </div>
-        </div>
+              <div className="form-grid">
+                <ContactInput
+                  autoComplete="name"
+                  error={contactErrors.name && t(contactErrors.name)}
+                  field="name"
+                  inputRef={(element) => {
+                    contactInputs.current.name = element;
+                  }}
+                  label={t("booking.name")}
+                  onChange={(value) => {
+                    setName(value);
+                    clearContactError("name");
+                  }}
+                  value={name}
+                />
+                <ContactInput
+                  autoComplete="tel"
+                  error={contactErrors.phone && t(contactErrors.phone)}
+                  field="phone"
+                  inputMode="tel"
+                  inputRef={(element) => {
+                    contactInputs.current.phone = element;
+                  }}
+                  label={t("booking.phone")}
+                  onChange={(value) => {
+                    setPhone(value);
+                    clearContactError("phone");
+                  }}
+                  type="tel"
+                  value={phone}
+                />
+                <ContactInput
+                  autoComplete="email"
+                  error={contactErrors.email && t(contactErrors.email)}
+                  field="email"
+                  hint={t(
+                    bookingEmailsEnabled
+                      ? "booking.emailNotificationNotice"
+                      : "booking.emailNoticeNoEmail",
+                  )}
+                  inputMode="email"
+                  inputRef={(element) => {
+                    contactInputs.current.email = element;
+                  }}
+                  label={t("booking.email")}
+                  onChange={(value) => {
+                    setEmail(value);
+                    clearContactError("email");
+                  }}
+                  type="email"
+                  value={email}
+                />
+                {isNoteOpen || note ? (
+                  <label>
+                    <span>
+                      {t("booking.note")}{" "}
+                      <span className="optional-label">
+                        ({t("booking.optional")})
+                      </span>
+                    </span>
+                    <textarea
+                      onChange={(event) => setNote(event.target.value)}
+                      value={note}
+                    />
+                  </label>
+                ) : (
+                  <button
+                    className="link-button add-note-button"
+                    onClick={() => setIsNoteOpen(true)}
+                    type="button"
+                  >
+                    + {t("booking.addNote")}
+                  </button>
+                )}
+              </div>
+              {error && (
+                <p className="error-state" role="alert">
+                  {error}
+                </p>
+              )}
+            </div>
+            <PublicCancellationPolicy t={t} workspace={context.workspace} />
+          </>
+        ) : null}
 
-        {error && (
-          <p className="error-state" role="alert">
-            {error}
-          </p>
-        )}
-        <button
-          className="primary-button confirm-button"
-          disabled={isLoading || selectedServices.length === 0}
-          onClick={() => void submitBooking()}
-          type="button"
-        >
-          {isLoading ? t("common.loading") : t("booking.confirm")}
-        </button>
-        <PublicCancellationPolicy t={t} workspace={context.workspace} />
         <footer className="booking-footer">
           <Link href="/privacy">{t("booking.privacyPolicy")}</Link>
         </footer>
       </section>
+
+      {step === "services" && context.services.length > 0 ? (
+        <BookingActionBar
+          actionLabel={t("booking.toTime")}
+          details={
+            <SelectedServicesSummary
+              currency={currency}
+              locale={locale}
+              onRemove={toggleService}
+              services={selectedServices}
+              t={t}
+            />
+          }
+          detailsLabel={t("booking.showSelected")}
+          detailsOpen={isSelectionOpen && selectedServices.length > 0}
+          disabled={selectedServices.length === 0}
+          onAction={() => goToStep("time")}
+          onToggleDetails={
+            selectedServices.length > 0
+              ? () => setIsSelectionOpen((open) => !open)
+              : undefined
+          }
+          subtitle={
+            selectedServices.length > 0
+              ? formatDuration(totals.durationMinutes, locale)
+              : undefined
+          }
+          title={
+            selectedServices.length > 0
+              ? `${t("booking.selectedCount").replace(
+                  "{count}",
+                  String(selectedServices.length),
+                )} · ${formatCurrency(totals.priceAmount, locale, currency)}`
+              : t("booking.chooseService")
+          }
+        />
+      ) : null}
+      {step === "time" ? (
+        <BookingActionBar
+          actionLabel={t("booking.continue")}
+          disabled={!selectedSlot}
+          onAction={() => goToStep("details")}
+          subtitle={totalsLabel}
+          title={selectedSlotLabel ?? t("booking.selectTime")}
+        />
+      ) : null}
+      {step === "details" ? (
+        <BookingActionBar
+          actionLabel={isLoading ? t("common.loading") : t("booking.confirm")}
+          busy={isLoading}
+          onAction={() => void submitBooking()}
+          subtitle={formatDuration(totals.durationMinutes, locale)}
+          title={formatCurrency(totals.priceAmount, locale, currency)}
+        />
+      ) : null}
     </main>
-  );
-}
-
-type ContactInputProps = {
-  readonly autoComplete: string;
-  readonly error?: string;
-  readonly field: ContactField;
-  readonly hint?: string;
-  readonly inputMode?: "email" | "tel";
-  readonly inputRef: (element: HTMLInputElement | null) => void;
-  readonly label: string;
-  readonly onChange: (value: string) => void;
-  readonly type?: "email" | "tel";
-  readonly value: string;
-};
-
-/** A required contact field whose error is shown and announced in place. */
-function ContactInput({
-  autoComplete,
-  error,
-  field,
-  hint,
-  inputMode,
-  inputRef,
-  label,
-  onChange,
-  type,
-  value,
-}: ContactInputProps) {
-  const errorId = `booking-${field}-error`;
-  const hintId = `booking-${field}-hint`;
-  const describedBy =
-    [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ") ||
-    undefined;
-  return (
-    <label className={error ? "contact-field invalid" : "contact-field"}>
-      <span>
-        {label}
-        <span className="required-marker" aria-hidden="true">
-          *
-        </span>
-      </span>
-      <input
-        aria-describedby={describedBy}
-        aria-invalid={error ? true : undefined}
-        aria-required="true"
-        autoComplete={autoComplete}
-        inputMode={inputMode}
-        onChange={(event) => onChange(event.target.value)}
-        ref={inputRef}
-        required
-        type={type}
-        value={value}
-      />
-      {error ? (
-        <span className="field-error" id={errorId} role="alert">
-          {error}
-        </span>
-      ) : null}
-      {hint ? (
-        <span className="muted-copy" id={hintId}>
-          {hint}
-        </span>
-      ) : null}
-    </label>
   );
 }
 
