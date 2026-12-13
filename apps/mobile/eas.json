@@ -6,6 +6,7 @@
   "build": {
     "pilot": {
       "corepack": true,
+      "channel": "pilot",
       "distribution": "store",
       "environment": "preview",
       "ios": {
