@@ -9,6 +9,7 @@
     "userInterfaceStyle": "automatic",
     "plugins": [
       "expo-notifications",
+      "@sentry/react-native/expo",
       [
         "expo-splash-screen",
         {
