@@ -63,6 +63,10 @@ import {
 } from "../../features/calendar/useCalendarData";
 import type { useCalendarMonthWindow } from "../../features/calendar/useCalendarMonthWindow";
 import {
+  getCancelledAppointmentsForDate,
+  getVisibleCalendarAppointments,
+} from "../../features/calendar/visibleAppointments";
+import {
   buildDemoWeekCalendar,
   buildWeekCalendar,
 } from "../../features/calendar/weekCalendar";
@@ -71,6 +75,8 @@ import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
 import type { Workspace } from "../../types";
 import { CalendarPeriodNavigation } from "./CalendarPeriodNavigation";
+import { CancelledAppointmentsModal } from "./CancelledAppointmentsModal";
+import { CancelledAppointmentsRow } from "./CancelledAppointmentsRow";
 import { DayTimeline } from "./DayTimeline";
 import { MonthCalendar } from "./MonthCalendar";
 import { MonthDayCard, type MonthDayCardBooking } from "./MonthDayCard";
@@ -114,6 +120,9 @@ export function CalendarTab({
   );
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
   const [isDaySettingsVisible, setDaySettingsVisible] = useState(false);
+  const [isCancelledVisible, setCancelledVisible] = useState(false);
+  // Details open only after the cancelled list modal is gone (iOS).
+  const afterCancelledDismissed = useRef<(() => void) | null>(null);
   // Opened only after the day settings modal is gone (iOS cannot stack them).
   const afterDaySettingsDismissed = useRef<(() => void) | null>(null);
   const [isDateSelectionMode, setDateSelectionMode] = useState(false);
@@ -174,10 +183,15 @@ export function CalendarTab({
     calendar.view === "week"
       ? getCalendarWeekLabel(calendar.selectedDate, locale, workspace.timezone)
       : getCalendarDateLabel(calendar.selectedDate, locale, workspace.timezone);
+  // Cancelled records never enter the grids; they live in their own list.
+  const visibleAppointments = useMemo(
+    () => getVisibleCalendarAppointments(calendar.appointments),
+    [calendar.appointments],
+  );
   const timeline = demoData
     ? buildDemoDayTimeline(demoData.appointments)
     : buildDayTimeline({
-        appointments: calendar.appointments,
+        appointments: visibleAppointments,
         availabilityRules: workspace.availabilityRules,
         blocks: calendar.blocks,
         dateOverrides: calendar.dateOverrides,
@@ -202,7 +216,7 @@ export function CalendarTab({
     effectiveAvailability.endLocalTime ??
     selectedDayRule?.endLocalTime ??
     "17:00";
-  const selectedDayAppointments = calendar.appointments.filter(
+  const selectedDayAppointments = visibleAppointments.filter(
     (appointment) =>
       formatDateInTimeZone(
         new Date(appointment.starts_at),
@@ -216,7 +230,7 @@ export function CalendarTab({
         workspace.timezone,
       )
     : buildWeekCalendar({
-        appointments: calendar.appointments,
+        appointments: visibleAppointments,
         availabilityRules: workspace.availabilityRules,
         blocks: calendar.blocks,
         dateOverrides: calendar.dateOverrides,
@@ -229,10 +243,34 @@ export function CalendarTab({
   // Configuring a day before its bookings load would hide the closure warning.
   const calendarUnavailable =
     calendarLoadFailed || (calendar.isLoading && !demoData);
-  const monthAppointments = useMemo(
+  const allMonthAppointments = useMemo(
     () =>
       monthWindow.entries.flatMap((entry) => entry.data?.appointments ?? []),
     [monthWindow.entries],
+  );
+  const monthAppointments = useMemo(
+    () => getVisibleCalendarAppointments(allMonthAppointments),
+    [allMonthAppointments],
+  );
+  const cancelledAppointments = useMemo(
+    () =>
+      demoData
+        ? []
+        : getCancelledAppointmentsForDate(
+            calendar.view === "month"
+              ? allMonthAppointments
+              : calendar.appointments,
+            calendar.selectedDate,
+            workspace.timezone,
+          ),
+    [
+      allMonthAppointments,
+      calendar.appointments,
+      calendar.selectedDate,
+      calendar.view,
+      demoData,
+      workspace.timezone,
+    ],
   );
   const monthBlocks = useMemo(
     () => monthWindow.entries.flatMap((entry) => entry.data?.blocks ?? []),
@@ -580,6 +618,13 @@ export function CalendarTab({
                 locale={locale}
               />
             )}
+            {calendar.view === "day" && !calendarLoadFailed ? (
+              <CancelledAppointmentsRow
+                count={cancelledAppointments.length}
+                onPress={() => setCancelledVisible(true)}
+                t={t}
+              />
+            ) : null}
             {calendar.isLoading && !demoData ? (
               <View
                 accessibilityLiveRegion="polite"
@@ -617,6 +662,8 @@ export function CalendarTab({
                 monthDay ? (
                   <MonthDayCard
                     bookings={monthDay.bookings}
+                    cancelledCount={cancelledAppointments.length}
+                    onOpenCancelled={() => setCancelledVisible(true)}
                     hoursLabel={monthDay.hoursLabel}
                     onOpenDay={() => leaveMonth("day")}
                     t={t}
@@ -661,6 +708,24 @@ export function CalendarTab({
           visible={isWeeklyAvailabilityVisible}
         />
       </View>
+      <CancelledAppointmentsModal
+        appointments={cancelledAppointments}
+        locale={locale}
+        onClose={() => setCancelledVisible(false)}
+        onDismissed={() => {
+          const next = afterCancelledDismissed.current;
+          afterCancelledDismissed.current = null;
+          next?.();
+        }}
+        onSelect={(appointment) => {
+          afterCancelledDismissed.current = () =>
+            onSelectAppointment?.(appointment);
+          setCancelledVisible(false);
+        }}
+        t={t}
+        timezone={workspace.timezone}
+        visible={isCancelledVisible}
+      />
       <AvailabilityDateOverrideModal
         appointments={selectedDayAppointments}
         canAddBreak={Boolean(client)}
