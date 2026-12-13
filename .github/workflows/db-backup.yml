@@ -47,11 +47,12 @@ jobs:
       - name: Dump roles, schema and data
         run: |
           umask 077
-          mkdir -p "$RUNNER_TEMP/db-backup"
-          cd "$RUNNER_TEMP/db-backup"
-          supabase db dump --linked --role-only -f roles.sql
-          supabase db dump --linked -f schema.sql
-          supabase db dump --linked --use-copy --data-only -f data.sql
+          # Stay in the repository root: the link state lives in supabase/.temp.
+          out="$RUNNER_TEMP/db-backup"
+          mkdir -p "$out"
+          supabase db dump --linked --role-only -f "$out/roles.sql"
+          supabase db dump --linked -f "$out/schema.sql"
+          supabase db dump --linked --use-copy --data-only -f "$out/data.sql"
       - name: Encrypt backup and remove plaintext
         run: |
           umask 077
