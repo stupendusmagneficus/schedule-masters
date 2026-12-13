@@ -5,6 +5,7 @@ import {
   formatDuration,
   formatTime,
 } from "@schedule-app/i18n";
+import { memo } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -61,7 +62,7 @@ type TodayTabProps = DashboardTabProps & {
   readonly workspace: Workspace;
 };
 
-export function TodayTab({
+function TodayTabView({
   demoData,
   locale,
   masterAppointments = [],
@@ -589,3 +590,5 @@ function MasterAppointmentRow({
     content
   );
 }
+
+export const TodayTab = memo(TodayTabView);
