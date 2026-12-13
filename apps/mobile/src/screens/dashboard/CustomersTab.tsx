@@ -260,8 +260,10 @@ export function CustomersTab({
                       />
                     </View>
                     <View style={styles.visitServiceRow}>
-                      <Text style={styles.body}>{visit.service_name}</Text>
-                      <Text style={styles.helper}>
+                      <Text style={[styles.body, styles.visitService]}>
+                        {visit.service_name}
+                      </Text>
+                      <Text style={[styles.helper, styles.visitPrice]}>
                         {formatCurrency(
                           visit.price_amount,
                           visit.currency,
@@ -551,6 +553,7 @@ const styles = StyleSheet.create({
   },
   visitDate: { ...typography.label, color: colors.primaryText, flexShrink: 1 },
   visitNote: { gap: 2, paddingTop: 4 },
+  visitService: { flex: 1, flexShrink: 1 },
   visitHeading: {
     alignItems: "center",
     flexDirection: "row",
@@ -558,6 +561,7 @@ const styles = StyleSheet.create({
     gap: 8,
     justifyContent: "space-between",
   },
+  visitPrice: { flexShrink: 0 },
   visitRow: { gap: 4, paddingVertical: 8 },
   visitRowSeparated: {
     borderTopColor: colors.borderSubtle,
