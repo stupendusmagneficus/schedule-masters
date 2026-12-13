@@ -873,6 +873,7 @@ export const slovakMessages: Messages = {
   "booking.addToCalendar": "Pridať do kalendára",
   "booking.openMap": "Otvoriť v mape",
   "booking.bookAnother": "Rezervovať ďalšiu",
+  "booking.timeZoneNotice": "Časy sú uvedené v časovom pásme majstra: {zone}.",
   "booking.privacyPolicy": "Zásady ochrany osobných údajov",
   "booking.metaTitle": "{name} — online rezervácia",
   "booking.metaDescription": "Online rezervácia: {services}.",

@@ -15,6 +15,7 @@ import {
   formatDate,
   formatDuration,
   formatTime,
+  getIntlLocale,
   localeLabels,
   type MessageKey,
   type SupportedLocale,
@@ -39,8 +40,12 @@ import {
 } from "../utils/bookingFlow";
 import {
   getFollowingBookableDate,
+  getHourInTimeZone,
   getNextBookableDate,
+  getTimeZoneName,
+  getTodayInTimeZone,
   getUpcomingDates,
+  isDifferentTimeZone,
   parseDateInput,
 } from "../utils/dates";
 import { isValidBookingEmail } from "../utils/emailValidation";
@@ -180,7 +185,9 @@ export function BookingPage({
   const [isLoadingContext, setIsLoadingContext] = useState(!initialContext);
   const [contextLoadError, setContextLoadError] = useState(false);
   const [managementToken, setManagementToken] = useState<string | null>(null);
-  const [date, setDate] = useState(getNextBookableDate);
+  const [date, setDate] = useState(() =>
+    getNextBookableDate(new Date(), initialContext?.workspace.timezone),
+  );
   const [slots, setSlots] = useState<Slot[]>([]);
   const [availableDays, setAvailableDays] = useState<DayAvailability[] | null>(
     null,
@@ -210,6 +217,18 @@ export function BookingPage({
     null,
   );
   const bookingRequestKey = useRef<string | null>(null);
+  /** Days and times are shown in the salon's time zone, not the device's. */
+  const timeZone = context?.workspace.timezone;
+  const timeFormat: Intl.DateTimeFormatOptions = {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone,
+  };
+  const [showTimeZoneNotice, setShowTimeZoneNotice] = useState(false);
+  useEffect(() => {
+    // Only the browser knows the device zone, so decide after hydration.
+    setShowTimeZoneNotice(Boolean(timeZone && isDifferentTimeZone(timeZone)));
+  }, [timeZone]);
   const demoMode = isDemoBookingPage();
   const supabase = useMemo(() => {
     if (demoMode) return null;
@@ -434,18 +453,20 @@ export function BookingPage({
     let cancelled = false;
     setAvailableDays(null);
     if (selectedServiceIds.length === 0) return;
-    const from = getUpcomingDates(1)[0] as string;
+    const from = getUpcomingDates(1, new Date(), timeZone)[0] as string;
     async function loadDays() {
       if (isDemoBookingPage()) {
         setAvailableDays(
-          getUpcomingDates(AVAILABILITY_WINDOW_DAYS).map((day) => {
-            const daySlots = getDemoSlots(day);
-            return {
-              date: day,
-              slotCount: daySlots.length,
-              firstStartsAt: daySlots[0]?.startsAt ?? null,
-            };
-          }),
+          getUpcomingDates(AVAILABILITY_WINDOW_DAYS, new Date(), timeZone).map(
+            (day) => {
+              const daySlots = getDemoSlots(day);
+              return {
+                date: day,
+                slotCount: daySlots.length,
+                firstStartsAt: daySlots[0]?.startsAt ?? null,
+              };
+            },
+          ),
         );
         return;
       }
@@ -468,13 +489,11 @@ export function BookingPage({
     return () => {
       cancelled = true;
     };
-  }, [routeSlug, selectedServiceIds, supabase]);
+  }, [routeSlug, selectedServiceIds, supabase, timeZone]);
 
   // Until the customer picks a date, open the first day with free time.
   useEffect(() => {
     if (!availableDays || dateChosenByCustomer.current) return;
-    const current = availableDays.find((day) => day.date === date);
-    if (current && current.slotCount > 0) return;
     const first = findFirstAvailableDay(availableDays);
     if (first && first.date !== date) setDate(first.date);
   }, [availableDays, date]);
@@ -717,6 +736,7 @@ export function BookingPage({
           emailsEnabled={bookingEmailsEnabled}
           locale={locale}
           onBookAnother={startNewBooking}
+          showTimeZone={showTimeZoneNotice}
           t={t}
           workspace={context.workspace}
         />
@@ -740,10 +760,11 @@ export function BookingPage({
     .join(" + ");
   const selectedSlotLabel = selectedSlot
     ? `${formatDate(new Date(selectedSlot.startsAt), locale, {
+        timeZone,
         day: "numeric",
         month: "numeric",
         weekday: "short",
-      })} · ${formatTime(new Date(selectedSlot.startsAt), locale)}`
+      })} · ${formatTime(new Date(selectedSlot.startsAt), locale, timeFormat)}`
     : null;
   const stepNumber = bookingSteps.indexOf(step) + 1;
   const progressLabel = t("booking.stepOf")
@@ -783,7 +804,7 @@ export function BookingPage({
   }
 
   const slotGroups = groupSlotsByDayPart(slots, (slot) =>
-    new Date(slot.startsAt).getHours(),
+    getHourInTimeZone(new Date(slot.startsAt), timeZone),
   );
 
   return (
@@ -850,6 +871,14 @@ export function BookingPage({
               step={step}
               title={t("booking.chooseSlot")}
             />
+            {showTimeZoneNotice && timeZone ? (
+              <p className="time-zone-notice">
+                {t("booking.timeZoneNotice").replace(
+                  "{zone}",
+                  getTimeZoneName(timeZone, getIntlLocale(locale)),
+                )}
+              </p>
+            ) : null}
             <div className="selected-services-recap">
               <span className="selected-services-recap-copy">
                 <strong>{selectedServiceNames}</strong>
@@ -871,12 +900,13 @@ export function BookingPage({
                     {t("booking.nearestFree")}
                     <strong>
                       {formatDate(nearestFreeStart, locale, {
+                        timeZone,
                         day: "numeric",
                         month: "numeric",
                         weekday: "short",
                       })}
                       {" · "}
-                      {formatTime(nearestFreeStart, locale)}
+                      {formatTime(nearestFreeStart, locale, timeFormat)}
                     </strong>
                   </span>
                   <span className="nearest-free-action">
@@ -893,13 +923,14 @@ export function BookingPage({
                 locale={locale}
                 onSelect={selectDate}
                 selectedDate={date}
+                timeZone={timeZone}
               />
               <div className="other-date">
                 <span aria-hidden="true">{t("booking.otherDate")}</span>
                 <input
                   id="booking-date"
                   className="date-input"
-                  min={new Date().toISOString().slice(0, 10)}
+                  min={getTodayInTimeZone(timeZone)}
                   onChange={(event) => selectDate(event.target.value)}
                   type="date"
                   value={date}
@@ -970,7 +1001,11 @@ export function BookingPage({
                         }}
                         type="button"
                       >
-                        {formatTime(new Date(slot.startsAt), locale)}
+                        {formatTime(
+                          new Date(slot.startsAt),
+                          locale,
+                          timeFormat,
+                        )}
                       </button>
                     ))}
                   </div>
@@ -993,13 +1028,23 @@ export function BookingPage({
               <div className="booking-recap-when">
                 <strong>
                   {formatDate(new Date(selectedSlot.startsAt), locale, {
+                    timeZone,
                     day: "numeric",
                     month: "long",
                     weekday: "long",
                   })}
                   {" · "}
-                  {formatTime(new Date(selectedSlot.startsAt), locale)}–
-                  {formatTime(new Date(selectedSlot.endsAt), locale)}
+                  {formatTime(
+                    new Date(selectedSlot.startsAt),
+                    locale,
+                    timeFormat,
+                  )}
+                  –
+                  {formatTime(
+                    new Date(selectedSlot.endsAt),
+                    locale,
+                    timeFormat,
+                  )}
                 </strong>
                 <button className="link-button" onClick={goBack} type="button">
                   {t("booking.change")}

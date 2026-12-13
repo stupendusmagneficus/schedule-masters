@@ -7,11 +7,13 @@ import {
   formatDate,
   formatDuration,
   formatTime,
+  getIntlLocale,
   type MessageKey,
   type SupportedLocale,
 } from "@schedule-app/i18n";
 import { getBookingConfirmationCopy } from "../../utils/bookingConfirmation";
 import { buildCalendarFile, buildMapsUrl } from "../../utils/calendarFile";
+import { getTimeZoneName } from "../../utils/dates";
 
 type BookingConfirmationProps = {
   readonly confirmation: PublicBookingResult;
@@ -19,6 +21,8 @@ type BookingConfirmationProps = {
   readonly emailsEnabled: boolean;
   readonly locale: SupportedLocale;
   readonly onBookAnother: () => void;
+  /** True when the device is in another zone than the salon. */
+  readonly showTimeZone: boolean;
   readonly t: (key: MessageKey) => string;
   readonly workspace: PublicBookingContext["workspace"];
 };
@@ -30,6 +34,7 @@ export function BookingConfirmation({
   emailsEnabled,
   locale,
   onBookAnother,
+  showTimeZone,
   t,
   workspace,
 }: BookingConfirmationProps) {
@@ -42,6 +47,7 @@ export function BookingConfirmation({
         ? t("booking.descriptionNoEmail")
         : t(copy.noticeKey);
   const startsAt = new Date(confirmation.startsAt);
+  const timeZone = workspace.timezone;
   const serviceNames =
     confirmation.serviceItems?.map((item) => item.serviceName) ??
     confirmation.serviceName.split(" + ");
@@ -83,9 +89,18 @@ export function BookingConfirmation({
               weekday: "long",
               day: "numeric",
               month: "long",
+              timeZone,
             })}{" "}
-            · {formatTime(startsAt, locale)}
+            ·{" "}
+            {formatTime(startsAt, locale, {
+              hour: "numeric",
+              minute: "2-digit",
+              timeZone,
+            })}
           </strong>
+          {showTimeZone ? (
+            <small>{getTimeZoneName(timeZone, getIntlLocale(locale))}</small>
+          ) : null}
         </div>
         <dl>
           <div>

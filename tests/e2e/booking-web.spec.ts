@@ -1022,3 +1022,26 @@ test.describe("public booking web", () => {
     ).toBe(true);
   });
 });
+
+test.describe("public booking web in another time zone", () => {
+  test.use({ timezoneId: "Asia/Tokyo" });
+
+  test("shows times in the master's time zone and says so", async ({
+    page,
+  }) => {
+    await page.goto("/?demo=1");
+    await openTimeStep(page);
+    await page.getByLabel("Choose a date").fill("2030-01-03");
+
+    await expect(page.locator(".time-zone-notice")).toContainText(
+      "Times are shown in the master's time zone: Central European",
+    );
+    // Demo slots start at 07:30 UTC: 8:30 in Prague, 16:30 in Tokyo.
+    await expect(
+      page.getByRole("button", { name: "8:30 AM", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "4:30 PM", exact: true }),
+    ).toHaveCount(0);
+  });
+});
