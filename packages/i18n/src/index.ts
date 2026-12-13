@@ -365,6 +365,7 @@ export type MessageKey =
   | "mobile.calendarBulkAppliedDates"
   | "mobile.customers"
   | "mobile.customerSearch"
+  | "mobile.customerRecent"
   | "mobile.openCustomerDetails"
   | "mobile.customerEmpty"
   | "mobile.customerSearchEmpty"
@@ -1141,6 +1142,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendarBulkAppliedDates": "Обработаны даты: {dates}",
     "mobile.customers": "Клиенты",
     "mobile.customerSearch": "Имя, телефон или email",
+    "mobile.customerRecent": "Недавние визиты",
     "mobile.openCustomerDetails": "Открыть профиль клиента",
     "mobile.customerEmpty": "Клиентов пока нет. Они появятся после записей.",
     "mobile.customerSearchEmpty": "По этому запросу клиентов не найдено.",
@@ -1975,6 +1977,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendarBulkAppliedDates": "Zpracovaná data: {dates}",
     "mobile.customers": "Klienti",
     "mobile.customerSearch": "Jméno, telefon nebo e-mail",
+    "mobile.customerRecent": "Nedávné návštěvy",
     "mobile.openCustomerDetails": "Otevřít profil klienta",
     "mobile.customerEmpty":
       "Zatím nemáte žádné klienty. Zobrazí se po vytvoření rezervace.",
@@ -2806,6 +2809,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendarBulkAppliedDates": "Dates processed: {dates}",
     "mobile.customers": "Customers",
     "mobile.customerSearch": "Name, phone, or email",
+    "mobile.customerRecent": "Recent visits",
     "mobile.openCustomerDetails": "Open customer profile",
     "mobile.customerEmpty":
       "No customers yet. They appear after a booking is made.",
