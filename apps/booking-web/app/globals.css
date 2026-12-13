@@ -41,16 +41,6 @@ body {
 
 button,
 input,
-.contact-field.invalid input {
-  border-color: var(--danger);
-}
-
-.field-error {
-  color: var(--danger);
-  font-size: 13px;
-  font-weight: 500;
-}
-
 textarea {
   font: inherit;
 }
@@ -571,6 +561,16 @@ button:focus-visible {
   color: var(--muted);
   font-size: 14px;
   font-weight: 600;
+}
+
+.form-grid .contact-field.invalid input {
+  border-color: var(--danger);
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 textarea {

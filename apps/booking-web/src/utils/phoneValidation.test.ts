@@ -11,10 +11,14 @@ describe("isValidBookingPhone", () => {
     expect(isValidBookingPhone(phone)).toBe(true);
   });
 
-  it.each(["", "12345", "phone", "+420 777 abc", "+420 +777 123", "1".repeat(16)])(
-    "rejects %s",
-    (phone) => {
-      expect(isValidBookingPhone(phone)).toBe(false);
-    },
-  );
+  it.each([
+    "",
+    "12345",
+    "phone",
+    "+420 777 abc",
+    "+420 +777 123",
+    "1".repeat(16),
+  ])("rejects %s", (phone) => {
+    expect(isValidBookingPhone(phone)).toBe(false);
+  });
 });
