@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { AppErrorBoundary } from "./src/components/AppErrorBoundary";
 import {
   ConfigurationState,
   RecoverableErrorState,
@@ -38,9 +39,11 @@ import { SetupScreen } from "./src/screens/SetupScreen";
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <AppContent />
-    </SafeAreaProvider>
+    <AppErrorBoundary>
+      <SafeAreaProvider>
+        <AppContent />
+      </SafeAreaProvider>
+    </AppErrorBoundary>
   );
 }
 

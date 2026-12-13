@@ -18,6 +18,7 @@ import { ManualBookingModal } from "../components/ManualBookingModal";
 import { MoreBelowChip } from "../components/MoreBelowChip";
 import { NewBookingNotice } from "../components/NewBookingNotice";
 import { RescheduleAppointmentModal } from "../components/RescheduleAppointmentModal";
+import { TabErrorBoundary } from "../components/TabErrorBoundary";
 import { WaitingListMatchesModal } from "../components/WaitingListMatchesModal";
 import { WaitingListModal } from "../components/WaitingListModal";
 import { mobileEnv } from "../config/env";
@@ -335,6 +336,12 @@ export function DashboardScreen({
     finances: t("mobile.finances"),
     profile: t("mobile.profile"),
     today: t("mobile.today"),
+  };
+
+  const tabCrashCopy = {
+    description: t("crash.tabDescription"),
+    retryLabel: t("common.retry"),
+    title: t("crash.tabTitle"),
   };
 
   function changeTab(tab: MobileTab) {
@@ -689,113 +696,123 @@ export function DashboardScreen({
         scrollEnabled={!isFullscreenMonthCalendar}
       >
         {activeTab === "today" && (
-          <TodayTab
-            locale={locale}
-            demoData={demoData}
-            masterAppointments={calendar.appointments}
-            appointmentsError={calendar.error}
-            appointmentsLoading={calendar.isLoading}
-            appointmentsRefreshing={calendar.isRefreshing}
-            bookingRequestCount={
-              bookingRequests.error ? null : bookingRequests.requests.length
-            }
-            bookingRequestsError={Boolean(bookingRequests.error)}
-            bookingRequestsLoading={bookingRequests.isLoading}
-            waitingListCount={
-              (waitingList.error && !waitingList.hasData) ||
-              (waitingList.isLoading && waitingList.entries.length === 0)
-                ? null
-                : waitingList.entries.filter(
-                    (entry) => entry.status === "active",
-                  ).length
-            }
-            waitingListError={Boolean(waitingList.error)}
-            waitingListLoading={waitingList.isLoading}
-            defaultCurrency={bookingServices[0]?.currency ?? "CZK"}
-            onGoToToday={calendar.goToTodayDay}
-            onNextDay={calendar.goToNext}
-            onPreviousDay={calendar.goToPrevious}
-            onRetryAppointments={() => void calendar.reload()}
-            onOpenBookingRequests={() => {
-              setBookingRequestActionError(false);
-              setBookingRequestsVisible(true);
-            }}
-            onOpenWaitingList={() => {
-              setWaitingListVisible(true);
-            }}
-            hasActiveServices={bookingServices.length > 0}
-            onOpenFreeSlots={() => setFreeSlotsVisible(true)}
-            onSelectAppointment={client ? setSelectedAppointment : undefined}
-            selectedDate={calendar.selectedDate}
-            t={t}
-            workspace={workspace}
-          />
+          <TabErrorBoundary tab="today" {...tabCrashCopy}>
+            <TodayTab
+              locale={locale}
+              demoData={demoData}
+              masterAppointments={calendar.appointments}
+              appointmentsError={calendar.error}
+              appointmentsLoading={calendar.isLoading}
+              appointmentsRefreshing={calendar.isRefreshing}
+              bookingRequestCount={
+                bookingRequests.error ? null : bookingRequests.requests.length
+              }
+              bookingRequestsError={Boolean(bookingRequests.error)}
+              bookingRequestsLoading={bookingRequests.isLoading}
+              waitingListCount={
+                (waitingList.error && !waitingList.hasData) ||
+                (waitingList.isLoading && waitingList.entries.length === 0)
+                  ? null
+                  : waitingList.entries.filter(
+                      (entry) => entry.status === "active",
+                    ).length
+              }
+              waitingListError={Boolean(waitingList.error)}
+              waitingListLoading={waitingList.isLoading}
+              defaultCurrency={bookingServices[0]?.currency ?? "CZK"}
+              onGoToToday={calendar.goToTodayDay}
+              onNextDay={calendar.goToNext}
+              onPreviousDay={calendar.goToPrevious}
+              onRetryAppointments={() => void calendar.reload()}
+              onOpenBookingRequests={() => {
+                setBookingRequestActionError(false);
+                setBookingRequestsVisible(true);
+              }}
+              onOpenWaitingList={() => {
+                setWaitingListVisible(true);
+              }}
+              hasActiveServices={bookingServices.length > 0}
+              onOpenFreeSlots={() => setFreeSlotsVisible(true)}
+              onSelectAppointment={client ? setSelectedAppointment : undefined}
+              selectedDate={calendar.selectedDate}
+              t={t}
+              workspace={workspace}
+            />
+          </TabErrorBoundary>
         )}
         {activeTab === "calendar" && (
-          <CalendarTab
-            calendar={calendar}
-            onDayMoreBelowChange={setDayMoreBelow}
-            pageScrollEvents={pageScrollEvents}
-            pageScrollRef={pageScrollRef}
-            monthWindow={calendarMonthWindow}
+          <TabErrorBoundary tab="calendar" {...tabCrashCopy}>
+            <CalendarTab
+              calendar={calendar}
+              onDayMoreBelowChange={setDayMoreBelow}
+              pageScrollEvents={pageScrollEvents}
+              pageScrollRef={pageScrollRef}
+              monthWindow={calendarMonthWindow}
+              client={client}
+              demoData={demoData}
+              locale={locale}
+              onSelectAppointment={client ? setSelectedAppointment : undefined}
+              onFeedback={setFeedback}
+              onWorkspaceSaved={onWorkspaceSaved}
+              onSelectTime={(date, startsAt) =>
+                client
+                  ? openManualBooking(date, startsAt)
+                  : setNewBookingNoticeVisible(true)
+              }
+              t={t}
+              workspace={workspace}
+            />
+          </TabErrorBoundary>
+        )}
+        <TabErrorBoundary tab="finances" {...tabCrashCopy}>
+          <FinancesTab
             client={client}
+            defaultCurrency={bookingServices[0]?.currency ?? "CZK"}
             demoData={demoData}
             locale={locale}
-            onSelectAppointment={client ? setSelectedAppointment : undefined}
-            onFeedback={setFeedback}
-            onWorkspaceSaved={onWorkspaceSaved}
-            onSelectTime={(date, startsAt) =>
-              client
-                ? openManualBooking(date, startsAt)
-                : setNewBookingNoticeVisible(true)
-            }
+            refreshVersion={financeRefreshVersion}
             t={t}
+            visible={activeTab === "finances"}
             workspace={workspace}
           />
-        )}
-        <FinancesTab
-          client={client}
-          defaultCurrency={bookingServices[0]?.currency ?? "CZK"}
-          demoData={demoData}
-          locale={locale}
-          refreshVersion={financeRefreshVersion}
-          t={t}
-          visible={activeTab === "finances"}
-          workspace={workspace}
-        />
-        <CustomersTab
-          client={client}
-          directoryRefreshVersion={customerDirectoryRefreshVersion}
-          historyRefreshVersion={customerHistoryRefreshVersion}
-          locale={locale}
-          onCreateBooking={(customer) => {
-            setManualBookingCustomer(customer);
-            openManualBooking();
-          }}
-          onSelectAppointment={setSelectedAppointment}
-          t={t}
-          visible={activeTab === "customers"}
-          workspace={workspace}
-        />
-        {activeTab === "profile" && (
-          <ProfileTab
-            isSigningOut={isSigningOut}
+        </TabErrorBoundary>
+        <TabErrorBoundary tab="customers" {...tabCrashCopy}>
+          <CustomersTab
             client={client}
-            canManageWorkspace={canManageWorkspace}
-            canManageServices={canManageServices}
+            directoryRefreshVersion={customerDirectoryRefreshVersion}
+            historyRefreshVersion={customerHistoryRefreshVersion}
             locale={locale}
-            onLocaleChange={onLocaleChange}
-            onOpenBookingLink={() => void Linking.openURL(bookingUrl)}
-            notificationsState={masterPush.rowState}
-            onEnableNotifications={() => void masterPush.enable()}
-            onSignOut={onSignOut}
-            onWorkspaceSaved={onWorkspaceSaved}
-            signOutFailed={signOutFailed}
-            serviceCatalog={serviceCatalog}
+            onCreateBooking={(customer) => {
+              setManualBookingCustomer(customer);
+              openManualBooking();
+            }}
+            onSelectAppointment={setSelectedAppointment}
             t={t}
-            bookingUrl={bookingUrl}
+            visible={activeTab === "customers"}
             workspace={workspace}
           />
+        </TabErrorBoundary>
+        {activeTab === "profile" && (
+          <TabErrorBoundary tab="profile" {...tabCrashCopy}>
+            <ProfileTab
+              isSigningOut={isSigningOut}
+              client={client}
+              canManageWorkspace={canManageWorkspace}
+              canManageServices={canManageServices}
+              locale={locale}
+              onLocaleChange={onLocaleChange}
+              onOpenBookingLink={() => void Linking.openURL(bookingUrl)}
+              notificationsState={masterPush.rowState}
+              onEnableNotifications={() => void masterPush.enable()}
+              onSignOut={onSignOut}
+              onWorkspaceSaved={onWorkspaceSaved}
+              signOutFailed={signOutFailed}
+              serviceCatalog={serviceCatalog}
+              t={t}
+              bookingUrl={bookingUrl}
+              workspace={workspace}
+            />
+          </TabErrorBoundary>
         )}
       </ScrollView>
       <ActionFeedback message={feedback} onDismiss={dismissFeedback} />
