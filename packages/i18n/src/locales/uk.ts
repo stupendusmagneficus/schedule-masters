@@ -620,6 +620,9 @@ export const ukrainianMessages: Messages = {
   "mobile.profileShareFailed":
     "Не вдалося відкрити меню «Поділитися». Скопіюйте посилання вище.",
   "mobile.profileWorkingHours": "Години роботи: {hours}",
+  "mobile.profileGroupBusiness": "Мій бізнес",
+  "mobile.profileGroupApp": "Застосунок",
+  "mobile.profileBookingIntervalRow": "Інтервал онлайн-запису",
   "booking.chooseServiceFirst":
     "Спершу оберіть послугу — тоді покажемо вільний час.",
   "booking.otherDate": "Інша дата",

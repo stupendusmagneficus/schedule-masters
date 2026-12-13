@@ -526,6 +526,9 @@ export type MessageKey =
   | "mobile.profileShareBooking"
   | "mobile.profileShareFailed"
   | "mobile.profileWorkingHours"
+  | "mobile.profileGroupBusiness"
+  | "mobile.profileGroupApp"
+  | "mobile.profileBookingIntervalRow"
   | "booking.chooseServiceFirst"
   | "booking.otherDate"
   | "mobile.profileBookingInterval"
@@ -1331,6 +1334,9 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.profileShareFailed":
       "Не удалось открыть меню «Поделиться». Скопируйте ссылку выше.",
     "mobile.profileWorkingHours": "Часы работы: {hours}",
+    "mobile.profileGroupBusiness": "Мой бизнес",
+    "mobile.profileGroupApp": "Приложение",
+    "mobile.profileBookingIntervalRow": "Интервал онлайн-записи",
     "booking.chooseServiceFirst":
       "Сначала выберите услугу — тогда покажем свободное время.",
     "booking.otherDate": "Другая дата",
@@ -2165,6 +2171,9 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.profileShareFailed":
       "Sdílení se nepodařilo otevřít. Zkopírujte odkaz výše.",
     "mobile.profileWorkingHours": "Pracovní doba: {hours}",
+    "mobile.profileGroupBusiness": "Můj byznys",
+    "mobile.profileGroupApp": "Aplikace",
+    "mobile.profileBookingIntervalRow": "Interval online rezervací",
     "booking.chooseServiceFirst":
       "Nejdřív vyberte službu, pak ukážeme volné časy.",
     "booking.otherDate": "Jiné datum",
@@ -2996,6 +3005,9 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.profileShareBooking": "Share link",
     "mobile.profileShareFailed": "Couldn't open sharing. Copy the link above.",
     "mobile.profileWorkingHours": "Working hours: {hours}",
+    "mobile.profileGroupBusiness": "My business",
+    "mobile.profileGroupApp": "App",
+    "mobile.profileBookingIntervalRow": "Online booking interval",
     "booking.chooseServiceFirst":
       "Choose a service first, then we'll show free times.",
     "booking.otherDate": "Another date",
