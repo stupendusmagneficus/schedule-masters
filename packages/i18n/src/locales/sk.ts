@@ -67,6 +67,12 @@ export const slovakMessages: Messages = {
   "auth.passwordSaved": "Heslo je uložené. Môžete pokračovať do aplikácie.",
   "auth.emailNotConfirmed":
     "E-mail ešte nie je potvrdený. Otvorte odkaz v e-maile a skúste sa znova prihlásiť.",
+  "crash.appTitle": "Niečo sa pokazilo",
+  "crash.appDescription":
+    "Aplikácia sa neočakávane zastavila. Klepnutím na „Skúsiť znova“ ju spustíte znova. Vaše údaje sú v bezpečí.",
+  "crash.tabTitle": "Túto sekciu sa nepodarilo zobraziť",
+  "crash.tabDescription":
+    "Ostatné sekcie fungujú. Skúste to znova alebo prejdite inam.",
   "workspace.loadFailedTitle": "Pracovný priestor sa nepodarilo načítať",
   "workspace.loadFailedDescription":
     "Skontrolujte internetové pripojenie a skúste to znova.",
