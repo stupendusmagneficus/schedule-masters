@@ -400,6 +400,8 @@ export const slovakMessages: Messages = {
   "mobile.calendarMoreBelow": "Nižšie ďalšie: {count}",
   "mobile.calendarOpenDay": "Otvoriť deň",
   "mobile.calendarMoreBookings": "Ďalšie rezervácie: {count}",
+  "mobile.calendarCancelledRow": "Zrušené · {count}",
+  "mobile.calendarCancelledTitle": "Zrušené rezervácie",
   "mobile.calendarDayBookingsCount": "Rezervácií: {count}",
   "mobile.calendarSelectDate": "Vyberte dátum",
   "mobile.calendarSelectDays": "Nastaviť viac dní",

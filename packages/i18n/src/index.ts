@@ -339,6 +339,8 @@ export type MessageKey =
   | "mobile.calendarMoreBelow"
   | "mobile.calendarOpenDay"
   | "mobile.calendarMoreBookings"
+  | "mobile.calendarCancelledRow"
+  | "mobile.calendarCancelledTitle"
   | "mobile.calendarDayBookingsCount"
   | "mobile.calendarSelectDate"
   | "mobile.calendarSelectDays"
@@ -1133,6 +1135,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendarMoreBelow": "Ещё ниже: {count}",
     "mobile.calendarOpenDay": "Открыть день",
     "mobile.calendarMoreBookings": "Ещё записей: {count}",
+    "mobile.calendarCancelledRow": "Отменённые · {count}",
+    "mobile.calendarCancelledTitle": "Отменённые записи",
     "mobile.calendarDayBookingsCount": "Записей: {count}",
     "mobile.calendarSelectDate": "Выберите дату",
     "mobile.calendarSelectDays": "Настроить несколько дней",
@@ -1997,6 +2001,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendarMoreBelow": "Níže další: {count}",
     "mobile.calendarOpenDay": "Otevřít den",
     "mobile.calendarMoreBookings": "Další rezervace: {count}",
+    "mobile.calendarCancelledRow": "Zrušené · {count}",
+    "mobile.calendarCancelledTitle": "Zrušené rezervace",
     "mobile.calendarDayBookingsCount": "Rezervací: {count}",
     "mobile.calendarSelectDate": "Vyberte datum",
     "mobile.calendarSelectDays": "Nastavit více dní",
@@ -2862,6 +2868,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendarMoreBelow": "More below: {count}",
     "mobile.calendarOpenDay": "Open day",
     "mobile.calendarMoreBookings": "More bookings: {count}",
+    "mobile.calendarCancelledRow": "Cancelled · {count}",
+    "mobile.calendarCancelledTitle": "Cancelled bookings",
     "mobile.calendarDayBookingsCount": "Bookings: {count}",
     "mobile.calendarSelectDate": "Choose a date",
     "mobile.calendarSelectDays": "Configure several days",

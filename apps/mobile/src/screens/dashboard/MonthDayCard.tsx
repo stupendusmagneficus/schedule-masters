@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
+import { CancelledAppointmentsRow } from "./CancelledAppointmentsRow";
 
 export type MonthDayCardBooking = {
   readonly id: string;
@@ -14,7 +15,9 @@ export type MonthDayCardBooking = {
 
 type MonthDayCardProps = {
   readonly bookings: readonly MonthDayCardBooking[];
+  readonly cancelledCount?: number;
   readonly hoursLabel: string;
+  readonly onOpenCancelled?: () => void;
   readonly onOpenDay: () => void;
   readonly t: (key: MessageKey) => string;
   readonly title: string;
@@ -25,7 +28,9 @@ const visibleBookings = 3;
 /** Selected day under the month grid: hours, bookings, and a way into Day. */
 export function MonthDayCard({
   bookings,
+  cancelledCount = 0,
   hoursLabel,
+  onOpenCancelled,
   onOpenDay,
   t,
   title,
@@ -77,6 +82,13 @@ export function MonthDayCard({
         <Text style={styles.summary}>
           {t("mobile.calendarMoreBookings").replace("{count}", String(hidden))}
         </Text>
+      ) : null}
+      {onOpenCancelled ? (
+        <CancelledAppointmentsRow
+          count={cancelledCount}
+          onPress={onOpenCancelled}
+          t={t}
+        />
       ) : null}
     </View>
   );

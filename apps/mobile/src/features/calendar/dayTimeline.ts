@@ -7,6 +7,7 @@ import {
   getEffectiveAvailability,
 } from "../availability/dateOverrides";
 import type { PersonalBlock } from "../availability/personalBlocks";
+import { isCancelledAppointmentStatus } from "./visibleAppointments";
 
 export const timelineSlotMinutes = 30;
 export const timelineSlotHeight = 48;
@@ -73,11 +74,7 @@ export function buildDayTimeline({
   const isOpen = !effectiveAvailability.isClosed && workEnd > workStart;
 
   const appointmentEvents = appointments.flatMap((appointment) => {
-    if (
-      appointment.status === "cancelled_by_master" ||
-      appointment.status === "cancelled_by_customer"
-    )
-      return [];
+    if (isCancelledAppointmentStatus(appointment.status)) return [];
     const range = getLocalRange(
       appointment.starts_at,
       appointment.ends_at,

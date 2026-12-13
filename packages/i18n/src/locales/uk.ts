@@ -399,6 +399,8 @@ export const ukrainianMessages: Messages = {
   "mobile.calendarMoreBelow": "Ще нижче: {count}",
   "mobile.calendarOpenDay": "Відкрити день",
   "mobile.calendarMoreBookings": "Ще записів: {count}",
+  "mobile.calendarCancelledRow": "Скасовані · {count}",
+  "mobile.calendarCancelledTitle": "Скасовані записи",
   "mobile.calendarDayBookingsCount": "Записів: {count}",
   "mobile.calendarSelectDate": "Виберіть дату",
   "mobile.calendarSelectDays": "Налаштувати кілька днів",
