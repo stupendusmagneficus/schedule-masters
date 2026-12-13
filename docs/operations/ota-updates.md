@@ -11,17 +11,22 @@ build profile uses the `pilot` update channel; `pilot-friend` extends it).
   app starts immediately from the update it already has, checks for a newer one
   in the background and downloads it. The new version is used on the **next
   cold start**. There is no prompt and no forced reload.
-- `runtimeVersion` uses the `fingerprint` policy: the runtime version is a hash
-  of everything native (dependencies with native code, native config such as
-  `app.json` plugins, permissions and `infoPlist`, bundle identifier, SDK
-  version). An update is only delivered to builds with the same runtime
-  version, so a JavaScript update can never reach a binary that cannot run it.
+- `runtimeVersion` uses the `appVersion` policy: the runtime version is the
+  app `version` in `app.json` (for example `0.1.0`). An update is only
+  delivered to builds with the same runtime version. **Bump `version` in
+  `apps/mobile/app.json` whenever native code changes** (see below), so a
+  JavaScript update never reaches a binary that cannot run it.
+- Why not `fingerprint`: EAS compares the fingerprint computed on the owner's
+  Mac with the one computed on the build server. They differed (the server
+  sees the generated `ios/` folder and `EAS_BUILD_PROFILE`), and the build
+  failed with "Runtime version calculated on local machine not equal to
+  runtime version calculated during build" (13.12.2026).
 
 ## When an OTA update is allowed
 
 OTA is fine when the change is JavaScript or assets only, for example screens,
 copy and translations, styling, business logic, bug fixes and images bundled
-through Metro. After the change, the fingerprint is unchanged.
+through Metro. Keep `version` unchanged.
 
 A **new build** (`eas build`, then TestFlight) is required for:
 
@@ -31,16 +36,15 @@ A **new build** (`eas build`, then TestFlight) is required for:
   entitlements, icon, splash screen, bundle identifier, URL scheme;
 - an Expo SDK or React Native upgrade.
 
-If you are unsure, publish anyway: the fingerprint changes, EAS Update assigns
-the update a new runtime version, and no existing build will receive it. Check
-that the printed runtime version matches the one the installed build reports
-(see Verify below).
+For any of these, bump `version` in `apps/mobile/app.json` (for example
+`0.1.0` → `0.2.0`) in the same PR, then build. Old builds keep their runtime
+version and will not receive updates made for the new one.
 
 ## One-time: the first OTA-capable build
 
 Builds made before `expo-updates` was added cannot receive updates. Build and
 install one new pilot build, then updates work for that build and every build
-with the same fingerprint.
+with the same `version`.
 
 ```sh
 cd apps/mobile
@@ -65,22 +69,13 @@ npx eas-cli@latest update --channel pilot --environment preview \
 build. The update goes to every build on the `pilot` channel with a matching
 runtime version.
 
-**`pilot-friend` builds use another bundle identifier, which changes the
-fingerprint** (verified: `IOS_BUNDLE_ID=cz.chvilio.app.pilot` produces a
-different hash). To publish to those builds, set the same variable:
-
-```sh
-IOS_BUNDLE_ID=cz.chvilio.app.pilot npx eas-cli@latest update \
-  --channel pilot --environment preview --message "..."
-```
-
-Run the command once per bundle identifier that has testers.
+Both `pilot` and `pilot-friend` builds share the `pilot` channel and the same
+runtime version, so one `update` command reaches both.
 
 ## Verify
 
 ```sh
 npx eas-cli@latest update:list
-npx eas-cli@latest fingerprint:generate --platform ios
 ```
 
 On the phone: open the app (it downloads in the background), force-quit it,
