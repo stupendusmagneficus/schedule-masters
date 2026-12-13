@@ -546,6 +546,16 @@ export type MessageKey =
   | "mobile.profileShareFailed"
   | "mobile.profileWorkingHours"
   | "mobile.profileGroupBusiness"
+  | "workspace.publicPageGroup"
+  | "workspace.publicPageHint"
+  | "workspace.publicAddress"
+  | "workspace.publicAbout"
+  | "workspace.publicInstagram"
+  | "workspace.publicInstagramHint"
+  | "workspace.publicCancellationPolicy"
+  | "workspace.publicNotSet"
+  | "workspace.publicInstagramInvalid"
+  | "workspace.publicPageTooLong"
   | "mobile.profileGroupApp"
   | "mobile.profileBookingIntervalRow"
   | "booking.chooseServiceFirst"
@@ -701,6 +711,13 @@ export type MessageKey =
   | "booking.pendingConfirmation"
   | "booking.close"
   | "booking.privacyPolicy"
+  | "booking.metaTitle"
+  | "booking.metaDescription"
+  | "booking.metaDescriptionGeneric"
+  | "booking.ogBookOnline"
+  | "booking.openInMaps"
+  | "booking.openInstagram"
+  | "booking.cancellationPolicy"
   | "booking.noSlots"
   | "booking.selectService"
   | "booking.selectTime"
@@ -1381,6 +1398,19 @@ const messages: Record<SupportedLocale, Messages> = {
       "Не удалось открыть меню «Поделиться». Скопируйте ссылку выше.",
     "mobile.profileWorkingHours": "Часы работы: {hours}",
     "mobile.profileGroupBusiness": "Мой бизнес",
+    "workspace.publicPageGroup": "Публичная страница",
+    "workspace.publicPageHint":
+      "Показывается на вашей странице записи. Все поля необязательные.",
+    "workspace.publicAddress": "Адрес",
+    "workspace.publicAbout": "О мастере",
+    "workspace.publicInstagram": "Instagram",
+    "workspace.publicInstagramHint": "Ваш ник, например anna.nails",
+    "workspace.publicCancellationPolicy": "Условия отмены",
+    "workspace.publicNotSet": "Не указано",
+    "workspace.publicInstagramInvalid":
+      "Введите корректный ник Instagram: буквы, цифры, точки и подчёркивания.",
+    "workspace.publicPageTooLong":
+      "Адрес: до 200 символов в одну строку. О мастере и условия отмены: до 300.",
     "mobile.profileGroupApp": "Приложение",
     "mobile.profileBookingIntervalRow": "Интервал онлайн-записи",
     "booking.chooseServiceFirst":
@@ -1569,6 +1599,13 @@ const messages: Record<SupportedLocale, Messages> = {
       "Мастер подтвердит время и свяжется с вами. С вопросами обращайтесь напрямую к мастеру.",
     "booking.close": "Закрыть",
     "booking.privacyPolicy": "Политика конфиденциальности",
+    "booking.metaTitle": "{name} — онлайн-запись",
+    "booking.metaDescription": "Онлайн-запись: {services}.",
+    "booking.metaDescriptionGeneric": "Запишитесь онлайн: {name}.",
+    "booking.ogBookOnline": "Онлайн-запись",
+    "booking.openInMaps": "Открыть на карте",
+    "booking.openInstagram": "Открыть профиль в Instagram",
+    "booking.cancellationPolicy": "Условия отмены",
     "booking.noSlots": "На эту дату нет свободного времени.",
     "booking.selectService": "Выберите услугу, чтобы увидеть свободное время.",
     "booking.selectTime": "Выберите свободное время.",
@@ -2246,6 +2283,20 @@ const messages: Record<SupportedLocale, Messages> = {
       "Sdílení se nepodařilo otevřít. Zkopírujte odkaz výše.",
     "mobile.profileWorkingHours": "Pracovní doba: {hours}",
     "mobile.profileGroupBusiness": "Můj byznys",
+    "workspace.publicPageGroup": "Veřejná stránka",
+    "workspace.publicPageHint":
+      "Zobrazí se na vaší rezervační stránce. Všechna pole jsou nepovinná.",
+    "workspace.publicAddress": "Adresa",
+    "workspace.publicAbout": "O mně",
+    "workspace.publicInstagram": "Instagram",
+    "workspace.publicInstagramHint":
+      "Vaše jméno na Instagramu, například anna.nails",
+    "workspace.publicCancellationPolicy": "Storno podmínky",
+    "workspace.publicNotSet": "Nenastaveno",
+    "workspace.publicInstagramInvalid":
+      "Zadejte platné jméno na Instagramu: písmena, čísla, tečky a podtržítka.",
+    "workspace.publicPageTooLong":
+      "Adresa: nejvýše 200 znaků na jednom řádku. O mně a storno podmínky: nejvýše 300.",
     "mobile.profileGroupApp": "Aplikace",
     "mobile.profileBookingIntervalRow": "Interval online rezervací",
     "booking.chooseServiceFirst":
@@ -2430,6 +2481,13 @@ const messages: Record<SupportedLocale, Messages> = {
       "Mistr termín potvrdí a ozve se vám. S dotazy se obraťte přímo na mistra.",
     "booking.close": "Zavřít",
     "booking.privacyPolicy": "Zásady ochrany osobních údajů",
+    "booking.metaTitle": "{name} — online rezervace",
+    "booking.metaDescription": "Online rezervace: {services}.",
+    "booking.metaDescriptionGeneric": "Objednejte se online u {name}.",
+    "booking.ogBookOnline": "Rezervace online",
+    "booking.openInMaps": "Otevřít v mapách",
+    "booking.openInstagram": "Otevřít profil na Instagramu",
+    "booking.cancellationPolicy": "Storno podmínky",
     "booking.noSlots": "Pro toto datum nejsou volné termíny.",
     "booking.selectService": "Vyberte službu a zobrazí se volné termíny.",
     "booking.selectTime": "Vyberte volný termín.",
@@ -3109,6 +3167,19 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.profileShareFailed": "Couldn't open sharing. Copy the link above.",
     "mobile.profileWorkingHours": "Working hours: {hours}",
     "mobile.profileGroupBusiness": "My business",
+    "workspace.publicPageGroup": "Public page",
+    "workspace.publicPageHint":
+      "Shown on your booking page. All fields are optional.",
+    "workspace.publicAddress": "Address",
+    "workspace.publicAbout": "About",
+    "workspace.publicInstagram": "Instagram",
+    "workspace.publicInstagramHint": "Your handle, for example anna.nails",
+    "workspace.publicCancellationPolicy": "Cancellation policy",
+    "workspace.publicNotSet": "Not set",
+    "workspace.publicInstagramInvalid":
+      "Enter a valid Instagram handle: letters, numbers, dots and underscores.",
+    "workspace.publicPageTooLong":
+      "Address: up to 200 characters on one line. About and cancellation policy: up to 300.",
     "mobile.profileGroupApp": "App",
     "mobile.profileBookingIntervalRow": "Online booking interval",
     "booking.chooseServiceFirst":
@@ -3299,6 +3370,13 @@ const messages: Record<SupportedLocale, Messages> = {
       "The professional will confirm this time and contact you. For questions, reach out to them directly.",
     "booking.close": "Close",
     "booking.privacyPolicy": "Privacy policy",
+    "booking.metaTitle": "{name} — online booking",
+    "booking.metaDescription": "Book online: {services}.",
+    "booking.metaDescriptionGeneric": "Book an appointment online with {name}.",
+    "booking.ogBookOnline": "Book online",
+    "booking.openInMaps": "Open in maps",
+    "booking.openInstagram": "Open Instagram profile",
+    "booking.cancellationPolicy": "Cancellation policy",
     "booking.noSlots": "There are no available times on this date.",
     "booking.selectService": "Choose a service to see available times.",
     "booking.selectTime": "Choose an available time.",

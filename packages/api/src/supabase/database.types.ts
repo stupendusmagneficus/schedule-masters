@@ -1335,8 +1335,12 @@ export type Database = {
           id: string
           locale: string
           name: string
+          public_about: string | null
+          public_address: string | null
           public_booking_auto_confirm: boolean
           public_booking_min_notice_minutes: number
+          public_cancellation_policy: string | null
+          public_instagram_handle: string | null
           slug: string
           status: Database["public"]["Enums"]["workspace_status"]
           timezone: string
@@ -1348,8 +1352,12 @@ export type Database = {
           id?: string
           locale?: string
           name: string
+          public_about?: string | null
+          public_address?: string | null
           public_booking_auto_confirm?: boolean
           public_booking_min_notice_minutes?: number
+          public_cancellation_policy?: string | null
+          public_instagram_handle?: string | null
           slug: string
           status?: Database["public"]["Enums"]["workspace_status"]
           timezone?: string
@@ -1361,8 +1369,12 @@ export type Database = {
           id?: string
           locale?: string
           name?: string
+          public_about?: string | null
+          public_address?: string | null
           public_booking_auto_confirm?: boolean
           public_booking_min_notice_minutes?: number
+          public_cancellation_policy?: string | null
+          public_instagram_handle?: string | null
           slug?: string
           status?: Database["public"]["Enums"]["workspace_status"]
           timezone?: string
@@ -2074,6 +2086,16 @@ export type Database = {
       update_master_public_booking_notice: {
         Args: { p_notice_minutes: number; p_workspace_id: string }
         Returns: number
+      }
+      update_master_public_profile: {
+        Args: {
+          p_about?: string
+          p_address?: string
+          p_cancellation_policy?: string
+          p_instagram_handle?: string
+          p_workspace_id: string
+        }
+        Returns: Json
       }
       update_master_waiting_list_entry: {
         Args: {

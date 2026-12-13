@@ -648,6 +648,20 @@ export const slovakMessages: Messages = {
     "Zdieľanie sa nepodarilo otvoriť. Skopírujte odkaz vyššie.",
   "mobile.profileWorkingHours": "Pracovný čas: {hours}",
   "mobile.profileGroupBusiness": "Môj biznis",
+  "workspace.publicPageGroup": "Verejná stránka",
+  "workspace.publicPageHint":
+    "Zobrazí sa na vašej rezervačnej stránke. Všetky polia sú nepovinné.",
+  "workspace.publicAddress": "Adresa",
+  "workspace.publicAbout": "O mne",
+  "workspace.publicInstagram": "Instagram",
+  "workspace.publicInstagramHint":
+    "Vaše meno na Instagrame, napríklad anna.nails",
+  "workspace.publicCancellationPolicy": "Storno podmienky",
+  "workspace.publicNotSet": "Nenastavené",
+  "workspace.publicInstagramInvalid":
+    "Zadajte platné meno na Instagrame: písmená, čísla, bodky a podčiarkovníky.",
+  "workspace.publicPageTooLong":
+    "Adresa: najviac 200 znakov na jednom riadku. O mne a storno podmienky: najviac 300.",
   "mobile.profileGroupApp": "Aplikácia",
   "mobile.profileBookingIntervalRow": "Interval online rezervácií",
   "booking.chooseServiceFirst":
@@ -835,6 +849,13 @@ export const slovakMessages: Messages = {
     "Majster termín potvrdí a ozve sa vám. S otázkami sa obráťte priamo na majstra.",
   "booking.close": "Zavrieť",
   "booking.privacyPolicy": "Zásady ochrany osobných údajov",
+  "booking.metaTitle": "{name} — online rezervácia",
+  "booking.metaDescription": "Online rezervácia: {services}.",
+  "booking.metaDescriptionGeneric": "Objednajte sa online u {name}.",
+  "booking.ogBookOnline": "Rezervácia online",
+  "booking.openInMaps": "Otvoriť v mapách",
+  "booking.openInstagram": "Otvoriť profil na Instagrame",
+  "booking.cancellationPolicy": "Storno podmienky",
   "booking.noSlots": "V tento deň nie sú voľné termíny.",
   "booking.selectService": "Vyberte službu a zobrazia sa voľné termíny.",
   "booking.selectTime": "Vyberte voľný čas.",
