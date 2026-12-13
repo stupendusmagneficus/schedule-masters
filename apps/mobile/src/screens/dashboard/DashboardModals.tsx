@@ -71,7 +71,7 @@ export type DashboardModalsHandle = {
   readonly closeAll: () => boolean;
 };
 
-type ManualBookingCustomer = Pick<
+export type ManualBookingCustomer = Pick<
   CustomerProfile,
   "email" | "name" | "phone"
 > & {

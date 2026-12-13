@@ -7,12 +7,20 @@ import {
   getIntlLocale,
 } from "@schedule-app/i18n";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useMemo, useState } from "react";
+import {
+  type ComponentProps,
+  memo,
+  useCallback,
+  useMemo,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
   Alert,
   Linking,
   Pressable,
+  ScrollView,
+  SectionList,
   StyleSheet,
   Text,
   TextInput,
@@ -44,6 +52,7 @@ import { spacing } from "../../theme/spacing";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
 import type { Workspace } from "../../types";
+import { memoWhileHidden } from "./memoWhileHidden";
 import type { DashboardTabProps } from "./types";
 
 type CustomersTabProps = DashboardTabProps & {
@@ -53,10 +62,11 @@ type CustomersTabProps = DashboardTabProps & {
   readonly onCreateBooking: (customer: CustomerProfile) => void;
   readonly onSelectAppointment: (appointment: MasterAppointment) => void;
   readonly workspace: Workspace;
+  /** Hidden tabs skip re-renders (see memoWhileHidden). */
   readonly visible: boolean;
 };
 
-export function CustomersTab({
+function CustomersTabView({
   client,
   directoryRefreshVersion,
   historyRefreshVersion,
@@ -65,7 +75,6 @@ export function CustomersTab({
   onSelectAppointment,
   t,
   workspace,
-  visible,
 }: CustomersTabProps) {
   const [search, setSearch] = useState("");
   const directory = useCustomerDirectory({
@@ -84,7 +93,11 @@ export function CustomersTab({
         getIntlLocale(locale),
         t("mobile.customerRecent"),
         { includeRecent: !isSearching },
-      ),
+      ).map((section) => ({
+        data: section.customers,
+        key: section.key,
+        title: section.title,
+      })),
     [directory.customers, isSearching, locale, t],
   );
   const customerSmsUrl = selected?.phone
@@ -118,7 +131,11 @@ export function CustomersTab({
 
   if (selected) {
     return (
-      <View style={[styles.content, !visible && styles.hidden]}>
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.pageContent}
+        keyboardDismissMode="interactive"
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${t("common.back")}: ${t("mobile.customers")}`}
@@ -392,12 +409,12 @@ export function CustomersTab({
             variant="destructive"
           />
         )}
-      </View>
+      </ScrollView>
     );
   }
 
-  return (
-    <View style={[styles.content, !visible && styles.hidden]}>
+  const listHeader = (
+    <View style={styles.listHeader}>
       <DashboardPageHeader title={t("mobile.customers")} />
       <TextInput
         accessibilityLabel={t("mobile.customerSearch")}
@@ -433,38 +450,61 @@ export function CustomersTab({
         </InfoCard>
       ) : null}
       {directory.customers.length > 0 ? (
-        // Full-width list like iOS Contacts: recent visits on top, then A–Z
-        // under letter headers, so the order never looks random.
-        <View style={styles.customerList}>
-          {sections.map((section) => (
-            <View key={section.key}>
-              <Text
-                accessibilityRole="header"
-                style={[
-                  styles.listSectionTitle,
-                  section.key === "recent" && styles.listSectionTitleRecent,
-                ]}
-              >
-                {section.title}
-              </Text>
-              {section.customers.map((customer, index) => (
-                <CustomerListRow
-                  customer={customer}
-                  key={`${section.key}-${customer.id}`}
-                  locale={locale}
-                  onOpen={() => directory.selectCustomer(customer)}
-                  separated={index > 0}
-                  t={t}
-                  timeZone={workspace.timezone}
-                />
-              ))}
-            </View>
-          ))}
-        </View>
+        <View style={styles.listTopBorder} />
       ) : null}
     </View>
   );
+
+  // Full-width list like iOS Contacts: recent visits on top, then A–Z under
+  // letter headers, so the order never looks random. Rows are virtualized.
+  return (
+    <SectionList
+      automaticallyAdjustKeyboardInsets
+      contentContainerStyle={styles.listContent}
+      keyboardDismissMode="interactive"
+      keyExtractor={(customer) => customer.id}
+      ListHeaderComponent={listHeader}
+      renderItem={({ index, item }) => (
+        <CustomerRow
+          customer={item}
+          locale={locale}
+          onOpen={directory.selectCustomer}
+          separated={index > 0}
+          t={t}
+          timeZone={workspace.timezone}
+        />
+      )}
+      renderSectionHeader={({ section }) => (
+        <Text
+          accessibilityRole="header"
+          style={[
+            styles.listSectionTitle,
+            section.key === "recent" && styles.listSectionTitleRecent,
+          ]}
+        >
+          {section.title}
+        </Text>
+      )}
+      sections={sections}
+      stickySectionHeadersEnabled={false}
+    />
+  );
 }
+
+const CustomerRow = memo(function CustomerRow({
+  customer,
+  onOpen,
+  ...rest
+}: Omit<ComponentProps<typeof CustomerListRow>, "onOpen"> & {
+  readonly onOpen: (customer: CustomerProfile) => void;
+}) {
+  const open = useCallback(() => onOpen(customer), [customer, onOpen]);
+  return (
+    <View style={styles.listRow}>
+      <CustomerListRow customer={customer} onOpen={open} {...rest} />
+    </View>
+  );
+});
 
 function ErrorState({
   message,
@@ -518,7 +558,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   body: { ...typography.body, color: colors.primaryText },
-  content: { gap: spacing.section },
   customerHeading: {
     alignItems: "center",
     flexDirection: "row",
@@ -541,18 +580,25 @@ const styles = StyleSheet.create({
     minHeight: 44,
     minWidth: 44,
   },
-  customerList: {
+  listRow: { paddingHorizontal: spacing.page - 12 },
+  listContent: { paddingBottom: 144 },
+  listHeader: { gap: spacing.section, padding: spacing.page, paddingBottom: 0 },
+  listTopBorder: {
     borderTopColor: colors.borderSubtle,
     borderTopWidth: StyleSheet.hairlineWidth,
     marginHorizontal: -spacing.page,
-    paddingHorizontal: spacing.page - 12,
+  },
+  pageContent: {
+    gap: spacing.section,
+    padding: spacing.page,
+    paddingBottom: 144,
   },
   listSectionTitle: {
     ...typography.label,
     color: colors.secondaryText,
     fontWeight: "700",
     paddingBottom: 4,
-    paddingHorizontal: 12,
+    paddingHorizontal: spacing.page,
     paddingTop: 16,
   },
   listSectionTitleRecent: { color: colors.accent },
@@ -565,7 +611,6 @@ const styles = StyleSheet.create({
   },
   helper: { ...typography.body, color: colors.secondaryText },
   header: { flex: 1, gap: 2, minWidth: 0 },
-  hidden: { display: "none" },
   label: { ...typography.label, color: colors.secondaryText, marginBottom: 4 },
   note: {
     borderTopColor: colors.borderSubtle,
@@ -656,3 +701,5 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
 });
+
+export const CustomersTab = memoWhileHidden(CustomersTabView);
