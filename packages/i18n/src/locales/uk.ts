@@ -872,6 +872,12 @@ export const ukrainianMessages: Messages = {
   "booking.noSlotsForDate": "На {date} немає вільного часу.",
   "booking.requiredHint": "Поля, позначені *, обов’язкові.",
   "booking.optional": "необов’язково",
+  "booking.nearestFree": "Найближчий вільний час",
+  "booking.pick": "Обрати",
+  "booking.dayFull": "немає вільного часу",
+  "booking.nextFreeDay": "Наступний день з вільним часом",
+  "booking.noFreeTimeSoon":
+    "Найближчі три тижні вільного часу немає. Оберіть іншу дату.",
   "booking.chooseSlot": "Оберіть дату й час",
   "booking.stepOf": "Крок {current} з {total}",
   "booking.back": "Назад",

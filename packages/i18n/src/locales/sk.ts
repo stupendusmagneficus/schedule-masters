@@ -875,6 +875,12 @@ export const slovakMessages: Messages = {
   "booking.noSlotsForDate": "Na deň {date} nie sú voľné termíny.",
   "booking.requiredHint": "Polia označené * sú povinné.",
   "booking.optional": "nepovinné",
+  "booking.nearestFree": "Najbližší voľný termín",
+  "booking.pick": "Vybrať",
+  "booking.dayFull": "bez voľných termínov",
+  "booking.nextFreeDay": "Ďalší deň s voľným termínom",
+  "booking.noFreeTimeSoon":
+    "V najbližších troch týždňoch nie je voľný termín. Skúste iný dátum.",
   "booking.chooseSlot": "Vyberte termín",
   "booking.stepOf": "Krok {current} z {total}",
   "booking.back": "Späť",

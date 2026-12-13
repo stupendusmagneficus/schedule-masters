@@ -23,6 +23,13 @@ import {
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { analytics } from "../lib/analytics";
+import {
+  AVAILABILITY_WINDOW_DAYS,
+  type DayAvailability,
+  findFirstAvailableDay,
+  findNextAvailableDay,
+  parseAvailableDays,
+} from "../utils/availableDays";
 import { getBookingConfirmationCopy } from "../utils/bookingConfirmation";
 import {
   type BookingStep,
@@ -34,6 +41,7 @@ import {
 import {
   getFollowingBookableDate,
   getNextBookableDate,
+  getUpcomingDates,
   parseDateInput,
 } from "../utils/dates";
 import { isValidBookingEmail } from "../utils/emailValidation";
@@ -80,8 +88,11 @@ function getContactErrors(contact: {
   if (!contact.phone.trim()) errors.phone = "booking.phoneRequired";
   else if (!isValidBookingPhone(contact.phone))
     errors.phone = "booking.phoneInvalid";
-  if (!contact.email.trim()) errors.email = "booking.emailRequired";
-  else if (!isValidBookingEmail(contact.email))
+  // Email is optional while booking emails are not sent: the phone is the
+  // master's way to reach the customer.
+  if (!contact.email.trim()) {
+    if (bookingEmailsEnabled) errors.email = "booking.emailRequired";
+  } else if (!isValidBookingEmail(contact.email))
     errors.email = "booking.emailInvalid";
   return errors;
 }
@@ -171,6 +182,13 @@ export function BookingPage({
   const [managementToken, setManagementToken] = useState<string | null>(null);
   const [date, setDate] = useState(getNextBookableDate);
   const [slots, setSlots] = useState<Slot[]>([]);
+  const [availableDays, setAvailableDays] = useState<DayAvailability[] | null>(
+    null,
+  );
+  /** True once the customer picked a date; until then we may jump ahead. */
+  const dateChosenByCustomer = useRef(false);
+  /** A start time to select once the slots of its day have loaded. */
+  const pendingSlotStart = useRef<string | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -348,8 +366,7 @@ export function BookingPage({
       setError(null);
       setIsLoadingSlots(true);
       if (isDemoBookingPage()) {
-        setSlots(getDemoSlots(date));
-        setIsLoadingSlots(false);
+        showSlots(getDemoSlots(date));
         return;
       }
       if (selectedServiceIds.length === 0) {
@@ -385,12 +402,24 @@ export function BookingPage({
         setIsLoadingSlots(false);
         return;
       }
-      setSlots(
+      showSlots(
         (data ?? []).map((slot) => ({
           startsAt: slot.starts_at,
           endsAt: slot.ends_at,
         })),
       );
+    }
+    function showSlots(nextSlots: Slot[]) {
+      setSlots(nextSlots);
+      const pending = pendingSlotStart.current;
+      pendingSlotStart.current = null;
+      const match = pending
+        ? nextSlots.find(
+            (slot) =>
+              new Date(slot.startsAt).getTime() === new Date(pending).getTime(),
+          )
+        : undefined;
+      if (match) setSelectedSlot(match);
       setIsLoadingSlots(false);
     }
     void loadSlots();
@@ -398,6 +427,57 @@ export function BookingPage({
       cancelled = true;
     };
   }, [date, routeSlug, selectedServiceIds, supabase, t]);
+
+  // Which days of the next three weeks have free time for this selection.
+  // Without it (older backend, network error) the page works as before.
+  useEffect(() => {
+    let cancelled = false;
+    setAvailableDays(null);
+    if (selectedServiceIds.length === 0) return;
+    const from = getUpcomingDates(1)[0] as string;
+    async function loadDays() {
+      if (isDemoBookingPage()) {
+        setAvailableDays(
+          getUpcomingDates(AVAILABILITY_WINDOW_DAYS).map((day) => {
+            const daySlots = getDemoSlots(day);
+            return {
+              date: day,
+              slotCount: daySlots.length,
+              firstStartsAt: daySlots[0]?.startsAt ?? null,
+            };
+          }),
+        );
+        return;
+      }
+      const slug =
+        routeSlug ?? new URLSearchParams(window.location.search).get("slug");
+      if (!supabase || !slug) return;
+      const { data, error: daysError } = await supabase.rpc(
+        "get_public_available_days",
+        {
+          p_days: AVAILABILITY_WINDOW_DAYS,
+          p_from: from,
+          p_service_ids: selectedServiceIds,
+          p_slug: slug,
+        },
+      );
+      if (cancelled || daysError) return;
+      setAvailableDays(parseAvailableDays(data));
+    }
+    void loadDays();
+    return () => {
+      cancelled = true;
+    };
+  }, [routeSlug, selectedServiceIds, supabase]);
+
+  // Until the customer picks a date, open the first day with free time.
+  useEffect(() => {
+    if (!availableDays || dateChosenByCustomer.current) return;
+    const current = availableDays.find((day) => day.date === date);
+    if (current && current.slotCount > 0) return;
+    const first = findFirstAvailableDay(availableDays);
+    if (first && first.date !== date) setDate(first.date);
+  }, [availableDays, date]);
 
   async function submitBooking() {
     if (selectedServices.length === 0) {
@@ -471,7 +551,7 @@ export function BookingPage({
         "create_public_booking_with_services",
         {
           p_customer_note: note || undefined,
-          p_email: email,
+          p_email: email.trim(),
           p_idempotency_key: idempotencyKey,
           p_locale: locale,
           p_name: name,
@@ -491,6 +571,16 @@ export function BookingPage({
           );
           setError(t("booking.slotNoLongerAvailable"));
           goBack();
+          return;
+        }
+        if (
+          !email.trim() &&
+          (bookingError.message.includes("Valid customer email is required") ||
+            bookingError.message.includes("phone or email is required"))
+        ) {
+          // The backend does not accept phone-only requests yet.
+          setContactErrors({ email: "booking.emailRequired" });
+          contactInputs.current.email?.focus();
           return;
         }
         if (bookingError.message.includes("Too many pending requests")) {
@@ -550,6 +640,7 @@ export function BookingPage({
   }
 
   function selectDate(value: string) {
+    dateChosenByCustomer.current = true;
     setDate(value);
     setSelectedSlot(null);
     bookingRequestKey.current = null;
@@ -674,6 +765,39 @@ export function BookingPage({
   const progressLabel = t("booking.stepOf")
     .replace("{current}", String(stepNumber))
     .replace("{total}", String(bookingSteps.length));
+  const availabilityByDate = availableDays
+    ? new Map(availableDays.map((day) => [day.date, day.slotCount]))
+    : undefined;
+  const nearestFree = availableDays
+    ? findFirstAvailableDay(availableDays)
+    : null;
+  const nextFreeDay = availableDays
+    ? findNextAvailableDay(availableDays, date)
+    : null;
+  const nearestFreeStart = nearestFree?.firstStartsAt
+    ? new Date(nearestFree.firstStartsAt)
+    : null;
+  const showNearestFree =
+    nearestFreeStart !== null &&
+    (!selectedSlot ||
+      new Date(selectedSlot.startsAt).getTime() !== nearestFreeStart.getTime());
+
+  function pickNearestFree() {
+    if (!nearestFree?.firstStartsAt || !nearestFreeStart) return;
+    const sameDaySlot = slots.find(
+      (slot) =>
+        new Date(slot.startsAt).getTime() === nearestFreeStart.getTime(),
+    );
+    if (nearestFree.date === date && sameDaySlot) {
+      setSelectedSlot(sameDaySlot);
+      setError(null);
+      bookingRequestKey.current = null;
+      return;
+    }
+    pendingSlotStart.current = nearestFree.firstStartsAt;
+    selectDate(nearestFree.date);
+  }
+
   const slotGroups = groupSlotsByDayPart(slots, (slot) =>
     new Date(slot.startsAt).getHours(),
   );
@@ -753,10 +877,35 @@ export function BookingPage({
             </div>
 
             <div className="booking-section time-step">
+              {showNearestFree && nearestFreeStart ? (
+                <button
+                  className="nearest-free"
+                  onClick={pickNearestFree}
+                  type="button"
+                >
+                  <span className="nearest-free-copy">
+                    {t("booking.nearestFree")}
+                    <strong>
+                      {formatDate(nearestFreeStart, locale, {
+                        day: "numeric",
+                        month: "numeric",
+                        weekday: "short",
+                      })}
+                      {" · "}
+                      {formatTime(nearestFreeStart, locale)}
+                    </strong>
+                  </span>
+                  <span className="nearest-free-action">
+                    {t("booking.pick")}
+                  </span>
+                </button>
+              ) : null}
               <label htmlFor="booking-date">
                 <h3>{t("booking.chooseDate")}</h3>
               </label>
               <BookingDateStrip
+                availability={availabilityByDate}
+                fullDayLabel={t("booking.dayFull")}
                 locale={locale}
                 onSelect={selectDate}
                 selectedDate={date}
@@ -789,13 +938,25 @@ export function BookingPage({
               {!isLoadingSlots && slots.length === 0 && (
                 <div className="empty-state">
                   <p>{noSlotsForSelectedDate}</p>
-                  <button
-                    className="secondary-button neutral-button"
-                    onClick={() => selectDate(getFollowingBookableDate(date))}
-                    type="button"
-                  >
-                    {t("booking.chooseAnotherDate")}
-                  </button>
+                  {availabilityByDate?.has(date) && !nextFreeDay ? (
+                    <p>{t("booking.noFreeTimeSoon")}</p>
+                  ) : (
+                    <button
+                      className="secondary-button neutral-button"
+                      onClick={() =>
+                        selectDate(
+                          nextFreeDay?.date ?? getFollowingBookableDate(date),
+                        )
+                      }
+                      type="button"
+                    >
+                      {t(
+                        nextFreeDay
+                          ? "booking.nextFreeDay"
+                          : "booking.chooseAnotherDate",
+                      )}
+                    </button>
+                  )}
                 </div>
               )}
               {slotGroups.map((group) => (
@@ -942,6 +1103,9 @@ export function BookingPage({
                     contactInputs.current.email = element;
                   }}
                   label={t("booking.email")}
+                  optionalLabel={
+                    bookingEmailsEnabled ? undefined : t("booking.optional")
+                  }
                   onChange={(value) => {
                     setEmail(value);
                     clearContactError("email");
