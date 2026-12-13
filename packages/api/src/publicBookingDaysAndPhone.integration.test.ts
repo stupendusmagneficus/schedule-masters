@@ -157,12 +157,18 @@ contract(
       const phoneOnly = { email: "", phone: "+420 777 123 456" };
       const first = await book("2030-01-07T08:00:00Z", phoneOnly);
       expect(first.error).toBeNull();
-      const customer = await admin
+      const appointment = await admin
         .from("appointments")
-        .select("customers(email, phone)")
+        .select("customer_id")
         .eq("id", (first.data as { id: string }).id)
         .single();
-      expect(customer.data?.customers).toMatchObject({
+      expect(appointment.error).toBeNull();
+      const customer = await admin
+        .from("customers")
+        .select("email, phone")
+        .eq("id", appointment.data?.customer_id as string)
+        .single();
+      expect(customer.data).toMatchObject({
         email: null,
         phone: "+420 777 123 456",
       });

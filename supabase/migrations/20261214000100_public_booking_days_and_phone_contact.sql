@@ -26,8 +26,7 @@ begin
     or p_days is null
     or p_days < 1
     or p_days > 31
-    or p_from < current_date - 1
-    or p_from > current_date + 366 then
+    or p_from < current_date - 1 then
     raise exception 'Invalid availability window';
   end if;
   if p_service_ids is null
