@@ -45,8 +45,8 @@ query through the app or the public API.
 - The median ignores requests that nobody has decided yet, so a growing
   backlog can hide behind a good median. Check the closure rate and pending
   count next to it.
-- Appointments are never deleted by the app, but data retention may remove old
-  rows; run the query on recent weeks.
+- Scheduled data retention can remove old rows, so run the query on recent
+  weeks.
 
 ## Sample output
 
