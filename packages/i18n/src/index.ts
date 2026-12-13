@@ -85,6 +85,8 @@ export type MessageKey =
   | "workspace.pricePlaceholder"
   | "workspace.durationPlaceholder"
   | "workspace.bookingIntervalLabel"
+  | "workspace.bookingAutoConfirmLabel"
+  | "workspace.bookingAutoConfirmHint"
   | "workspace.bookingIntervalHelp"
   | "workspace.bookingInterval15"
   | "workspace.bookingInterval30"
@@ -303,6 +305,8 @@ export type MessageKey =
   | "mobile.appointmentTime"
   | "mobile.appointmentService"
   | "mobile.appointmentPrice"
+  | "mobile.appointmentOriginalPrice"
+  | "mobile.appointmentDiscount"
   | "mobile.appointmentContact"
   | "mobile.customerContactLoading"
   | "mobile.customerContactLoadFailed"
@@ -387,6 +391,10 @@ export type MessageKey =
   | "mobile.customerNoteShowMore"
   | "mobile.customerNoteShowLess"
   | "mobile.customerNote"
+  | "mobile.customerRegularDiscount"
+  | "mobile.customerRegularDiscountHint"
+  | "mobile.customerRegularDiscountSave"
+  | "mobile.customerRegularDiscountFailed"
   | "mobile.customerDelete"
   | "mobile.customerDeleteConfirm"
   | "mobile.customerDeleteConfirmAction"
@@ -473,6 +481,13 @@ export type MessageKey =
   | "mobile.manualBookingServiceLimitReached"
   | "mobile.manualBookingCurrencyMismatch"
   | "mobile.manualBookingTotal"
+  | "mobile.manualBookingServicePrice"
+  | "mobile.manualBookingEditPriceHint"
+  | "mobile.manualBookingDiscount"
+  | "mobile.manualBookingDiscountInvalid"
+  | "mobile.manualBookingListTotal"
+  | "mobile.manualBookingDiscountAmount"
+  | "mobile.manualBookingFinalTotal"
   | "mobile.manualBookingDate"
   | "mobile.manualBookingTime"
   | "mobile.manualBookingNoSlots"
@@ -686,6 +701,7 @@ export type MessageKey =
   | "booking.confirm"
   | "booking.confirmed"
   | "booking.requestReceived"
+  | "booking.autoConfirmedNotice"
   | "booking.pendingConfirmation"
   | "booking.close"
   | "booking.privacyPolicy"
@@ -804,6 +820,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.pricePlaceholder": "Цена в Kč",
     "workspace.durationPlaceholder": "Длительность, минут",
     "workspace.bookingIntervalLabel": "Интервал начала онлайн-записи",
+    "workspace.bookingAutoConfirmLabel":
+      "Подтверждать онлайн-записи автоматически",
+    "workspace.bookingAutoConfirmHint":
+      "Клиент сразу получает подтверждённую запись. Если выключено, каждая заявка ждёт вашего подтверждения.",
     "workspace.bookingIntervalHelp":
       "Шаг задаёт время начала онлайн-записи. При создании записи вы сначала видите те же времена, а любое время с шагом 15 минут доступно по кнопке «Другое время». Длительность задаётся отдельно у каждой услуги.",
     "workspace.bookingInterval15": "Каждые 15 мин",
@@ -1075,6 +1095,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.appointmentTime": "Время",
     "mobile.appointmentService": "Услуга",
     "mobile.appointmentPrice": "Стоимость",
+    "mobile.appointmentOriginalPrice": "Цена до скидки",
+    "mobile.appointmentDiscount": "Скидка",
     "mobile.appointmentContact": "Связь с клиентом",
     "mobile.customerContactLoading": "Загружаем номер телефона…",
     "mobile.customerContactLoadFailed": "Не удалось загрузить контакт клиента.",
@@ -1179,6 +1201,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.customerNoteShowMore": "Показать полностью",
     "mobile.customerNoteShowLess": "Свернуть заметку",
     "mobile.customerNote": "Заметка мастера",
+    "mobile.customerRegularDiscount": "Постоянная скидка, %",
+    "mobile.customerRegularDiscountHint":
+      "Подставляется как скидка при записи этого клиента. В записи её можно изменить.",
+    "mobile.customerRegularDiscountSave": "Сохранить скидку",
+    "mobile.customerRegularDiscountFailed":
+      "Не удалось сохранить скидку. Попробуйте ещё раз.",
     "mobile.customerDelete": "Удалить клиента",
     "mobile.customerDeleteConfirm":
       "Контактные данные и заметки клиента будут удалены. История записей и финансовые суммы останутся в обезличенном виде.",
@@ -1281,6 +1309,14 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingCurrencyMismatch":
       "В одной записи можно объединить услуги только в одной валюте.",
     "mobile.manualBookingTotal": "итого",
+    "mobile.manualBookingServicePrice": "Цена для этой записи",
+    "mobile.manualBookingEditPriceHint": "Изменить цену только для этой записи",
+    "mobile.manualBookingDiscount": "Скидка, %",
+    "mobile.manualBookingDiscountInvalid":
+      "Скидка должна быть целым числом от 0 до 100.",
+    "mobile.manualBookingListTotal": "Цена до скидки",
+    "mobile.manualBookingDiscountAmount": "Скидка",
+    "mobile.manualBookingFinalTotal": "Итоговая цена",
     "mobile.manualBookingDate": "Дата *",
     "mobile.manualBookingTime": "Свободное время *",
     "mobile.manualBookingNoSlots": "На эту дату нет свободных окон.",
@@ -1537,6 +1573,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.confirm": "Подтвердить запись",
     "booking.confirmed": "Запись подтверждена",
     "booking.requestReceived": "Заявка на запись отправлена",
+    "booking.autoConfirmedNotice":
+      "Ваша запись подтверждена. Мы отправили детали на вашу почту.",
     "booking.pendingConfirmation":
       "Мастер подтвердит время и свяжется с вами. С вопросами обращайтесь напрямую к мастеру.",
     "booking.close": "Закрыть",
@@ -1657,6 +1695,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.pricePlaceholder": "Cena v Kč",
     "workspace.durationPlaceholder": "Délka, minuty",
     "workspace.bookingIntervalLabel": "Rozestup začátků online rezervací",
+    "workspace.bookingAutoConfirmLabel":
+      "Potvrzovat online rezervace automaticky",
+    "workspace.bookingAutoConfirmHint":
+      "Klient dostane potvrzenou rezervaci hned. Když je vypnuto, každá žádost čeká na vaše potvrzení.",
     "workspace.bookingIntervalHelp":
       "Určuje časy začátku online rezervací. Při vytváření rezervace nejdřív uvidíte stejné časy, jakýkoli čas po 15 minutách najdete pod tlačítkem „Jiný čas“. Délka se nastavuje zvlášť u každé služby.",
     "workspace.bookingInterval15": "Každých 15 min",
@@ -1924,6 +1966,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.appointmentTime": "Čas",
     "mobile.appointmentService": "Služba",
     "mobile.appointmentPrice": "Cena",
+    "mobile.appointmentOriginalPrice": "Cena před slevou",
+    "mobile.appointmentDiscount": "Sleva",
     "mobile.appointmentContact": "Kontakt na klienta",
     "mobile.customerContactLoading": "Načítání telefonního čísla…",
     "mobile.customerContactLoadFailed": "Kontakt klienta se nepodařilo načíst.",
@@ -2030,6 +2074,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.customerNoteShowMore": "Zobrazit celé",
     "mobile.customerNoteShowLess": "Skrýt poznámku",
     "mobile.customerNote": "Poznámka mistra",
+    "mobile.customerRegularDiscount": "Stálá sleva, %",
+    "mobile.customerRegularDiscountHint":
+      "Předvyplní se jako sleva při rezervaci tohoto klienta. U rezervace ji můžete změnit.",
+    "mobile.customerRegularDiscountSave": "Uložit slevu",
+    "mobile.customerRegularDiscountFailed":
+      "Slevu se nepodařilo uložit. Zkuste to znovu.",
     "mobile.customerDelete": "Odstranit klienta",
     "mobile.customerDeleteConfirm":
       "Kontaktní údaje a poznámky klienta budou odstraněny. Historie rezervací a finanční součty zůstanou anonymizované.",
@@ -2131,6 +2181,14 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingCurrencyMismatch":
       "V jedné rezervaci lze kombinovat pouze služby ve stejné měně.",
     "mobile.manualBookingTotal": "celkem",
+    "mobile.manualBookingServicePrice": "Cena pro tuto rezervaci",
+    "mobile.manualBookingEditPriceHint": "Změnit cenu jen pro tuto rezervaci",
+    "mobile.manualBookingDiscount": "Sleva, %",
+    "mobile.manualBookingDiscountInvalid":
+      "Sleva musí být celé číslo od 0 do 100.",
+    "mobile.manualBookingListTotal": "Cena před slevou",
+    "mobile.manualBookingDiscountAmount": "Sleva",
+    "mobile.manualBookingFinalTotal": "Konečná cena",
     "mobile.manualBookingDate": "Datum *",
     "mobile.manualBookingTime": "Volný termín *",
     "mobile.manualBookingNoSlots": "Pro toto datum nejsou volné termíny.",
@@ -2382,6 +2440,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.confirm": "Potvrdit rezervaci",
     "booking.confirmed": "Rezervace potvrzena",
     "booking.requestReceived": "Žádost o rezervaci byla odeslána",
+    "booking.autoConfirmedNotice":
+      "Vaše rezervace je potvrzená. Podrobnosti jsme vám poslali e-mailem.",
     "booking.pendingConfirmation":
       "Mistr termín potvrdí a ozve se vám. S dotazy se obraťte přímo na mistra.",
     "booking.close": "Zavřít",
@@ -2501,6 +2561,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.pricePlaceholder": "Price in CZK",
     "workspace.durationPlaceholder": "Duration in minutes",
     "workspace.bookingIntervalLabel": "Online booking start interval",
+    "workspace.bookingAutoConfirmLabel":
+      "Confirm online bookings automatically",
+    "workspace.bookingAutoConfirmHint":
+      "Clients get a confirmed booking right away. When off, every request waits for your confirmation.",
     "workspace.bookingIntervalHelp":
       "This sets online booking start times. When you create a booking, you see the same times first, and any 15-minute time is one tap away under “Other time”. Service duration is set separately for each service.",
     "workspace.bookingInterval15": "Every 15 min",
@@ -2772,6 +2836,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.appointmentTime": "Time",
     "mobile.appointmentService": "Service",
     "mobile.appointmentPrice": "Price",
+    "mobile.appointmentOriginalPrice": "Price before discount",
+    "mobile.appointmentDiscount": "Discount",
     "mobile.appointmentContact": "Contact customer",
     "mobile.customerContactLoading": "Loading phone number…",
     "mobile.customerContactLoadFailed":
@@ -2877,6 +2943,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.customerNoteShowMore": "Show full note",
     "mobile.customerNoteShowLess": "Collapse note",
     "mobile.customerNote": "Master's note",
+    "mobile.customerRegularDiscount": "Regular discount, %",
+    "mobile.customerRegularDiscountHint":
+      "Pre-filled as the discount when you book this client. You can change it per booking.",
+    "mobile.customerRegularDiscountSave": "Save discount",
+    "mobile.customerRegularDiscountFailed":
+      "Could not save the discount. Try again.",
     "mobile.customerDelete": "Delete customer",
     "mobile.customerDeleteConfirm":
       "The customer's contact details and notes will be removed. Appointment history and financial totals will remain anonymized.",
@@ -2978,6 +3050,15 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingCurrencyMismatch":
       "Services in one booking must use the same currency.",
     "mobile.manualBookingTotal": "total",
+    "mobile.manualBookingServicePrice": "Price for this booking",
+    "mobile.manualBookingEditPriceHint":
+      "Change the price for this booking only",
+    "mobile.manualBookingDiscount": "Discount, %",
+    "mobile.manualBookingDiscountInvalid":
+      "Discount must be a whole number from 0 to 100.",
+    "mobile.manualBookingListTotal": "Price before discount",
+    "mobile.manualBookingDiscountAmount": "Discount",
+    "mobile.manualBookingFinalTotal": "Final price",
     "mobile.manualBookingDate": "Date *",
     "mobile.manualBookingTime": "Available time *",
     "mobile.manualBookingNoSlots": "There are no available times on this date.",
@@ -3234,6 +3315,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.confirm": "Confirm booking",
     "booking.confirmed": "Booking confirmed",
     "booking.requestReceived": "Booking request sent",
+    "booking.autoConfirmedNotice":
+      "Your booking is confirmed. We have emailed you the details.",
     "booking.pendingConfirmation":
       "The professional will confirm this time and contact you. For questions, reach out to them directly.",
     "booking.close": "Close",

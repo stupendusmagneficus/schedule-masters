@@ -253,10 +253,12 @@ export type Database = {
           customer_locale: string
           customer_note: string | null
           customer_notification_consent_at: string | null
+          discount_percent: number | null
           duration_minutes_snapshot: number
           email_revision: number
           ends_at: string
           id: string
+          list_price_amount_snapshot: number | null
           master_note: string | null
           occupied_range: unknown
           paid_amount: number
@@ -283,10 +285,12 @@ export type Database = {
           customer_locale?: string
           customer_note?: string | null
           customer_notification_consent_at?: string | null
+          discount_percent?: number | null
           duration_minutes_snapshot: number
           email_revision?: number
           ends_at: string
           id?: string
+          list_price_amount_snapshot?: number | null
           master_note?: string | null
           occupied_range: unknown
           paid_amount?: number
@@ -313,10 +317,12 @@ export type Database = {
           customer_locale?: string
           customer_note?: string | null
           customer_notification_consent_at?: string | null
+          discount_percent?: number | null
           duration_minutes_snapshot?: number
           email_revision?: number
           ends_at?: string
           id?: string
+          list_price_amount_snapshot?: number | null
           master_note?: string | null
           occupied_range?: unknown
           paid_amount?: number
@@ -690,6 +696,7 @@ export type Database = {
           normalized_phone: string | null
           notes: string | null
           phone: string | null
+          regular_discount_percent: number | null
           updated_at: string
           workspace_id: string
         }
@@ -706,6 +713,7 @@ export type Database = {
           normalized_phone?: string | null
           notes?: string | null
           phone?: string | null
+          regular_discount_percent?: number | null
           updated_at?: string
           workspace_id: string
         }
@@ -722,6 +730,7 @@ export type Database = {
           normalized_phone?: string | null
           notes?: string | null
           phone?: string | null
+          regular_discount_percent?: number | null
           updated_at?: string
           workspace_id?: string
         }
@@ -1361,6 +1370,7 @@ export type Database = {
           id: string
           locale: string
           name: string
+          public_booking_auto_confirm: boolean
           public_booking_min_notice_minutes: number
           slug: string
           status: Database["public"]["Enums"]["workspace_status"]
@@ -1373,6 +1383,7 @@ export type Database = {
           id?: string
           locale?: string
           name: string
+          public_booking_auto_confirm?: boolean
           public_booking_min_notice_minutes?: number
           slug: string
           status?: Database["public"]["Enums"]["workspace_status"]
@@ -1385,6 +1396,7 @@ export type Database = {
           id?: string
           locale?: string
           name?: string
+          public_booking_auto_confirm?: boolean
           public_booking_min_notice_minutes?: number
           slug?: string
           status?: Database["public"]["Enums"]["workspace_status"]
@@ -1527,11 +1539,13 @@ export type Database = {
       create_master_booking_with_services: {
         Args: {
           p_customer_id?: string
+          p_discount_percent?: number
           p_email?: string
           p_idempotency_key: string
           p_master_note?: string
           p_name?: string
           p_phone?: string
+          p_price_amounts?: number[]
           p_service_ids: string[]
           p_starts_at: string
           p_workspace_id: string
@@ -1541,6 +1555,7 @@ export type Database = {
       create_master_recurring_bookings: {
         Args: {
           p_customer_id?: string
+          p_discount_percent?: number
           p_email?: string
           p_excluded_dates?: string[]
           p_idempotency_key: string
@@ -1549,6 +1564,7 @@ export type Database = {
           p_name?: string
           p_occurrence_count: number
           p_phone?: string
+          p_price_amounts?: number[]
           p_service_ids: string[]
           p_starts_at: string
           p_workspace_id: string
@@ -1696,6 +1712,7 @@ export type Database = {
           name: string
           notes: string | null
           phone: string | null
+          regular_discount_percent: number | null
         }[]
       }
       get_master_finance_report: {
@@ -1814,11 +1831,13 @@ export type Database = {
           currency: string
           customer_id: string
           customer_name: string
+          discount_percent: number | null
           duration_minutes: number
           ends_at: string
           id: string
           is_new_customer: boolean
           is_returning_customer: boolean
+          list_price_amount: number | null
           master_note: string
           occupied_ends_at: string
           occupied_starts_at: string
@@ -1849,6 +1868,7 @@ export type Database = {
           name: string
           notes: string | null
           phone: string | null
+          regular_discount_percent: number | null
         }[]
       }
       list_master_customer_history: {
@@ -1857,9 +1877,11 @@ export type Database = {
           currency: string
           customer_id: string
           customer_name: string
+          discount_percent: number | null
           duration_minutes: number
           ends_at: string
           id: string
+          list_price_amount: number | null
           master_note: string
           paid_amount: number
           price_amount: number
@@ -1876,6 +1898,7 @@ export type Database = {
           id: string
           name: string
           phone: string
+          regular_discount_percent: number | null
         }[]
       }
       list_master_pending_booking_requests: {
@@ -2044,6 +2067,14 @@ export type Database = {
         Args: { p_overrides: Json; p_workspace_id: string }
         Returns: Json
       }
+      set_master_customer_regular_discount: {
+        Args: {
+          p_customer_id: string
+          p_percent: number
+          p_workspace_id: string
+        }
+        Returns: number
+      }
       set_master_push_preferences: {
         Args: {
           p_close_day?: boolean
@@ -2110,6 +2141,7 @@ export type Database = {
       }
       update_master_workspace_preferences: {
         Args: {
+          p_auto_confirm?: boolean
           p_booking_interval_minutes: number
           p_name: string
           p_notice_minutes: number

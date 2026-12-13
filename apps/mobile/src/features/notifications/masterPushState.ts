@@ -45,7 +45,12 @@ export function getNotificationRoute(data: unknown): NotificationRoute | null {
     return isPayloadDate(date) ? { kind: "day", date } : { kind: "today" };
   }
   if (type === "new_request") return { kind: "bookingRequests" };
-  if (type === "customer_cancelled" || type === "customer_confirmed") {
+  // An automatically confirmed booking is already on the calendar.
+  if (
+    type === "customer_cancelled" ||
+    type === "customer_confirmed" ||
+    type === "new_confirmed_booking"
+  ) {
     return { kind: "today" };
   }
   return null;

@@ -1,12 +1,7 @@
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import type { Database } from "@schedule-app/api";
 import type { MessageKey, SupportedLocale } from "@schedule-app/i18n";
-import {
-  formatCurrency,
-  formatDate,
-  formatDuration,
-  formatTime,
-} from "@schedule-app/i18n";
+import { formatDate, formatDuration, formatTime } from "@schedule-app/i18n";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -18,6 +13,11 @@ import {
   TextInput,
   View,
 } from "react-native";
+import {
+  computeBookingPrice,
+  parseDiscountInput,
+  resolveLinePrice,
+} from "../features/appointments/bookingPrice";
 import { getLastCustomerServiceIds } from "../features/appointments/lastCustomerService";
 import {
   createIdempotencyKey,
@@ -54,6 +54,7 @@ import type { Service, Workspace } from "../types";
 import { ActionButton } from "./ActionButton";
 import { DateTimePickerField } from "./DateTimePickerField";
 import { FullscreenModal } from "./FullscreenModal";
+import { ManualBookingPriceSummary } from "./ManualBookingPriceSummary";
 import { ManualBookingServicesField } from "./ManualBookingServicesField";
 import { SlotGrid } from "./SlotGrid";
 
@@ -68,7 +69,10 @@ type ManualBookingModalProps = {
   readonly initialCustomer?: Pick<
     CustomerProfile,
     "email" | "name" | "phone"
-  > & { readonly id: string | null };
+  > & {
+    readonly id: string | null;
+    readonly regular_discount_percent?: number | null;
+  };
   readonly services: readonly Service[];
   readonly t: (key: MessageKey) => string;
   readonly visible: boolean;
@@ -177,6 +181,9 @@ export function ManualBookingModal({
       email: initialCustomer?.email ?? "",
       name: initialCustomer?.name ?? "",
       phone: initialCustomer?.phone ?? "",
+      discountPercent: regularDiscountText(
+        initialCustomer?.regular_discount_percent,
+      ),
     });
     const prefill = {
       hasCustomer: Boolean(initialCustomer),
@@ -407,6 +414,15 @@ export function ManualBookingModal({
       email: customer.email ?? "",
       name: customer.name,
       phone: customer.phone ?? "",
+      discountPercent: regularDiscountText(customer.regular_discount_percent),
+    });
+  }
+
+  function changeServicePrice(serviceId: string, price: number | null) {
+    const rest = { ...draft.priceOverrides };
+    delete rest[serviceId];
+    updateDraft({
+      priceOverrides: price === null ? rest : { ...rest, [serviceId]: price },
     });
   }
 
@@ -453,7 +469,9 @@ export function ManualBookingModal({
           nextValidationError,
         )
           ? "time"
-          : "customer",
+          : nextValidationError === "discount"
+            ? "review"
+            : "customer",
       );
       return;
     }
@@ -466,6 +484,7 @@ export function ManualBookingModal({
             client,
             workspace.id,
             draft,
+            services,
             recurrenceIntervalWeeks,
             recurrenceCount,
             excludedRecurrenceDates,
@@ -477,6 +496,7 @@ export function ManualBookingModal({
                 client,
                 workspace.id,
                 draft,
+                services,
                 idempotencyKey,
               )
             ).id as string,
@@ -492,6 +512,13 @@ export function ManualBookingModal({
   }
 
   const selectedCustomerId = draft.customerId;
+  const discount = parseDiscountInput(draft.discountPercent);
+  const priceBreakdown = computeBookingPrice(
+    selectedServices.map((service) =>
+      resolveLinePrice(service, draft.priceOverrides),
+    ),
+    discount.valid ? discount.percent : null,
+  );
   const errorMessage = validationError
     ? validationMessage(validationError, t)
     : error;
@@ -602,6 +629,7 @@ export function ManualBookingModal({
               isLoadingSlots={isLoadingSlots}
               locale={locale}
               onChangeDate={(date) => updateDraft({ date })}
+              onChangePrice={changeServicePrice}
               onChangeServices={selectServices}
               onSelectSlot={(startsAt) => updateDraft({ startsAt })}
               services={services}
@@ -644,6 +672,17 @@ export function ManualBookingModal({
 
           {step === "review" ? (
             <>
+              <ManualBookingPriceSummary
+                breakdown={priceBreakdown}
+                currency={selectedServices[0]?.currency ?? "CZK"}
+                discountInvalid={!discount.valid}
+                discountText={draft.discountPercent}
+                locale={locale}
+                onChangeDiscount={(value) =>
+                  updateDraft({ discountPercent: value.replace(/\D/g, "") })
+                }
+                t={t}
+              />
               <Field
                 label={t("mobile.manualBookingNote")}
                 multiline
@@ -817,6 +856,7 @@ function TimeStep({
   isLoadingSlots,
   locale,
   onChangeDate,
+  onChangePrice,
   onChangeServices,
   onSelectSlot,
   services,
@@ -829,6 +869,7 @@ function TimeStep({
   readonly isLoadingSlots: boolean;
   readonly locale: SupportedLocale;
   readonly onChangeDate: (date: string) => void;
+  readonly onChangePrice: (serviceId: string, price: number | null) => void;
   readonly onChangeServices: (serviceIds: string[]) => void;
   readonly onSelectSlot: (startsAt: string) => void;
   readonly services: readonly Service[];
@@ -843,6 +884,8 @@ function TimeStep({
           <ManualBookingServicesField
             locale={locale}
             onChange={onChangeServices}
+            onChangePrice={onChangePrice}
+            priceOverrides={draft.priceOverrides}
             services={services}
             serviceIds={draft.serviceIds}
             t={t}
@@ -1030,11 +1073,6 @@ function ReviewStep({
     (total, service) => total + service.duration_minutes,
     0,
   );
-  const price = selectedServices.reduce(
-    (total, service) => total + service.price_amount,
-    0,
-  );
-  const currency = selectedServices[0]?.currency ?? "CZK";
   const fallbackEndsAt = new Date(
     new Date(draft.startsAt).getTime() + duration * 60_000,
   ).toISOString();
@@ -1068,7 +1106,6 @@ function ReviewStep({
       })}`,
     ],
     [t("mobile.manualBookingDuration"), formatDuration(duration, locale)],
-    [t("mobile.manualBookingPrice"), formatCurrency(price, locale, currency)],
   ];
 
   return (
@@ -1154,6 +1191,10 @@ function ModeButton({
   );
 }
 
+function regularDiscountText(percent: number | null | undefined): string {
+  return percent ? String(percent) : "";
+}
+
 function createInitialDraft(
   service: Service | null,
   date: string,
@@ -1162,10 +1203,12 @@ function createInitialDraft(
   return {
     customerId: null,
     date,
+    discountPercent: "",
     email: "",
     masterNote: "",
     name: "",
     phone: "",
+    priceOverrides: {},
     serviceIds: service ? [service.id] : [],
     startsAt: startsAt ?? "",
   };
@@ -1203,6 +1246,7 @@ function validationMessage(
 ): string {
   const keys: Record<ManualBookingValidationError, MessageKey> = {
     date: "mobile.manualBookingDateInvalid",
+    discount: "mobile.manualBookingDiscountInvalid",
     email: "mobile.manualBookingEmailInvalid",
     name: "mobile.manualBookingNameRequired",
     services: "mobile.manualBookingServicesRequired",

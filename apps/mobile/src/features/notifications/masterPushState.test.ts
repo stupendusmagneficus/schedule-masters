@@ -18,14 +18,15 @@ describe("getNotificationRoute", () => {
     ).toEqual({ kind: "bookingRequests" });
   });
 
-  it.each(["customer_cancelled", "customer_confirmed"])(
-    "opens the day view for %s",
-    (type) => {
-      expect(
-        getNotificationRoute({ type, appointmentId: "a1", workspaceId: "w1" }),
-      ).toEqual({ kind: "today" });
-    },
-  );
+  it.each([
+    "customer_cancelled",
+    "customer_confirmed",
+    "new_confirmed_booking",
+  ])("opens the day view for %s", (type) => {
+    expect(
+      getNotificationRoute({ type, appointmentId: "a1", workspaceId: "w1" }),
+    ).toEqual({ kind: "today" });
+  });
 
   it("opens today for the morning summary", () => {
     expect(

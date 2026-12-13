@@ -6,6 +6,7 @@ import {
   getCustomerProfile,
   listCustomerDirectory,
   listCustomerHistory,
+  setCustomerRegularDiscount,
 } from "./customerDirectory";
 
 describe("customer directory data access", () => {
@@ -123,5 +124,33 @@ describe("customer directory data access", () => {
     await expect(
       anonymizeCustomer(client, "workspace-a", "customer-a"),
     ).rejects.toThrow("Permission denied");
+  });
+
+  it("saves the regular discount, clearing it with null", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: 15, error: null });
+    const client = { rpc } as unknown as SupabaseClient<Database>;
+
+    await expect(
+      setCustomerRegularDiscount(client, "workspace-a", "customer-a", 15),
+    ).resolves.toBe(15);
+    await setCustomerRegularDiscount(client, "workspace-a", "customer-a", null);
+    expect(rpc).toHaveBeenLastCalledWith(
+      "set_master_customer_regular_discount",
+      {
+        p_customer_id: "customer-a",
+        p_percent: 0,
+        p_workspace_id: "workspace-a",
+      },
+    );
+  });
+
+  it("surfaces a failed regular discount save", async () => {
+    const rpc = vi
+      .fn()
+      .mockResolvedValue({ data: null, error: { message: "denied" } });
+    const client = { rpc } as unknown as SupabaseClient<Database>;
+    await expect(
+      setCustomerRegularDiscount(client, "workspace-a", "customer-a", 5),
+    ).rejects.toThrow("denied");
   });
 });

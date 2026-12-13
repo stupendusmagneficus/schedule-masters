@@ -1,6 +1,7 @@
 export type PushLocale = "en" | "cz" | "sk" | "ru" | "uk";
 export type PushEvent =
   | "new_request"
+  | "new_confirmed_booking"
   | "customer_cancelled"
   | "customer_confirmed"
   | "morning_summary"
@@ -30,6 +31,7 @@ export const pushLocales: readonly PushLocale[] = [
 ];
 export const pushEvents: readonly PushEvent[] = [
   "new_request",
+  "new_confirmed_booking",
   "customer_cancelled",
   "customer_confirmed",
   "morning_summary",
@@ -39,6 +41,7 @@ export const pushEvents: readonly PushEvent[] = [
 const titles: Record<PushLocale, Record<PushEvent, string>> = {
   en: {
     new_request: "New booking request",
+    new_confirmed_booking: "New confirmed booking",
     customer_cancelled: "Client cancelled a booking",
     customer_confirmed: "Client confirmed a booking",
     morning_summary: "Morning summary",
@@ -46,6 +49,7 @@ const titles: Record<PushLocale, Record<PushEvent, string>> = {
   },
   cz: {
     new_request: "Nová žádost o rezervaci",
+    new_confirmed_booking: "Nová potvrzená rezervace",
     customer_cancelled: "Klient zrušil rezervaci",
     customer_confirmed: "Klient potvrdil rezervaci",
     morning_summary: "Ranní přehled",
@@ -53,6 +57,7 @@ const titles: Record<PushLocale, Record<PushEvent, string>> = {
   },
   sk: {
     new_request: "Nová žiadosť o rezerváciu",
+    new_confirmed_booking: "Nová potvrdená rezervácia",
     customer_cancelled: "Klient zrušil rezerváciu",
     customer_confirmed: "Klient potvrdil rezerváciu",
     morning_summary: "Ranný prehľad",
@@ -60,6 +65,7 @@ const titles: Record<PushLocale, Record<PushEvent, string>> = {
   },
   ru: {
     new_request: "Новая заявка",
+    new_confirmed_booking: "Новая подтверждённая запись",
     customer_cancelled: "Клиент отменил запись",
     customer_confirmed: "Клиент подтвердил запись",
     morning_summary: "Утренняя сводка",
@@ -67,6 +73,7 @@ const titles: Record<PushLocale, Record<PushEvent, string>> = {
   },
   uk: {
     new_request: "Нова заявка",
+    new_confirmed_booking: "Новий підтверджений запис",
     customer_cancelled: "Клієнт скасував запис",
     customer_confirmed: "Клієнт підтвердив запис",
     morning_summary: "Ранкове зведення",

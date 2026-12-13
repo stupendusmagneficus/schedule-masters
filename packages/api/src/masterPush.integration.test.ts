@@ -345,6 +345,44 @@ describe("master push notifications", () => {
   );
 
   contract(
+    "pushes an automatically confirmed online booking as a new confirmed booking",
+    async () => {
+      const f = await fixture();
+      try {
+        const token = await f.register();
+        await f.admin
+          .from("workspaces")
+          .update({ public_booking_auto_confirm: true })
+          .eq("id", f.workspaceId);
+        const autoConfirmed = await f.publicBooking("2030-01-07T09:00:00Z");
+        expect(
+          (await f.outbox()).map((row) => [row.appointment_id, row.event]),
+        ).toEqual([[autoConfirmed, "new_confirmed_booking"]]);
+
+        const [job] = await f.claim();
+        const prepared = await f.prepare(job.id, 1);
+        expect(prepared).toMatchObject({
+          appointmentId: autoConfirmed,
+          badge: 0,
+          deliver: true,
+          event: "new_confirmed_booking",
+          tokens: [token],
+        });
+
+        // Cancelling it before delivery makes the push stale.
+        await f.owner.client.rpc("set_appointment_status", {
+          p_appointment_id: autoConfirmed,
+          p_status: "cancelled_by_master",
+        });
+        expect(await f.prepare(job.id, 1)).toEqual({ deliver: false });
+      } finally {
+        await f.cleanup();
+      }
+    },
+    30000,
+  );
+
+  contract(
     "supersedes a job after the master acts, when the booking started or when the job is stale",
     async () => {
       const f = await fixture();

@@ -97,14 +97,14 @@ alter table public.master_push_outbox add column local_date date;
 alter table public.master_push_outbox drop constraint master_push_outbox_event_check;
 alter table public.master_push_outbox add constraint master_push_outbox_event_check
   check (event in (
-    'new_request', 'customer_cancelled', 'customer_confirmed',
-    'morning_summary', 'close_day'
+    'new_request', 'new_confirmed_booking', 'customer_cancelled',
+    'customer_confirmed', 'morning_summary', 'close_day'
   ));
 alter table public.master_push_outbox add constraint master_push_outbox_subject_check
   check (
     (event in ('morning_summary', 'close_day')
       and appointment_id is null and local_date is not null)
-    or (event in ('new_request', 'customer_cancelled', 'customer_confirmed')
+    or (event in ('new_request', 'new_confirmed_booking', 'customer_cancelled', 'customer_confirmed')
       and appointment_id is not null)
   );
 
@@ -360,6 +360,7 @@ begin
 
   v_expected := (case v_job.event
     when 'new_request' then 'pending'
+    when 'new_confirmed_booking' then 'confirmed'
     when 'customer_confirmed' then 'confirmed'
     else 'cancelled_by_customer'
   end)::public.appointment_status;

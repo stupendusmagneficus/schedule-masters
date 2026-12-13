@@ -61,3 +61,22 @@ export async function listCustomerHistory(
   if (error) throw new Error(error.message);
   return data ?? [];
 }
+
+/** Saves the client's regular discount; 0 or empty clears it. */
+export async function setCustomerRegularDiscount(
+  client: CustomerDirectoryClient,
+  workspaceId: string,
+  customerId: string,
+  percent: number | null,
+): Promise<number | null> {
+  const { data, error } = await client.rpc(
+    "set_master_customer_regular_discount",
+    {
+      p_customer_id: customerId,
+      p_percent: percent ?? 0,
+      p_workspace_id: workspaceId,
+    },
+  );
+  if (error) throw new Error(error.message);
+  return data;
+}
