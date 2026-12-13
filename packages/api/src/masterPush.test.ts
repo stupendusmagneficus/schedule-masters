@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { registerMasterPushDevice, unregisterMasterPushDevice } from "./index";
+import {
+  getMasterPushPreferences,
+  registerMasterPushDevice,
+  setMasterPushPreferences,
+  unregisterMasterPushDevice,
+} from "./index";
 import type { SupabaseDatabaseClient } from "./supabase/client";
 
 function clientWith(rpc: ReturnType<typeof vi.fn>) {
@@ -73,5 +78,46 @@ describe("unregisterMasterPushDevice", () => {
     await expect(unregisterMasterPushDevice(clientWith(rpc), "x")).rejects.toBe(
       error,
     );
+  });
+});
+
+describe("master push preferences", () => {
+  it("reads the switches and defaults to on", async () => {
+    const rpc = vi
+      .fn()
+      .mockResolvedValueOnce({
+        data: { morningSummary: false, closeDay: true },
+        error: null,
+      })
+      .mockResolvedValueOnce({ data: null, error: null });
+    expect(await getMasterPushPreferences(clientWith(rpc), "w1")).toEqual({
+      morningSummary: false,
+      closeDay: true,
+    });
+    expect(rpc).toHaveBeenCalledWith("get_master_push_preferences", {
+      p_workspace_id: "w1",
+    });
+    expect(await getMasterPushPreferences(clientWith(rpc), "w1")).toEqual({
+      morningSummary: true,
+      closeDay: true,
+    });
+  });
+
+  it("sends only the changed switch and throws database errors", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: { morningSummary: true, closeDay: false },
+      error: null,
+    });
+    await setMasterPushPreferences(clientWith(rpc), "w1", { closeDay: false });
+    expect(rpc).toHaveBeenCalledWith("set_master_push_preferences", {
+      p_workspace_id: "w1",
+      p_morning_summary: undefined,
+      p_close_day: false,
+    });
+    const error = new Error("denied");
+    const failing = vi.fn().mockResolvedValue({ data: null, error });
+    await expect(
+      setMasterPushPreferences(clientWith(failing), "w1", {}),
+    ).rejects.toBe(error);
   });
 });

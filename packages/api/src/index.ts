@@ -4,10 +4,13 @@ export type ApiBoundary = {
 
 export type {
   MasterPushPlatform,
+  MasterPushPreferences,
   RegisterMasterPushDeviceInput,
 } from "./masterPush";
 export {
+  getMasterPushPreferences,
   registerMasterPushDevice,
+  setMasterPushPreferences,
   unregisterMasterPushDevice,
 } from "./masterPush";
 export type {

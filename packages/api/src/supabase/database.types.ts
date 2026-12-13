@@ -782,7 +782,7 @@ export type Database = {
       }
       master_push_outbox: {
         Row: {
-          appointment_id: string
+          appointment_id: string | null
           attempts: number
           available_at: string
           created_at: string
@@ -791,13 +791,14 @@ export type Database = {
           finalized_at: string | null
           id: string
           last_error: string | null
+          local_date: string | null
           processing_at: string | null
           status: string
           ticket_count: number
           workspace_id: string
         }
         Insert: {
-          appointment_id: string
+          appointment_id?: string | null
           attempts?: number
           available_at?: string
           created_at?: string
@@ -806,13 +807,14 @@ export type Database = {
           finalized_at?: string | null
           id?: string
           last_error?: string | null
+          local_date?: string | null
           processing_at?: string | null
           status?: string
           ticket_count?: number
           workspace_id: string
         }
         Update: {
-          appointment_id?: string
+          appointment_id?: string | null
           attempts?: number
           available_at?: string
           created_at?: string
@@ -821,6 +823,7 @@ export type Database = {
           finalized_at?: string | null
           id?: string
           last_error?: string | null
+          local_date?: string | null
           processing_at?: string | null
           status?: string
           ticket_count?: number
@@ -836,6 +839,38 @@ export type Database = {
           },
           {
             foreignKeyName: "master_push_outbox_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      master_push_preferences: {
+        Row: {
+          close_day_enabled: boolean
+          morning_summary_enabled: boolean
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          close_day_enabled?: boolean
+          morning_summary_enabled?: boolean
+          updated_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          close_day_enabled?: boolean
+          morning_summary_enabled?: boolean
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "master_push_preferences_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -1621,6 +1656,7 @@ export type Database = {
         Args: { p_workspace_id: string }
         Returns: undefined
       }
+      enqueue_master_day_pushes: { Args: { p_now?: string }; Returns: number }
       finish_booking_decision_email: {
         Args: {
           p_error?: string
@@ -1711,6 +1747,10 @@ export type Database = {
           ends_at: string
           starts_at: string
         }[]
+      }
+      get_master_push_preferences: {
+        Args: { p_workspace_id: string }
+        Returns: Json
       }
       get_master_reschedule_slot_options: {
         Args: {
@@ -1948,7 +1988,7 @@ export type Database = {
         Returns: Json
       }
       prepare_master_push: {
-        Args: { p_attempt?: number; p_id: string }
+        Args: { p_attempt?: number; p_id: string; p_now?: string }
         Returns: Json
       }
       preview_master_recurring_bookings: {
@@ -2046,6 +2086,14 @@ export type Database = {
           p_workspace_id: string
         }
         Returns: number
+      }
+      set_master_push_preferences: {
+        Args: {
+          p_close_day?: boolean
+          p_morning_summary?: boolean
+          p_workspace_id: string
+        }
+        Returns: Json
       }
       set_master_waiting_list_entry_status: {
         Args: {

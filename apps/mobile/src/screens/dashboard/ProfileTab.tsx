@@ -11,9 +11,14 @@ import { InfoCard } from "../../components/InfoCard";
 import { LocalePicker } from "../../components/LocalePicker";
 import { PublicPageModal } from "../../components/PublicPageModal";
 import { ServiceCatalogRow } from "../../components/ServiceCatalogRow";
-import { SettingsGroup, SettingsRow } from "../../components/SettingsList";
+import {
+  SettingsGroup,
+  SettingsRow,
+  SettingsToggleRow,
+} from "../../components/SettingsList";
 import { WorkspaceSettingsModal } from "../../components/WorkspaceSettingsModal";
 import type { NotificationsRowState } from "../../features/notifications/masterPushState";
+import { useMasterPushPreferences } from "../../features/notifications/useMasterPushPreferences";
 import type { ServiceCatalogController } from "../../features/services/useServiceCatalog";
 import { summarizePublicPage } from "../../features/workspace/publicPageProfile";
 import { summarizeWorkingHours } from "../../features/workspace/workingHoursSummary";
@@ -76,6 +81,11 @@ export function ProfileTab({
     }
   }
 
+  const dayPushes = useMasterPushPreferences({
+    client,
+    enabled: notificationsState === "on",
+    workspaceId: workspace.id,
+  });
   const notificationsValue =
     notificationsState === "on"
       ? t("mobile.notificationsOn")
@@ -221,6 +231,26 @@ export function ProfileTab({
             value={notificationsValue}
             valueTone={notificationsState === "on" ? "accent" : "default"}
           />
+          {notificationsState === "on" && dayPushes.preferences ? (
+            <SettingsToggleRow
+              description={t("mobile.notificationsMorningSummaryHint")}
+              icon="weather-sunset-up"
+              label={t("mobile.notificationsMorningSummary")}
+              onValueChange={(value) =>
+                dayPushes.change({ morningSummary: value })
+              }
+              value={dayPushes.preferences.morningSummary}
+            />
+          ) : null}
+          {notificationsState === "on" && dayPushes.preferences ? (
+            <SettingsToggleRow
+              description={t("mobile.notificationsCloseDayHint")}
+              icon="check-circle-outline"
+              label={t("mobile.notificationsCloseDay")}
+              onValueChange={(value) => dayPushes.change({ closeDay: value })}
+              value={dayPushes.preferences.closeDay}
+            />
+          ) : null}
         </SettingsGroup>
       ) : null}
 

@@ -676,6 +676,12 @@ export const ukrainianMessages: Messages = {
   "mobile.notificationsOpenSettings": "Відкрити налаштування",
   "mobile.notificationsDeniedHint":
     "Сповіщення вимкнені. Увімкніть їх у налаштуваннях iOS, щоб не пропускати нові заявки.",
+  "mobile.notificationsMorningSummary": "Ранкове зведення",
+  "mobile.notificationsMorningSummaryHint":
+    "Кількість записів на сьогодні й час першого, о 7:30",
+  "mobile.notificationsCloseDay": "Закрийте день",
+  "mobile.notificationsCloseDayHint":
+    "Вечірнє нагадування про візити без позначки",
   "mobile.paymentReceived": "Отримано за запис",
   "mobile.paymentAmountHint": "Ціна послуги",
   "mobile.paymentAmountInvalid":

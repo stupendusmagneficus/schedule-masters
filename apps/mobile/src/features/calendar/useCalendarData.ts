@@ -63,6 +63,7 @@ export type CalendarDataController = CalendarData & {
   readonly goToNext: () => void;
   readonly goToPrevious: () => void;
   readonly goToToday: () => void;
+  readonly goToDay: (date: string) => void;
   readonly goToTodayDay: () => void;
   readonly isLoading: boolean;
   readonly isRefreshing: boolean;
@@ -475,6 +476,13 @@ export function useCalendarData({
     () => navigateTo(getTodayCalendarDate(timezone), "day"),
     [navigateTo, timezone],
   );
+  const goToDay = useCallback(
+    (date: string) => {
+      if (!isCalendarDate(date)) return;
+      navigateTo(date, "day");
+    },
+    [navigateTo],
+  );
   const setSelectedDate = useCallback(
     (date: string) => {
       if (!isCalendarDate(date)) return;
@@ -494,6 +502,7 @@ export function useCalendarData({
     goToNext,
     goToPrevious,
     goToToday,
+    goToDay,
     goToTodayDay,
     isLoading,
     isRefreshing,
