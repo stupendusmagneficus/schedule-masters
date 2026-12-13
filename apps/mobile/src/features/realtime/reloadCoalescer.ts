@@ -2,6 +2,12 @@ import type { WorkspaceDataResource } from "./workspaceChanges";
 
 export const REALTIME_RELOAD_DEBOUNCE_MS = 400;
 export const EXPLICIT_RELOAD_SKIP_WINDOW_MS = 2_000;
+// A client's online request can land right after the master's own action;
+// missing it would hide a new request until the next reload, so it is never
+// skipped (the list is small and cheap to reload).
+const NEVER_SKIPPED: ReadonlySet<WorkspaceDataResource> = new Set([
+  "bookingRequests",
+]);
 
 type Timers = {
   readonly clear: (handle: unknown) => void;
@@ -50,6 +56,7 @@ export function createReloadCoalescer(
     pending.delete(resource);
     const explicitAt = lastExplicit.get(resource);
     if (
+      !NEVER_SKIPPED.has(resource) &&
       explicitAt !== undefined &&
       explicitAt >= entry.eventAt - skipWindowMs
     ) {

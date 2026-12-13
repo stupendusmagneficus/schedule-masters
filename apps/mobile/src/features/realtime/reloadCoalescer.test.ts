@@ -32,6 +32,16 @@ describe("createReloadCoalescer", () => {
     expect(run.mock.calls).toEqual([[["bookingRequests"]]]);
   });
 
+  it("never skips new online booking requests", () => {
+    const run = vi.fn();
+    const coalescer = createReloadCoalescer(run);
+    coalescer.markExplicit("bookingRequests");
+    vi.advanceTimersByTime(300);
+    coalescer.notify(["bookingRequests"]);
+    vi.advanceTimersByTime(400);
+    expect(run.mock.calls).toEqual([[["bookingRequests"]]]);
+  });
+
   it("skips when the explicit reload starts while the event is debounced", () => {
     const run = vi.fn();
     const coalescer = createReloadCoalescer(run);
