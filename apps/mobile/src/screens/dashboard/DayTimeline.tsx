@@ -36,7 +36,6 @@ import {
   type DayTimelineBelow,
   getDayTimelineBelow,
 } from "../../features/calendar/dayTimelineBelow";
-import { getDayTimelineFocusMinute } from "../../features/calendar/dayTimelineFocus";
 import type { PageScrollEvents } from "../../features/calendar/pageScrollEvents";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
@@ -96,46 +95,9 @@ export function DayTimeline({
       timelineSlotHeight -
     9;
   const timelineRef = useRef<View>(null);
-  const focusedDate = useRef<string | null>(null);
-  const focusMinute = getDayTimelineFocusMinute(
-    timeline.events,
-    zonedNow.date === selectedDate ? zonedNow.minute : null,
-  );
-  // Once per opened day: bring the next booking (or now) into view, so a
-  // 17:00 booking is visible without scrolling at 10:00.
-  useEffect(() => {
-    if (isLoading || focusedDate.current === selectedDate) return;
-    focusedDate.current = selectedDate;
-    const scrollView = pageScrollRef?.current;
-    const timelineView = timelineRef.current;
-    // getInnerViewRef exists on iOS and web but is missing from the RN types.
-    const content = (
-      scrollView as
-        | (ScrollView & {
-            getInnerViewRef?: () => Parameters<View["measureLayout"]>[0];
-          })
-        | null
-        | undefined
-    )?.getInnerViewRef?.();
-    if (focusMinute === null || !scrollView || !timelineView || !content)
-      return;
-    const offset =
-      ((focusMinute - timeline.startMinute) / timelineSlotMinutes) *
-        timelineSlotHeight -
-      timelineSlotHeight;
-    if (offset <= 0) return;
-    timelineView.measureLayout(
-      content,
-      (_x, y) => scrollView.scrollTo({ animated: true, y: y + offset }),
-      () => undefined,
-    );
-  }, [
-    focusMinute,
-    isLoading,
-    pageScrollRef,
-    selectedDate,
-    timeline.startMinute,
-  ]);
+  // The day always opens at the top so the view switcher and date arrows
+  // stay in sight; the "N more below" chip points to later bookings
+  // (pilot feedback 13.12, item 7).
 
   // Page offset of the timeline's top edge, measured after layout.
   const timelineTop = useRef<number | null>(null);
