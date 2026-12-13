@@ -544,6 +544,10 @@ export type MessageKey =
   | "mobile.notificationsEnable"
   | "mobile.notificationsOpenSettings"
   | "mobile.notificationsDeniedHint"
+  | "mobile.notificationsMorningSummary"
+  | "mobile.notificationsMorningSummaryHint"
+  | "mobile.notificationsCloseDay"
+  | "mobile.notificationsCloseDayHint"
   | "mobile.paymentReceived"
   | "mobile.paymentAmountHint"
   | "mobile.paymentAmountInvalid"
@@ -1361,6 +1365,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.notificationsOpenSettings": "Открыть настройки",
     "mobile.notificationsDeniedHint":
       "Уведомления выключены. Включите их в настройках iOS, чтобы не пропускать новые заявки.",
+    "mobile.notificationsMorningSummary": "Утренняя сводка",
+    "mobile.notificationsMorningSummaryHint":
+      "Число записей на сегодня и время первой, в 7:30",
+    "mobile.notificationsCloseDay": "Закройте день",
+    "mobile.notificationsCloseDayHint":
+      "Вечернее напоминание о визитах без отметки",
     "mobile.paymentReceived": "Получено за запись",
     "mobile.paymentAmountHint": "Цена услуги",
     "mobile.paymentAmountInvalid":
@@ -2204,6 +2214,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.notificationsOpenSettings": "Otevřít Nastavení",
     "mobile.notificationsDeniedHint":
       "Oznámení jsou vypnutá. Zapněte je v Nastavení iOS, ať vám nové žádosti neujdou.",
+    "mobile.notificationsMorningSummary": "Ranní přehled",
+    "mobile.notificationsMorningSummaryHint":
+      "Počet dnešních rezervací a první začátek, v 7:30",
+    "mobile.notificationsCloseDay": "Uzavřete den",
+    "mobile.notificationsCloseDayHint":
+      "Večerní připomínka návštěv bez označení",
     "mobile.paymentReceived": "Přijato za rezervaci",
     "mobile.paymentAmountHint": "Cena služby",
     "mobile.paymentAmountInvalid":
@@ -3044,6 +3060,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.notificationsOpenSettings": "Open Settings",
     "mobile.notificationsDeniedHint":
       "Notifications are off. Turn them on in iOS Settings to hear about new requests.",
+    "mobile.notificationsMorningSummary": "Morning summary",
+    "mobile.notificationsMorningSummaryHint":
+      "Today's appointment count and the first start, at 7:30",
+    "mobile.notificationsCloseDay": "Close the day",
+    "mobile.notificationsCloseDayHint":
+      "Evening reminder about visits still without a status",
     "mobile.paymentReceived": "Received for appointment",
     "mobile.paymentAmountHint": "Service price",
     "mobile.paymentAmountInvalid":

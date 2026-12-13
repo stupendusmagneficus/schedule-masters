@@ -14,8 +14,13 @@ const claimBatchSize = 50;
 type ClaimedJob = { readonly attempts: number; readonly id: string };
 
 type PreparedPush = {
-  readonly appointmentId: string;
+  readonly appointmentId: string | null;
   readonly badge: number;
+  readonly confirmedCount: number;
+  readonly firstStartsAt: string | null;
+  readonly localDate: string | null;
+  readonly pendingCount: number;
+  readonly unclosedCount: number;
   readonly customerName: string | null;
   readonly event: PushEvent;
   readonly locale: PushLocale;
@@ -50,10 +55,15 @@ function jsonResponse(body: Record<string, unknown>, status = 200): Response {
 function parsePrepared(value: unknown): PreparedPush | null {
   if (!value || typeof value !== "object") return null;
   const data = value as Record<string, unknown>;
+  const isDayEvent =
+    data.event === "morning_summary" || data.event === "close_day";
   if (
-    typeof data.appointmentId !== "string" ||
+    (!isDayEvent && typeof data.appointmentId !== "string") ||
+    (isDayEvent &&
+      (typeof data.localDate !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/u.test(data.localDate))) ||
     typeof data.workspaceId !== "string" ||
-    typeof data.startsAt !== "string" ||
+    (!isDayEvent && typeof data.startsAt !== "string") ||
     typeof data.timezone !== "string" ||
     !pushEvents.includes(data.event as PushEvent) ||
     !pushLocales.includes(data.locale as PushLocale) ||
@@ -63,8 +73,17 @@ function parsePrepared(value: unknown): PreparedPush | null {
   ) {
     return null;
   }
+  const count = (value: unknown) =>
+    typeof value === "number" && value >= 0 ? Math.floor(value) : 0;
   return {
-    appointmentId: data.appointmentId,
+    appointmentId:
+      typeof data.appointmentId === "string" ? data.appointmentId : null,
+    confirmedCount: count(data.confirmedCount),
+    firstStartsAt:
+      typeof data.firstStartsAt === "string" ? data.firstStartsAt : null,
+    localDate: typeof data.localDate === "string" ? data.localDate : null,
+    pendingCount: count(data.pendingCount),
+    unclosedCount: count(data.unclosedCount),
     badge:
       typeof data.badge === "number" && data.badge >= 0
         ? Math.floor(data.badge)
@@ -74,7 +93,7 @@ function parsePrepared(value: unknown): PreparedPush | null {
     event: data.event as PushEvent,
     locale: data.locale as PushLocale,
     serviceName: typeof data.serviceName === "string" ? data.serviceName : null,
-    startsAt: data.startsAt,
+    startsAt: typeof data.startsAt === "string" ? data.startsAt : "",
     timezone: data.timezone,
     tokens: data.tokens as string[],
     workspaceId: data.workspaceId,
@@ -103,7 +122,11 @@ async function sendToExpo(
       badge: prepared.badge,
       body: content.body,
       data: {
-        appointmentId: prepared.appointmentId,
+        // Day pushes carry the local date (YYYY-MM-DD) the app opens on tap.
+        ...(prepared.appointmentId
+          ? { appointmentId: prepared.appointmentId }
+          : {}),
+        ...(prepared.localDate ? { date: prepared.localDate } : {}),
         type: prepared.event,
         workspaceId: prepared.workspaceId,
       },

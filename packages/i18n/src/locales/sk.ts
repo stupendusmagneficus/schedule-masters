@@ -644,6 +644,12 @@ export const slovakMessages: Messages = {
   "mobile.notificationsOpenSettings": "Otvoriť Nastavenia",
   "mobile.notificationsDeniedHint":
     "Upozornenia sú vypnuté. Zapnite ich v Nastaveniach iOS, aby vám nové žiadosti neunikli.",
+  "mobile.notificationsMorningSummary": "Ranný prehľad",
+  "mobile.notificationsMorningSummaryHint":
+    "Počet dnešných rezervácií a prvý začiatok, o 7:30",
+  "mobile.notificationsCloseDay": "Uzavrite deň",
+  "mobile.notificationsCloseDayHint":
+    "Večerná pripomienka návštev bez označenia",
   "mobile.paymentReceived": "Prijatá suma za rezerváciu",
   "mobile.paymentAmountHint": "Cena služby",
   "mobile.paymentAmountInvalid":

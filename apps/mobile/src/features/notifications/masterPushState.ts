@@ -12,9 +12,20 @@ export type NotificationsRowState =
 
 export type NotificationRoute =
   | { readonly kind: "bookingRequests" }
-  | { readonly kind: "today" };
+  | { readonly kind: "today" }
+  | { readonly kind: "day"; readonly date: string };
 
 const maxBadgeCount = 999;
+
+function isPayloadDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/u.test(value)) {
+    return false;
+  }
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return (
+    !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value)
+  );
+}
 
 /**
  * Maps the `data` of a master push to where the app should go. Unknown payloads
@@ -23,7 +34,16 @@ const maxBadgeCount = 999;
  */
 export function getNotificationRoute(data: unknown): NotificationRoute | null {
   if (typeof data !== "object" || data === null) return null;
-  const type = (data as { readonly type?: unknown }).type;
+  const { type, date } = data as {
+    readonly date?: unknown;
+    readonly type?: unknown;
+  };
+  // The morning summary is about today. "Close the day" opens the day in its
+  // payload, so a tap the next morning lands on the day with unclosed visits.
+  if (type === "morning_summary") return { kind: "today" };
+  if (type === "close_day") {
+    return isPayloadDate(date) ? { kind: "day", date } : { kind: "today" };
+  }
   if (type === "new_request") return { kind: "bookingRequests" };
   if (type === "customer_cancelled" || type === "customer_confirmed") {
     return { kind: "today" };

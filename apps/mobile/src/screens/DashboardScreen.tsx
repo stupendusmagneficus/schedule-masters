@@ -294,8 +294,8 @@ export function DashboardScreen({
     });
     return () => subscription.remove();
   }, [activeTab, client, demoData]);
-  // A tapped push always lands on the Today tab (where pending requests and the
-  // day's appointments are). Open sheets are closed first and the requests modal
+  // A tapped push lands on the Today tab (where pending requests and the day's
+  // appointments are), or on the calendar Day view for a close-day push. Open sheets are closed first and the requests modal
   // is presented only after their dismissal, because iOS cannot present a modal
   // while another one is still closing.
   function openNotificationRoute(route: NotificationRoute) {
@@ -315,6 +315,13 @@ export function DashboardScreen({
     setNewBookingNoticeVisible(false);
     setSelectedAppointment(null);
     setRescheduleTarget(null);
+    if (route.kind === "day") {
+      // "Close the day": the calendar Day view on the date from the push.
+      setActiveTab("calendar");
+      calendar.goToDay(route.date);
+      void bookingRequests.reload();
+      return;
+    }
     setActiveTab("today");
     calendar.goToTodayDay();
     void calendar.reload();

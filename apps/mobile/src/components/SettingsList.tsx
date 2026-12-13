@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from "react-native";
@@ -112,7 +113,51 @@ export function SettingsRow({
   );
 }
 
+type SettingsToggleRowProps = {
+  readonly description?: string;
+  readonly disabled?: boolean;
+  readonly icon?: ComponentProps<typeof MaterialCommunityIcons>["name"];
+  readonly label: string;
+  readonly onValueChange: (value: boolean) => void;
+  readonly value: boolean;
+};
+
+/** A settings row with an iOS switch; the label and optional caption stack. */
+export function SettingsToggleRow({
+  description,
+  disabled = false,
+  icon,
+  label,
+  onValueChange,
+  value,
+}: SettingsToggleRowProps) {
+  return (
+    <View style={styles.row}>
+      {icon ? (
+        <MaterialCommunityIcons color={colors.accent} name={icon} size={22} />
+      ) : null}
+      <View style={styles.toggleText}>
+        <Text numberOfLines={2} style={styles.label}>
+          {label}
+        </Text>
+        {description ? (
+          <Text style={styles.description}>{description}</Text>
+        ) : null}
+      </View>
+      <Switch
+        accessibilityLabel={label}
+        disabled={disabled}
+        onValueChange={onValueChange}
+        trackColor={{ false: colors.border, true: colors.accent }}
+        value={value}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  description: { ...typography.caption, color: colors.secondaryText },
+  toggleText: { flex: 1, gap: 2 },
   card: { padding: 0 },
   footer: {
     ...typography.caption,

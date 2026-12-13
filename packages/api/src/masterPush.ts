@@ -34,3 +34,43 @@ export async function unregisterMasterPushDevice(
   });
   if (error) throw error;
 }
+
+export type MasterPushPreferences = {
+  readonly closeDay: boolean;
+  readonly morningSummary: boolean;
+};
+
+function parsePreferences(value: unknown): MasterPushPreferences {
+  const data = (value ?? {}) as Record<string, unknown>;
+  return {
+    closeDay: data.closeDay !== false,
+    morningSummary: data.morningSummary !== false,
+  };
+}
+
+/** The signed-in master's switches for the two day pushes (default: both on). */
+export async function getMasterPushPreferences(
+  client: SupabaseDatabaseClient,
+  workspaceId: string,
+): Promise<MasterPushPreferences> {
+  const { data, error } = await client.rpc("get_master_push_preferences", {
+    p_workspace_id: workspaceId,
+  });
+  if (error) throw error;
+  return parsePreferences(data);
+}
+
+/** Changes only the switches that are given; returns the stored values. */
+export async function setMasterPushPreferences(
+  client: SupabaseDatabaseClient,
+  workspaceId: string,
+  changes: Partial<MasterPushPreferences>,
+): Promise<MasterPushPreferences> {
+  const { data, error } = await client.rpc("set_master_push_preferences", {
+    p_workspace_id: workspaceId,
+    p_morning_summary: changes.morningSummary,
+    p_close_day: changes.closeDay,
+  });
+  if (error) throw error;
+  return parsePreferences(data);
+}

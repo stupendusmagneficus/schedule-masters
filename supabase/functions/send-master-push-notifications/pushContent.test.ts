@@ -44,6 +44,7 @@ Deno.test("falls back to UTC for an unknown timezone", () => {
 Deno.test("has a title for every locale and event, and a compact body", () => {
   for (const locale of pushLocales) {
     for (const event of pushEvents) {
+      if (event === "morning_summary" || event === "close_day") continue;
       const content = createPushContent({
         customerName: "Anna",
         event,
@@ -82,4 +83,118 @@ Deno.test("truncates very long names", () => {
   });
   assert.ok(content.body.length < 80);
   assert.ok(content.body.includes("…"));
+});
+
+const day = {
+  customerName: "Anna",
+  serviceName: "Haircut",
+  startsAt: "2026-12-14T06:00:00Z",
+  timezone: "Europe/Prague",
+} as const;
+
+Deno.test("morning summary: count and first time, no client names", () => {
+  const bodies = {
+    en: "Today 4 appointments · first at 9:00",
+    cz: "Dnes 4 rezervace · první v 9:00",
+    sk: "Dnes 4 rezervácie · prvá o 9:00",
+    ru: "Сегодня 4 записи · первая в 9:00",
+    uk: "Сьогодні 4 записи · перший о 9:00",
+  } as const;
+  for (const locale of pushLocales) {
+    const content = createPushContent({
+      ...day,
+      confirmedCount: 4,
+      event: "morning_summary",
+      firstStartsAt: "2026-12-14T08:00:00Z",
+      locale,
+    });
+    assert.equal(content.body, bodies[locale]);
+    assert.ok(!content.body.includes("Anna"));
+    assert.ok(content.title.length > 0);
+  }
+  assert.equal(
+    createPushContent({
+      ...day,
+      confirmedCount: 4,
+      event: "morning_summary",
+      firstStartsAt: "2026-12-14T08:00:00Z",
+      locale: "ru",
+    }).title,
+    "Утренняя сводка",
+  );
+});
+
+Deno.test("morning summary: plural forms, pending requests, no confirmed", () => {
+  const body = (locale: "ru" | "cz" | "en", confirmedCount: number) =>
+    createPushContent({
+      ...day,
+      confirmedCount,
+      event: "morning_summary",
+      firstStartsAt: "2026-12-14T08:30:00Z",
+      locale,
+    }).body;
+  assert.equal(body("ru", 1), "Сегодня 1 запись · первая в 9:30");
+  assert.equal(body("ru", 11), "Сегодня 11 записей · первая в 9:30");
+  assert.equal(body("ru", 22), "Сегодня 22 записи · первая в 9:30");
+  assert.equal(body("cz", 5), "Dnes 5 rezervací · první v 9:30");
+  assert.equal(body("en", 1), "Today 1 appointment · first at 9:30");
+  assert.equal(
+    createPushContent({
+      ...day,
+      confirmedCount: 0,
+      event: "morning_summary",
+      locale: "en",
+      pendingCount: 2,
+    }).body,
+    "No appointments today · requests waiting: 2",
+  );
+  assert.equal(
+    createPushContent({
+      ...day,
+      confirmedCount: 2,
+      event: "morning_summary",
+      firstStartsAt: "2026-12-14T08:00:00Z",
+      locale: "en",
+      pendingCount: 1,
+    }).body,
+    "Today 2 appointments · first at 9:00 · requests waiting: 1",
+  );
+});
+
+Deno.test("close-day: unclosed visit count in every locale", () => {
+  const bodies = {
+    en: "3 visits without a status",
+    cz: "3 návštěvy bez označení",
+    sk: "3 návštevy bez označenia",
+    ru: "3 визита без отметки",
+    uk: "3 візити без позначки",
+  } as const;
+  for (const locale of pushLocales) {
+    const content = createPushContent({
+      ...day,
+      event: "close_day",
+      locale,
+      unclosedCount: 3,
+    });
+    assert.equal(content.body, bodies[locale]);
+    assert.ok(content.title.length > 0);
+  }
+  assert.equal(
+    createPushContent({
+      ...day,
+      event: "close_day",
+      locale: "ru",
+      unclosedCount: 3,
+    }).title,
+    "Закройте день",
+  );
+  assert.equal(
+    createPushContent({
+      ...day,
+      event: "close_day",
+      locale: "ru",
+      unclosedCount: 5,
+    }).body,
+    "5 визитов без отметки",
+  );
 });
