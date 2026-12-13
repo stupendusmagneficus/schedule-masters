@@ -598,6 +598,11 @@ export const ukrainianMessages: Messages = {
   "mobile.manualBookingCreate": "Створити запис",
   "mobile.manualBookingCreated": "Запис створено",
   "mobile.manualBookingNameRequired": "Введіть ім’я клієнта.",
+  "mobile.manualBookingPopularCustomers": "Часті клієнти",
+  "mobile.manualBookingChooseCustomer":
+    "Виберіть клієнта: знайдіть його через пошук.",
+  "mobile.manualBookingEditInCustomers":
+    "Змінити контакти клієнта можна в розділі «Клієнти».",
   "mobile.manualBookingEmailInvalid":
     "Введіть коректну адресу електронної пошти.",
   "mobile.manualBookingDateInvalid": "Виберіть коректну дату.",

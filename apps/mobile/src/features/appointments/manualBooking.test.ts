@@ -6,6 +6,7 @@ import {
   createIdempotencyKey,
   createMasterBooking,
   deduplicateManualBookingCustomers,
+  getPopularManualBookingCustomers,
   listMasterAvailableSlots,
   listMasterCustomers,
   listMasterFutureSeriesAppointments,
@@ -367,5 +368,39 @@ describe("multi-service manual booking API", () => {
     expect(
       validateManualBookingDraft({ ...validDraft, discountPercent: "100" }),
     ).toBeNull();
+  });
+});
+
+describe("getPopularManualBookingCustomers", () => {
+  const row = (
+    id: string,
+    completed_visits: number,
+    last_completed_visit_at: string | null,
+  ) => ({
+    completed_visits,
+    email: null,
+    id,
+    last_completed_visit_at,
+    name: `Client ${id}`,
+    phone: null,
+    regular_discount_percent: null,
+  });
+
+  it("orders by completed visits, then latest visit, and drops new clients", () => {
+    const result = getPopularManualBookingCustomers([
+      row("a", 2, "2026-12-01T10:00:00Z"),
+      row("b", 5, "2026-11-01T10:00:00Z"),
+      row("c", 2, "2026-12-10T10:00:00Z"),
+      row("d", 0, null),
+    ]);
+    expect(result.map((customer) => customer.id)).toEqual(["b", "c", "a"]);
+    expect(result[0]).toMatchObject({ email: "", phone: "" });
+  });
+
+  it("keeps at most five", () => {
+    const rows = Array.from({ length: 8 }, (_, index) =>
+      row(String(index), index + 1, null),
+    );
+    expect(getPopularManualBookingCustomers(rows)).toHaveLength(5);
   });
 });

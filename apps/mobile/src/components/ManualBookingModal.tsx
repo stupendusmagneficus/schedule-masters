@@ -23,6 +23,7 @@ import {
   createIdempotencyKey,
   createMasterBooking,
   createMasterRecurringBookings,
+  getPopularManualBookingCustomers,
   listMasterAvailableSlots,
   listMasterCustomers,
   type ManualBookingCustomer,
@@ -46,6 +47,7 @@ import {
 import type { MasterSlotOption } from "../features/appointments/slotOptions";
 import {
   type CustomerProfile,
+  listCustomerDirectory,
   listCustomerHistory,
 } from "../features/customers/customerDirectory";
 import { colors, radii } from "../theme/tokens";
@@ -108,6 +110,9 @@ export function ManualBookingModal({
   const steps = getManualBookingSteps(order);
   const firstStep = steps[0];
   const [customers, setCustomers] = useState<ManualBookingCustomer[]>([]);
+  const [popularCustomers, setPopularCustomers] = useState<
+    ManualBookingCustomer[] | null
+  >(null);
   const [customerSearch, setCustomerSearch] = useState("");
   const [isExistingCustomer, setExistingCustomer] = useState(true);
   const [slots, setSlots] = useState<MasterSlotOption[]>([]);
@@ -195,6 +200,7 @@ export function ManualBookingModal({
     setCustomerSearch("");
     setExistingCustomer(true);
     setCustomers([]);
+    setPopularCustomers(null);
     setSlots([]);
     initialSlotResolved.current = false;
     setError(null);
@@ -238,6 +244,37 @@ export function ManualBookingModal({
     initialServiceId,
     services,
     suggestionCustomerId,
+    visible,
+    workspace.id,
+  ]);
+
+  // Frequent clients are loaded once per opening, the first time the client
+  // step shows the search (pilot feedback 13.12).
+  useEffect(() => {
+    if (
+      !visible ||
+      !isExistingCustomer ||
+      step !== "customer" ||
+      popularCustomers !== null
+    ) {
+      return;
+    }
+    let active = true;
+    void listCustomerDirectory(client, workspace.id, "")
+      .then((rows) => {
+        if (active) setPopularCustomers(getPopularManualBookingCustomers(rows));
+      })
+      .catch(() => {
+        if (active) setPopularCustomers([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [
+    client,
+    isExistingCustomer,
+    popularCustomers,
+    step,
     visible,
     workspace.id,
   ]);
@@ -520,7 +557,12 @@ export function ManualBookingModal({
     discount.valid ? discount.percent : null,
   );
   const errorMessage = validationError
-    ? validationMessage(validationError, t)
+    ? validationMessage(
+        validationError === "name" && isExistingCustomer
+          ? "customer"
+          : validationError,
+        t,
+      )
     : error;
   const stepLabelKeys: Record<ManualBookingStep, MessageKey> = {
     customer: "mobile.manualBookingStepCustomer",
@@ -646,6 +688,7 @@ export function ManualBookingModal({
               isLoadingCustomers={isLoadingCustomers}
               onChangeSearch={setCustomerSearch}
               onSelectCustomer={selectCustomer}
+              popularCustomers={popularCustomers ?? []}
               onSetExisting={(existing) => {
                 setExistingCustomer(existing);
                 updateDraft(
@@ -943,6 +986,7 @@ function CustomerStep({
   onChangeSearch,
   onSelectCustomer,
   onSetExisting,
+  popularCustomers,
   selectedCustomerId,
   t,
   updateDraft,
@@ -956,6 +1000,7 @@ function CustomerStep({
   readonly onChangeSearch: (value: string) => void;
   readonly onSelectCustomer: (customer: ManualBookingCustomer) => void;
   readonly onSetExisting: (existing: boolean) => void;
+  readonly popularCustomers: readonly ManualBookingCustomer[];
   readonly selectedCustomerId: string | null;
   readonly t: (key: MessageKey) => string;
   readonly updateDraft: (patch: Partial<ManualBookingDraft>) => void;
@@ -977,76 +1022,127 @@ function CustomerStep({
       </View>
 
       {isExistingCustomer ? (
+        // Existing client: search only. Contacts are edited in the Clients
+        // tab, not while booking (pilot feedback 13.12).
         <View style={styles.customerSection}>
+          {selectedCustomerId && draft.name ? (
+            <View style={[styles.optionRow, styles.selectedOptionRow]}>
+              <View style={styles.optionCopy}>
+                <Text style={styles.optionTitle}>{draft.name}</Text>
+                {draft.phone || draft.email ? (
+                  <Text style={styles.helper}>
+                    {draft.phone || draft.email}
+                  </Text>
+                ) : null}
+              </View>
+              <Text style={styles.selectedMark}>✓</Text>
+            </View>
+          ) : null}
           <Field
             autoCapitalize="words"
+            error={validationError === "name"}
             label={t("mobile.manualBookingSearchCustomer")}
             onChangeText={onChangeSearch}
             placeholder={t("mobile.manualBookingSearchCustomer")}
             value={customerSearch}
           />
           {!shouldSearchManualBookingCustomers(customerSearch) ? (
-            <Text style={styles.helper}>
-              {t("mobile.manualBookingSearchHint")}
-            </Text>
+            popularCustomers.length ? (
+              <>
+                <Text style={styles.label}>
+                  {t("mobile.manualBookingPopularCustomers")}
+                </Text>
+                <CustomerOptions
+                  customers={popularCustomers}
+                  onSelectCustomer={onSelectCustomer}
+                  selectedCustomerId={selectedCustomerId}
+                />
+              </>
+            ) : (
+              <Text style={styles.helper}>
+                {t("mobile.manualBookingSearchHint")}
+              </Text>
+            )
           ) : isLoadingCustomers ? (
             <Text style={styles.helper}>{t("common.loading")}</Text>
           ) : customers.length ? (
-            <View style={styles.customerList}>
-              {customers.slice(0, 6).map((customer) => (
-                <Pressable
-                  accessibilityRole="button"
-                  key={customer.id}
-                  onPress={() => onSelectCustomer(customer)}
-                  style={[
-                    styles.optionRow,
-                    selectedCustomerId === customer.id &&
-                      styles.selectedOptionRow,
-                  ]}
-                >
-                  <View style={styles.optionCopy}>
-                    <Text style={styles.optionTitle}>{customer.name}</Text>
-                    {customer.phone || customer.email ? (
-                      <Text style={styles.helper}>
-                        {customer.phone || customer.email}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {selectedCustomerId === customer.id ? (
-                    <Text style={styles.selectedMark}>✓</Text>
-                  ) : null}
-                </Pressable>
-              ))}
-            </View>
+            <CustomerOptions
+              customers={customers.slice(0, 6)}
+              onSelectCustomer={onSelectCustomer}
+              selectedCustomerId={selectedCustomerId}
+            />
           ) : (
             <Text style={styles.helper}>{t("mobile.customerSearchEmpty")}</Text>
           )}
+          <Text style={styles.helper}>
+            {t("mobile.manualBookingEditInCustomers")}
+          </Text>
         </View>
-      ) : null}
+      ) : (
+        <>
+          <Field
+            autoCapitalize="words"
+            error={validationError === "name"}
+            label={t("mobile.manualBookingCustomerName")}
+            onChangeText={(name) => updateDraft({ customerId: null, name })}
+            placeholder={t("mobile.manualBookingCustomerName")}
+            value={draft.name}
+          />
+          <Field
+            error={validationError === "email"}
+            keyboardType="email-address"
+            label={t("mobile.manualBookingCustomerEmail")}
+            onChangeText={(email) => updateDraft({ email })}
+            placeholder={t("mobile.manualBookingCustomerEmail")}
+            value={draft.email}
+          />
+          <Field
+            label={t("mobile.manualBookingCustomerPhone")}
+            keyboardType="phone-pad"
+            onChangeText={(phone) => updateDraft({ phone })}
+            placeholder={t("mobile.manualBookingCustomerPhone")}
+            value={draft.phone}
+          />
+        </>
+      )}
+    </View>
+  );
+}
 
-      <Field
-        autoCapitalize="words"
-        error={validationError === "name"}
-        label={t("mobile.manualBookingCustomerName")}
-        onChangeText={(name) => updateDraft({ customerId: null, name })}
-        placeholder={t("mobile.manualBookingCustomerName")}
-        value={draft.name}
-      />
-      <Field
-        error={validationError === "email"}
-        keyboardType="email-address"
-        label={t("mobile.manualBookingCustomerEmail")}
-        onChangeText={(email) => updateDraft({ email })}
-        placeholder={t("mobile.manualBookingCustomerEmail")}
-        value={draft.email}
-      />
-      <Field
-        label={t("mobile.manualBookingCustomerPhone")}
-        keyboardType="phone-pad"
-        onChangeText={(phone) => updateDraft({ phone })}
-        placeholder={t("mobile.manualBookingCustomerPhone")}
-        value={draft.phone}
-      />
+function CustomerOptions({
+  customers,
+  onSelectCustomer,
+  selectedCustomerId,
+}: {
+  readonly customers: readonly ManualBookingCustomer[];
+  readonly onSelectCustomer: (customer: ManualBookingCustomer) => void;
+  readonly selectedCustomerId: string | null;
+}) {
+  return (
+    <View style={styles.customerList}>
+      {customers.map((customer) => (
+        <Pressable
+          accessibilityRole="button"
+          key={customer.id}
+          onPress={() => onSelectCustomer(customer)}
+          style={[
+            styles.optionRow,
+            selectedCustomerId === customer.id && styles.selectedOptionRow,
+          ]}
+        >
+          <View style={styles.optionCopy}>
+            <Text style={styles.optionTitle}>{customer.name}</Text>
+            {customer.phone || customer.email ? (
+              <Text style={styles.helper}>
+                {customer.phone || customer.email}
+              </Text>
+            ) : null}
+          </View>
+          {selectedCustomerId === customer.id ? (
+            <Text style={styles.selectedMark}>✓</Text>
+          ) : null}
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -1241,10 +1337,11 @@ function sameInstant(left: string, right: string): boolean {
 }
 
 function validationMessage(
-  error: ManualBookingValidationError,
+  error: ManualBookingValidationError | "customer",
   t: ManualBookingModalProps["t"],
 ): string {
-  const keys: Record<ManualBookingValidationError, MessageKey> = {
+  const keys: Record<ManualBookingValidationError | "customer", MessageKey> = {
+    customer: "mobile.manualBookingChooseCustomer",
     date: "mobile.manualBookingDateInvalid",
     discount: "mobile.manualBookingDiscountInvalid",
     email: "mobile.manualBookingEmailInvalid",
