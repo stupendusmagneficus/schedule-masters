@@ -40,6 +40,7 @@ import {
   invalidateCalendarDataCache,
   loadCachedCalendarData,
 } from "./calendarDataCache";
+import { getCalendarNavigationLoad } from "./calendarNavigationLoad";
 
 type UseCalendarDataParams = {
   readonly client: SupabaseClient<Database> | null;
@@ -396,109 +397,59 @@ export function useCalendarData({
     [client, operationGuard, reload, workspaceId],
   );
 
-  const goToPrevious = useCallback(() => {
-    const nextDate = moveCalendarDate(selectedDate, view, -1);
-    setIsRefreshing(false);
-    setIsLoading(
-      Boolean(
-        client &&
-          view !== "month" &&
-          !hasCachedCalendarData(
+  // Every date/view change goes through here so the loading flag always
+  // matches a load that will really run (see getCalendarNavigationLoad).
+  const navigateTo = useCallback(
+    (nextDate: string, nextView: CalendarView) => {
+      if (client) {
+        const nextRange = getCalendarDateRange(nextDate, nextView);
+        const load = getCalendarNavigationLoad({
+          currentRange: range,
+          currentView: view,
+          hasFreshData: hasCachedCalendarData(
             client,
             workspaceId,
             timezone,
-            getCalendarDateRange(nextDate, view),
+            nextRange,
           ),
-      ),
-    );
-    setSelectedDateState(nextDate);
-  }, [client, selectedDate, timezone, view, workspaceId]);
-  const goToNext = useCallback(() => {
-    const nextDate = moveCalendarDate(selectedDate, view, 1);
-    setIsRefreshing(false);
-    setIsLoading(
-      Boolean(
-        client &&
-          view !== "month" &&
-          !hasCachedCalendarData(
-            client,
-            workspaceId,
-            timezone,
-            getCalendarDateRange(nextDate, view),
-          ),
-      ),
-    );
-    setSelectedDateState(nextDate);
-  }, [client, selectedDate, timezone, view, workspaceId]);
-  const goToToday = useCallback(() => {
-    const today = getTodayCalendarDate(timezone);
-    setIsRefreshing(false);
-    setIsLoading(
-      Boolean(
-        client &&
-          view !== "month" &&
-          !hasCachedCalendarData(
-            client,
-            workspaceId,
-            timezone,
-            getCalendarDateRange(today, view),
-          ),
-      ),
-    );
-    setSelectedDateState(today);
-  }, [client, timezone, view, workspaceId]);
-  const goToTodayDay = useCallback(() => {
-    const today = getTodayCalendarDate(timezone);
-    setIsRefreshing(false);
-    setIsLoading(
-      Boolean(
-        client &&
-          !hasCachedCalendarData(
-            client,
-            workspaceId,
-            timezone,
-            getCalendarDateRange(today, "day"),
-          ),
-      ),
-    );
-    setViewState("day");
-    setSelectedDateState(today);
-  }, [client, timezone, workspaceId]);
+          nextRange,
+          nextView,
+        });
+        setIsRefreshing(false);
+        setIsLoading(load === "load");
+        if (load === "refresh") void reloadRef.current();
+      }
+      setViewState(nextView);
+      setSelectedDateState(nextDate);
+    },
+    [client, range, timezone, view, workspaceId],
+  );
+  const goToPrevious = useCallback(
+    () => navigateTo(moveCalendarDate(selectedDate, view, -1), view),
+    [navigateTo, selectedDate, view],
+  );
+  const goToNext = useCallback(
+    () => navigateTo(moveCalendarDate(selectedDate, view, 1), view),
+    [navigateTo, selectedDate, view],
+  );
+  const goToToday = useCallback(
+    () => navigateTo(getTodayCalendarDate(timezone), view),
+    [navigateTo, timezone, view],
+  );
+  const goToTodayDay = useCallback(
+    () => navigateTo(getTodayCalendarDate(timezone), "day"),
+    [navigateTo, timezone],
+  );
   const setSelectedDate = useCallback(
     (date: string) => {
       if (!isCalendarDate(date)) return;
-      if (client && date !== selectedDate && view !== "month") {
-        setIsRefreshing(false);
-        setIsLoading(
-          !hasCachedCalendarData(
-            client,
-            workspaceId,
-            timezone,
-            getCalendarDateRange(date, view),
-          ),
-        );
-      }
-      setSelectedDateState(date);
+      navigateTo(date, view);
     },
-    [client, selectedDate, timezone, view, workspaceId],
+    [navigateTo, view],
   );
   const setView = useCallback(
-    (nextView: CalendarView) => {
-      if (client && nextView !== view) {
-        setIsRefreshing(false);
-        setIsLoading(
-          nextView !== "month" &&
-            !hasCachedCalendarData(
-              client,
-              workspaceId,
-              timezone,
-              getCalendarDateRange(selectedDate, nextView),
-            ),
-        );
-      }
-      setViewState(nextView);
-    },
-    [client, selectedDate, timezone, view, workspaceId],
+    (nextView: CalendarView) => navigateTo(selectedDate, nextView),
+    [navigateTo, selectedDate],
   );
 
   return {
