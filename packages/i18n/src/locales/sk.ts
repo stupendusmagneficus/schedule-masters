@@ -86,6 +86,10 @@ export const slovakMessages: Messages = {
   "workspace.pricePlaceholder": "Cena v CZK",
   "workspace.durationPlaceholder": "Trvanie v minútach",
   "workspace.bookingIntervalLabel": "Rozostup začiatkov online rezervácií",
+  "workspace.bookingAutoConfirmLabel":
+    "Potvrdzovať online rezervácie automaticky",
+  "workspace.bookingAutoConfirmHint":
+    "Klient dostane potvrdenú rezerváciu hneď. Keď je vypnuté, každá žiadosť čaká na vaše potvrdenie.",
   "workspace.bookingIntervalHelp":
     "Určuje časy začiatku online rezervácií. Pri vytváraní rezervácie najprv uvidíte rovnaké časy, akýkoľvek čas po 15 minútach nájdete pod tlačidlom „Iný čas“. Dĺžka sa nastavuje zvlášť pri každej službe.",
   "workspace.bookingInterval15": "Každých 15 min",
@@ -355,6 +359,8 @@ export const slovakMessages: Messages = {
   "mobile.appointmentTime": "Čas",
   "mobile.appointmentService": "Služba",
   "mobile.appointmentPrice": "Cena",
+  "mobile.appointmentOriginalPrice": "Cena pred zľavou",
+  "mobile.appointmentDiscount": "Zľava",
   "mobile.appointmentContact": "Kontaktovať klienta",
   "mobile.customerContactLoading": "Načítava sa telefónne číslo…",
   "mobile.customerContactLoadFailed": "Kontakt klienta sa nepodarilo načítať.",
@@ -461,6 +467,12 @@ export const slovakMessages: Messages = {
   "mobile.customerNoteShowMore": "Zobraziť celú poznámku",
   "mobile.customerNoteShowLess": "Skryť poznámku",
   "mobile.customerNote": "Poznámka majstra",
+  "mobile.customerRegularDiscount": "Stála zľava, %",
+  "mobile.customerRegularDiscountHint":
+    "Predvyplní sa ako zľava pri rezervácii tohto klienta. V rezervácii ju môžete zmeniť.",
+  "mobile.customerRegularDiscountSave": "Uložiť zľavu",
+  "mobile.customerRegularDiscountFailed":
+    "Zľavu sa nepodarilo uložiť. Skúste to znova.",
   "mobile.customerDelete": "Odstrániť klienta",
   "mobile.customerDeleteConfirm":
     "Kontaktné údaje a poznámky klienta sa odstránia. História rezervácií a finančné súčty zostanú anonymizované.",
@@ -562,6 +574,14 @@ export const slovakMessages: Messages = {
   "mobile.manualBookingCurrencyMismatch":
     "V jednej rezervácii možno kombinovať len služby v rovnakej mene.",
   "mobile.manualBookingTotal": "spolu",
+  "mobile.manualBookingServicePrice": "Cena pre túto rezerváciu",
+  "mobile.manualBookingEditPriceHint": "Zmeniť cenu len pre túto rezerváciu",
+  "mobile.manualBookingDiscount": "Zľava, %",
+  "mobile.manualBookingDiscountInvalid":
+    "Zľava musí byť celé číslo od 0 do 100.",
+  "mobile.manualBookingListTotal": "Cena pred zľavou",
+  "mobile.manualBookingDiscountAmount": "Zľava",
+  "mobile.manualBookingFinalTotal": "Konečná cena",
   "mobile.manualBookingDate": "Dátum *",
   "mobile.manualBookingTime": "Voľný čas *",
   "mobile.manualBookingNoSlots": "V tento deň nie sú voľné termíny.",
@@ -823,6 +843,8 @@ export const slovakMessages: Messages = {
   "booking.confirm": "Potvrdiť rezerváciu",
   "booking.confirmed": "Rezervácia potvrdená",
   "booking.requestReceived": "Žiadosť o rezerváciu odoslaná",
+  "booking.autoConfirmedNotice":
+    "Vaša rezervácia je potvrdená. Podrobnosti sme vám poslali e-mailom.",
   "booking.pendingConfirmation":
     "Majster termín potvrdí a ozve sa vám. S otázkami sa obráťte priamo na majstra.",
   "booking.close": "Zavrieť",

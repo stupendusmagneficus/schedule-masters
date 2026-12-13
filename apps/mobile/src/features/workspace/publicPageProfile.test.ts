@@ -26,6 +26,7 @@ const workspace: Workspace = {
   name: "Anna Nails",
   publicAbout: null,
   publicAddress: null,
+  publicBookingAutoConfirm: false,
   publicBookingMinNoticeMinutes: 0,
   publicCancellationPolicy: null,
   publicInstagram: null,

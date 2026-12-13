@@ -83,3 +83,21 @@ Deno.test("truncates very long names", () => {
   assert.ok(content.body.length < 80);
   assert.ok(content.body.includes("…"));
 });
+
+Deno.test("says an automatically confirmed booking is confirmed, not a request", () => {
+  const input = {
+    customerName: "Anna",
+    locale: "en" as const,
+    serviceName: "Haircut",
+    startsAt: "2026-12-11T13:00:00Z",
+    timezone: "Europe/Prague",
+  };
+  assert.equal(
+    createPushContent({ ...input, event: "new_confirmed_booking" }).title,
+    "New confirmed booking",
+  );
+  assert.equal(
+    createPushContent({ ...input, event: "new_request" }).title,
+    "New booking request",
+  );
+});

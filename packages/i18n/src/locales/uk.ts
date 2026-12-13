@@ -87,6 +87,10 @@ export const ukrainianMessages: Messages = {
   "workspace.pricePlaceholder": "Ціна в CZK",
   "workspace.durationPlaceholder": "Тривалість у хвилинах",
   "workspace.bookingIntervalLabel": "Інтервал між початками онлайн-запису",
+  "workspace.bookingAutoConfirmLabel":
+    "Підтверджувати онлайн-записи автоматично",
+  "workspace.bookingAutoConfirmHint":
+    "Клієнт одразу отримує підтверджений запис. Якщо вимкнено, кожна заявка чекає на ваше підтвердження.",
   "workspace.bookingIntervalHelp":
     "Крок задає час початку онлайн-запису. Під час створення запису ви спершу бачите той самий час, а будь-який час із кроком 15 хвилин доступний за кнопкою «Інший час». Тривалість задається окремо для кожної послуги.",
   "workspace.bookingInterval15": "Кожні 15 хв",
@@ -354,6 +358,8 @@ export const ukrainianMessages: Messages = {
   "mobile.appointmentTime": "Час",
   "mobile.appointmentService": "Послуга",
   "mobile.appointmentPrice": "Ціна",
+  "mobile.appointmentOriginalPrice": "Ціна до знижки",
+  "mobile.appointmentDiscount": "Знижка",
   "mobile.appointmentContact": "Зв’язатися з клієнтом",
   "mobile.customerContactLoading": "Завантаження номера телефону…",
   "mobile.customerContactLoadFailed": "Не вдалося завантажити контакт клієнта.",
@@ -459,6 +465,12 @@ export const ukrainianMessages: Messages = {
   "mobile.customerNoteShowMore": "Показати повністю",
   "mobile.customerNoteShowLess": "Згорнути примітку",
   "mobile.customerNote": "Примітка майстра",
+  "mobile.customerRegularDiscount": "Постійна знижка, %",
+  "mobile.customerRegularDiscountHint":
+    "Підставляється як знижка під час запису цього клієнта. У записі її можна змінити.",
+  "mobile.customerRegularDiscountSave": "Зберегти знижку",
+  "mobile.customerRegularDiscountFailed":
+    "Не вдалося зберегти знижку. Спробуйте ще раз.",
   "mobile.customerDelete": "Видалити клієнта",
   "mobile.customerDeleteConfirm":
     "Контактні дані та примітки клієнта буде видалено. Історія записів і фінансові підсумки залишаться знеособленими.",
@@ -560,6 +572,14 @@ export const ukrainianMessages: Messages = {
   "mobile.manualBookingCurrencyMismatch":
     "В одному записі можна поєднувати послуги лише в одній валюті.",
   "mobile.manualBookingTotal": "разом",
+  "mobile.manualBookingServicePrice": "Ціна для цього запису",
+  "mobile.manualBookingEditPriceHint": "Змінити ціну лише для цього запису",
+  "mobile.manualBookingDiscount": "Знижка, %",
+  "mobile.manualBookingDiscountInvalid":
+    "Знижка має бути цілим числом від 0 до 100.",
+  "mobile.manualBookingListTotal": "Ціна до знижки",
+  "mobile.manualBookingDiscountAmount": "Знижка",
+  "mobile.manualBookingFinalTotal": "Підсумкова ціна",
   "mobile.manualBookingDate": "Дата *",
   "mobile.manualBookingTime": "Вільний час *",
   "mobile.manualBookingNoSlots": "На цю дату немає вільного часу.",
@@ -820,6 +840,8 @@ export const ukrainianMessages: Messages = {
   "booking.confirm": "Підтвердити запис",
   "booking.confirmed": "Запис підтверджено",
   "booking.requestReceived": "Заявку на запис надіслано",
+  "booking.autoConfirmedNotice":
+    "Ваш запис підтверджено. Ми надіслали деталі на вашу пошту.",
   "booking.pendingConfirmation":
     "Майстер підтвердить час і зв'яжеться з вами. З питаннями звертайтеся напряму до майстра.",
   "booking.close": "Закрити",

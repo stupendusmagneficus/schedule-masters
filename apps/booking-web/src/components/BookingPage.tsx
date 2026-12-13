@@ -20,6 +20,7 @@ import {
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { analytics } from "../lib/analytics";
+import { getBookingConfirmationCopy } from "../utils/bookingConfirmation";
 import {
   getFollowingBookableDate,
   getNextBookableDate,
@@ -477,21 +478,16 @@ export function BookingPage({
   }
 
   if (confirmation) {
+    const confirmationCopy = getBookingConfirmationCopy(confirmation.status);
     return (
       <main className="booking-page page-shell">
         <section className="booking-panel confirmation-panel">
           <span className="success-mark" aria-hidden="true">
             ✓
           </span>
-          <p className="eyebrow">
-            {confirmation.status === "confirmed"
-              ? t("booking.confirmed")
-              : t("booking.requestReceived")}
-          </p>
+          <p className="eyebrow">{t(confirmationCopy.headingKey)}</p>
           <h1>{context.workspace.name}</h1>
-          {confirmation.status !== "confirmed" && (
-            <p className="muted-copy">{t("booking.pendingConfirmation")}</p>
-          )}
+          <p className="muted-copy">{t(confirmationCopy.noticeKey)}</p>
           <p className="confirmation-copy">
             {confirmation.serviceItems
               ?.map((item) => item.serviceName)

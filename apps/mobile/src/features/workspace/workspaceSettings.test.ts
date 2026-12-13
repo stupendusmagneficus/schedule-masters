@@ -8,6 +8,7 @@ import {
 
 const validDraft: WorkspaceSettingsDraft = {
   bookingIntervalMinutes: 30,
+  publicBookingAutoConfirm: false,
   publicBookingMinNoticeMinutes: 0,
   name: "Anna Nails",
   slug: "anna-nails",
@@ -99,9 +100,11 @@ describe("workspace settings validation", () => {
       publicAddress: null,
       publicCancellationPolicy: null,
       publicInstagram: null,
+      publicBookingAutoConfirm: true,
       publicBookingMinNoticeMinutes: 120,
       availabilityRules: [],
     });
+    expect(draft.publicBookingAutoConfirm).toBe(true);
     expect(validateWorkspaceSettings(draft)).toBeNull();
     expect(draft).not.toHaveProperty("workingDays");
     expect(draft).not.toHaveProperty("startTime");
