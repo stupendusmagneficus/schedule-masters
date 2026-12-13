@@ -735,6 +735,10 @@ export type MessageKey =
   | "booking.noSlotsForDate"
   | "booking.requiredHint"
   | "booking.optional"
+  | "booking.descriptionNoEmail"
+  | "booking.emailNoticeNoEmail"
+  | "booking.phoneRequired"
+  | "booking.phoneInvalid"
   | "booking.manageUnavailableTitle"
   | "booking.manageUnavailable"
   | "booking.manageDescription"
@@ -1631,6 +1635,13 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.noSlotsForDate": "На {date} свободного времени нет.",
     "booking.requiredHint": "Поля со знаком * обязательны.",
     "booking.optional": "необязательно",
+    "booking.descriptionNoEmail":
+      "Выберите услугу и свободное время, затем оставьте контакты. Мастер подтвердит запись и при необходимости позвонит.",
+    "booking.emailNoticeNoEmail":
+      "Используем только для этой записи. Рекламных писем не будет.",
+    "booking.phoneRequired":
+      "Укажите телефон, чтобы мастер мог с вами связаться.",
+    "booking.phoneInvalid": "Введите корректный номер телефона.",
     "booking.manageUnavailableTitle": "Ссылка недействительна",
     "booking.manageUnavailable":
       "Срок ссылки истёк или запись больше недоступна. Попросите мастера прислать новую ссылку.",
@@ -2521,6 +2532,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.noSlotsForDate": "Pro {date} nejsou volné termíny.",
     "booking.requiredHint": "Pole označená * jsou povinná.",
     "booking.optional": "nepovinné",
+    "booking.descriptionNoEmail":
+      "Vyberte službu a volný čas, pak nechte kontakt. Mistr rezervaci potvrdí a v případě potřeby vám zavolá.",
+    "booking.emailNoticeNoEmail":
+      "Použijeme ho jen k této rezervaci. Reklamní e-maily neposíláme.",
+    "booking.phoneRequired": "Zadejte telefon, aby vás mistr mohl kontaktovat.",
+    "booking.phoneInvalid": "Zadejte platné telefonní číslo.",
     "booking.manageUnavailableTitle": "Odkaz není platný",
     "booking.manageUnavailable":
       "Odkaz vypršel nebo rezervace již není dostupná. Požádejte mistra o nový odkaz.",
@@ -3418,6 +3435,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.noSlotsForDate": "There are no available times on {date}.",
     "booking.requiredHint": "Fields marked with * are required.",
     "booking.optional": "optional",
+    "booking.descriptionNoEmail":
+      "Pick a service and a free time, then leave your contact. The master will confirm the booking and call you if needed.",
+    "booking.emailNoticeNoEmail":
+      "We use it only for this booking. No marketing emails.",
+    "booking.phoneRequired": "Enter your phone so the master can reach you.",
+    "booking.phoneInvalid": "Enter a valid phone number.",
     "booking.manageUnavailableTitle": "This link is unavailable",
     "booking.manageUnavailable":
       "The link has expired or the appointment is no longer available. Ask the professional for a new link.",

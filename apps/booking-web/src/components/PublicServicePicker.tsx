@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import {
   getLocalizedServiceContent,
   getServiceSelectionSummary,
+  matchesServiceQuery,
 } from "../utils/serviceSelection";
 
 type PublicServicePickerProps = {
@@ -30,13 +31,9 @@ export function PublicServicePicker({
         .filter((service): service is PublicBookingService => Boolean(service)),
     [selectedServiceIds, services],
   );
-  const normalizedQuery = query.trim().toLowerCase();
-  const filteredServices = services.filter((service) => {
-    const content = getLocalizedServiceContent(service, locale);
-    return `${content.name} ${content.category ?? ""}`
-      .toLowerCase()
-      .includes(normalizedQuery);
-  });
+  const filteredServices = services.filter((service) =>
+    matchesServiceQuery(service, locale, query),
+  );
   const categories = new Map<string, PublicBookingService[]>();
 
   for (const service of filteredServices) {

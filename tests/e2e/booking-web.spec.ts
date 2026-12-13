@@ -330,6 +330,8 @@ test.describe("public booking web", () => {
       page.getByRole("heading", { name: "Elena Beauty" }),
     ).toBeVisible();
     const serviceOption = page.locator(".service-option").first();
+    await expect(serviceOption).toHaveAttribute("aria-pressed", "false");
+    await serviceOption.click();
     await expect(serviceOption).toHaveAttribute("aria-pressed", "true");
     await page
       .getByRole("searchbox", { name: "Search by service or category" })
@@ -356,6 +358,7 @@ test.describe("public booking web", () => {
     await expect(slotOption).toHaveAttribute("aria-pressed", "true");
     await expect(slotOption).toHaveCSS("border-width", "2px");
     await page.getByLabel("Name").fill("Test client");
+    await page.getByLabel("Phone").fill("+420 777 123 456");
     await page
       .getByRole("textbox", { name: /Email/ })
       .fill("test@example.test");
@@ -381,6 +384,7 @@ test.describe("public booking web", () => {
       p_service_ids: ["service-1", "service-2"],
       p_name: "Test client",
       p_email: "test@example.test",
+      p_phone: "+420 777 123 456",
       p_locale: "en",
     });
     expect(bookingRequests[0]?.p_idempotency_key).toEqual(expect.any(String));
@@ -405,6 +409,7 @@ test.describe("public booking web", () => {
       .first()
       .click();
     await page.getByLabel("Name").fill("Test client");
+    await page.getByLabel("Phone").fill("+420 777 123 456");
     await page
       .getByRole("textbox", { name: /Email/ })
       .fill("test@example.test");
@@ -515,6 +520,7 @@ test.describe("public booking web", () => {
       .first()
       .click();
     await page.getByLabel("Name").fill("Single customer");
+    await page.getByLabel("Phone").fill("777123456");
     await page.getByRole("textbox", { name: /Email/ }).fill("one@example.test");
     await page.getByRole("button", { name: "Confirm booking" }).click();
 
@@ -658,9 +664,19 @@ test.describe("public booking web", () => {
       .click();
     await page.getByRole("button", { name: "Confirm booking" }).click();
 
-    await expect(page.locator("p[role=alert]")).toContainText(
+    await expect(page.locator("#booking-name-error")).toHaveText(
       "Enter your name.",
     );
+    await expect(page.locator("#booking-phone-error")).toHaveText(
+      "Enter your phone so the master can reach you.",
+    );
+    await expect(page.getByLabel("Name")).toBeFocused();
+    await expect(page.getByLabel("Name")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await page.getByLabel("Name").fill("Test client");
+    await expect(page.locator("#booking-name-error")).toHaveCount(0);
   });
 
   test("clearly changes the selected date when no times are available", async ({
@@ -683,7 +699,7 @@ test.describe("public booking web", () => {
     ).toBeVisible();
   });
 
-  test("requires email for a request and keeps phone optional", async ({
+  test("requires phone and email and does not promise email confirmation", async ({
     page,
   }) => {
     await page.goto("/?demo=1");
@@ -691,17 +707,86 @@ test.describe("public booking web", () => {
     await expect(page.getByRole("textbox", { name: /Email/ })).toHaveAttribute(
       "required",
     );
-    await expect(page.getByLabel("Phone (optional)")).not.toHaveAttribute(
-      "required",
+    await expect(page.getByLabel("Phone")).toHaveAttribute("required");
+    await expect(page.getByLabel("Phone")).toHaveAttribute(
+      "autocomplete",
+      "tel",
+    );
+    await expect(page.locator(".booking-instruction")).not.toContainText(
+      "email",
     );
     await page
       .getByRole("button", { name: /\d{1,2}:\d{2} (AM|PM)/ })
       .first()
       .click();
     await page.getByLabel("Name").fill("Test client");
+    await page.getByLabel("Phone").fill("12");
     await page.getByRole("button", { name: "Confirm booking" }).click();
-    await expect(page.locator("p[role=alert]")).toContainText(
+    await expect(page.locator("#booking-phone-error")).toHaveText(
+      "Enter a valid phone number.",
+    );
+    await expect(page.locator("#booking-email-error")).toHaveText(
       "Enter your email to send the request.",
+    );
+    await expect(page.getByLabel("Phone")).toBeFocused();
+  });
+
+  test("finds services without diacritics", async ({ page }) => {
+    await page.route("**/rest/v1/rpc/**", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname.endsWith("/get_public_booking_context")) {
+        await route.fulfill({
+          json: {
+            workspace: {
+              id: "workspace-cz",
+              name: "Studio Praha",
+              slug: "studio-praha",
+              timezone: "Europe/Prague",
+            },
+            services: [
+              {
+                id: "service-manikura",
+                name: "Klasická manikúra",
+                description: "Péče o kůžičku",
+                category: "Ruce",
+                durationMinutes: 45,
+                priceAmount: 450,
+                currency: "CZK",
+              },
+              {
+                id: "service-rasy",
+                name: "Prodloužení řas",
+                description: null,
+                category: "Řasy",
+                durationMinutes: 90,
+                priceAmount: 1200,
+                currency: "CZK",
+              },
+            ],
+          },
+        });
+        return;
+      }
+      await route.fulfill({ json: [] });
+    });
+
+    await page.goto("/?slug=studio-praha");
+    const search = page.getByRole("searchbox", {
+      name: "Search by service or category",
+    });
+    await search.fill("manikura");
+    await expect(page.locator(".service-option")).toHaveText([
+      /Klasická manikúra/,
+    ]);
+    await search.fill("RASY");
+    await expect(page.locator(".service-option")).toHaveText([
+      /Prodloužení řas/,
+    ]);
+    await search.fill("kuzicku");
+    await expect(page.locator(".service-option")).toHaveCount(1);
+    await expect(page.locator(".service-option").first()).toHaveAttribute(
+      "aria-pressed",
+      "false",
     );
   });
 });

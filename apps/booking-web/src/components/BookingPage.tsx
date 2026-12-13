@@ -14,6 +14,7 @@ import {
   formatDate,
   formatTime,
   localeLabels,
+  type MessageKey,
   type SupportedLocale,
   supportedLocales,
 } from "@schedule-app/i18n";
@@ -27,7 +28,11 @@ import {
   parseDateInput,
 } from "../utils/dates";
 import { isValidBookingEmail } from "../utils/emailValidation";
-import { getLocalizedServiceContent } from "../utils/serviceSelection";
+import { isValidBookingPhone } from "../utils/phoneValidation";
+import {
+  getInitialServiceSelection,
+  getLocalizedServiceContent,
+} from "../utils/serviceSelection";
 import { BookingDateStrip } from "./BookingDateStrip";
 import { CustomerAppointmentPage } from "./CustomerAppointmentPage";
 import {
@@ -41,6 +46,31 @@ const demoWorkspaceId = "00000000-0000-0000-0000-000000000001";
 const demoServiceId = "00000000-0000-0000-0000-000000000002";
 
 type Slot = { startsAt: string; endsAt: string };
+type ContactField = "name" | "email" | "phone";
+type ContactErrors = Partial<Record<ContactField, MessageKey>>;
+
+/**
+ * Booking emails (confirmations, decisions) are not sent during the pilot.
+ * Until they are, the page must not promise an email confirmation.
+ */
+const bookingEmailsEnabled =
+  process.env.NEXT_PUBLIC_BOOKING_EMAILS_ENABLED === "true";
+
+function getContactErrors(contact: {
+  readonly email: string;
+  readonly name: string;
+  readonly phone: string;
+}): ContactErrors {
+  const errors: ContactErrors = {};
+  if (!contact.name.trim()) errors.name = "booking.nameRequired";
+  if (!contact.phone.trim()) errors.phone = "booking.phoneRequired";
+  else if (!isValidBookingPhone(contact.phone))
+    errors.phone = "booking.phoneInvalid";
+  if (!contact.email.trim()) errors.email = "booking.emailRequired";
+  else if (!isValidBookingEmail(contact.email))
+    errors.email = "booking.emailInvalid";
+  return errors;
+}
 
 const demoContext: PublicBookingContext = {
   workspace: {
@@ -112,7 +142,7 @@ export function BookingPage({
     initialContext ?? null,
   );
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>(
-    initialContext?.services[0] ? [initialContext.services[0].id] : [],
+    initialContext ? getInitialServiceSelection(initialContext.services) : [],
   );
   const [isLoadingContext, setIsLoadingContext] = useState(!initialContext);
   const [contextLoadError, setContextLoadError] = useState(false);
@@ -127,6 +157,12 @@ export function BookingPage({
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingSlots, setIsLoadingSlots] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [contactErrors, setContactErrors] = useState<ContactErrors>({});
+  const clearContactError = (field: ContactField) =>
+    setContactErrors((current) => ({ ...current, [field]: undefined }));
+  const contactInputs = useRef<
+    Partial<Record<ContactField, HTMLInputElement | null>>
+  >({});
   const [confirmation, setConfirmation] = useState<PublicBookingResult | null>(
     null,
   );
@@ -230,9 +266,7 @@ export function BookingPage({
         const parsed = parsePublicBookingContext(data);
         if (cancelled) return;
         setContext(parsed);
-        setSelectedServiceIds(
-          parsed.services[0] ? [parsed.services[0].id] : [],
-        );
+        setSelectedServiceIds(getInitialServiceSelection(parsed.services));
       } catch {
         if (!cancelled) {
           setContext(null);
@@ -316,16 +350,14 @@ export function BookingPage({
       setError(t("booking.selectTime"));
       return;
     }
-    if (!name.trim()) {
-      setError(t("booking.nameRequired"));
-      return;
-    }
-    if (!email.trim()) {
-      setError(t("booking.emailRequired"));
-      return;
-    }
-    if (!isValidBookingEmail(email)) {
-      setError(t("booking.emailInvalid"));
+    const nextContactErrors = getContactErrors({ email, name, phone });
+    setContactErrors(nextContactErrors);
+    const firstInvalidField = (["name", "phone", "email"] as const).find(
+      (field) => nextContactErrors[field],
+    );
+    if (firstInvalidField) {
+      setError(null);
+      contactInputs.current[firstInvalidField]?.focus();
       return;
     }
     setError(null);
@@ -385,7 +417,7 @@ export function BookingPage({
           p_idempotency_key: idempotencyKey,
           p_locale: locale,
           p_name: name,
-          p_phone: phone,
+          p_phone: phone.trim(),
           p_service_ids: selectedServiceIds,
           p_slug: slug,
           p_starts_at: selectedSlot.startsAt,
@@ -558,7 +590,13 @@ export function BookingPage({
             <p className="booking-with-label">{t("booking.bookingWith")}</p>
             <h1>{context.workspace.name}</h1>
             <PublicProfileHeader t={t} workspace={context.workspace} />
-            <p className="booking-instruction">{t("booking.description")}</p>
+            <p className="booking-instruction">
+              {t(
+                bookingEmailsEnabled
+                  ? "booking.description"
+                  : "booking.descriptionNoEmail",
+              )}
+            </p>
           </div>
         </div>
 
@@ -688,53 +726,57 @@ export function BookingPage({
           </h2>
           <p className="required-hint">{t("booking.requiredHint")}</p>
           <div className="form-grid">
-            <label>
-              <span>
-                {t("booking.name")}
-                <span className="required-marker" aria-hidden="true">
-                  *
-                </span>
-              </span>
-              <input
-                aria-required="true"
-                onChange={(event) => setName(event.target.value)}
-                required
-                value={name}
-              />
-            </label>
-            <label>
-              <span>
-                {t("booking.email")}{" "}
-                <span className="required-marker" aria-hidden="true">
-                  *
-                </span>
-              </span>
-              <input
-                aria-required="true"
-                autoComplete="email"
-                onChange={(event) => setEmail(event.target.value)}
-                required
-                type="email"
-                value={email}
-              />
-              <span className="muted-copy">
-                {t("booking.emailNotificationNotice")}
-              </span>
-            </label>
-            <label>
-              <span>
-                {t("booking.phone")}{" "}
-                <span className="optional-label">
-                  ({t("booking.optional")})
-                </span>
-              </span>
-              <input
-                aria-label={`${t("booking.phone")} (${t("booking.optional")})`}
-                onChange={(event) => setPhone(event.target.value)}
-                type="tel"
-                value={phone}
-              />
-            </label>
+            <ContactInput
+              autoComplete="name"
+              error={contactErrors.name && t(contactErrors.name)}
+              field="name"
+              inputRef={(element) => {
+                contactInputs.current.name = element;
+              }}
+              label={t("booking.name")}
+              onChange={(value) => {
+                setName(value);
+                clearContactError("name");
+              }}
+              value={name}
+            />
+            <ContactInput
+              autoComplete="tel"
+              error={contactErrors.phone && t(contactErrors.phone)}
+              field="phone"
+              inputMode="tel"
+              inputRef={(element) => {
+                contactInputs.current.phone = element;
+              }}
+              label={t("booking.phone")}
+              onChange={(value) => {
+                setPhone(value);
+                clearContactError("phone");
+              }}
+              type="tel"
+              value={phone}
+            />
+            <ContactInput
+              autoComplete="email"
+              error={contactErrors.email && t(contactErrors.email)}
+              field="email"
+              hint={t(
+                bookingEmailsEnabled
+                  ? "booking.emailNotificationNotice"
+                  : "booking.emailNoticeNoEmail",
+              )}
+              inputMode="email"
+              inputRef={(element) => {
+                contactInputs.current.email = element;
+              }}
+              label={t("booking.email")}
+              onChange={(value) => {
+                setEmail(value);
+                clearContactError("email");
+              }}
+              type="email"
+              value={email}
+            />
             <label>
               <span>
                 {t("booking.note")}{" "}
@@ -769,6 +811,71 @@ export function BookingPage({
         </footer>
       </section>
     </main>
+  );
+}
+
+type ContactInputProps = {
+  readonly autoComplete: string;
+  readonly error?: string;
+  readonly field: ContactField;
+  readonly hint?: string;
+  readonly inputMode?: "email" | "tel";
+  readonly inputRef: (element: HTMLInputElement | null) => void;
+  readonly label: string;
+  readonly onChange: (value: string) => void;
+  readonly type?: "email" | "tel";
+  readonly value: string;
+};
+
+/** A required contact field whose error is shown and announced in place. */
+function ContactInput({
+  autoComplete,
+  error,
+  field,
+  hint,
+  inputMode,
+  inputRef,
+  label,
+  onChange,
+  type,
+  value,
+}: ContactInputProps) {
+  const errorId = `booking-${field}-error`;
+  const hintId = `booking-${field}-hint`;
+  const describedBy =
+    [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ") ||
+    undefined;
+  return (
+    <label className={error ? "contact-field invalid" : "contact-field"}>
+      <span>
+        {label}
+        <span className="required-marker" aria-hidden="true">
+          *
+        </span>
+      </span>
+      <input
+        aria-describedby={describedBy}
+        aria-invalid={error ? true : undefined}
+        aria-required="true"
+        autoComplete={autoComplete}
+        inputMode={inputMode}
+        onChange={(event) => onChange(event.target.value)}
+        ref={inputRef}
+        required
+        type={type}
+        value={value}
+      />
+      {error ? (
+        <span className="field-error" id={errorId} role="alert">
+          {error}
+        </span>
+      ) : null}
+      {hint ? (
+        <span className="muted-copy" id={hintId}>
+          {hint}
+        </span>
+      ) : null}
+    </label>
   );
 }
 
