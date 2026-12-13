@@ -1,10 +1,13 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "./database.types";
+import { createFetchWithTimeout } from "./fetchWithTimeout";
 
 export type SupabaseClientConfig = {
   readonly flowType?: "implicit" | "pkce";
   readonly publishableKey: string;
+  /** Fail requests that get no answer within this time (default: no limit). */
+  readonly requestTimeoutMs?: number;
   readonly storage?: SupabaseStorage;
   readonly url: string;
 };
@@ -22,6 +25,7 @@ export function createSupabaseClient({
   publishableKey,
   storage,
   flowType = "implicit",
+  requestTimeoutMs,
 }: SupabaseClientConfig): SupabaseDatabaseClient {
   return createClient<Database>(url, publishableKey, {
     auth: {
@@ -31,5 +35,8 @@ export function createSupabaseClient({
       persistSession: true,
       ...(storage ? { storage } : {}),
     },
+    ...(requestTimeoutMs
+      ? { global: { fetch: createFetchWithTimeout(requestTimeoutMs) } }
+      : {}),
   });
 }

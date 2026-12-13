@@ -9,6 +9,9 @@ export const supabase =
         url: mobileEnv.supabaseUrl,
         publishableKey: mobileEnv.supabasePublishableKey,
         flowType: "pkce",
+        // A hung request shows an error with "Try again" instead of an
+        // endless spinner (pilot feedback 13.12, item 9).
+        requestTimeoutMs: 20_000,
         storage: platformStorage,
       })
     : null;
