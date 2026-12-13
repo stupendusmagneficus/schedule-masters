@@ -44,6 +44,13 @@ A TestFlight-only app cannot be transferred between teams; when the owner's
 account is ready, build with `pilot` under `cz.chvilio.app` and testers install
 the new app. Accounts and bookings live in Supabase and are kept.
 
+## Shipping JavaScript fixes without a new build
+
+Pilot builds receive over-the-air updates on the `pilot` channel. When a change
+is JavaScript or assets only, publish it with `eas update` instead of a new
+TestFlight build. See [OTA updates](ota-updates.md) for when this is allowed,
+the exact commands and rollback.
+
 For account setup and build submission, use the official
 [Expo iOS submission guide](https://docs.expo.dev/submit/ios/) and
 [Apple's internal tester guide](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/).
