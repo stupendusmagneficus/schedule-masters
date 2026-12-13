@@ -1467,3 +1467,55 @@ textarea {
   font-size: 14px;
   font-weight: 700;
 }
+
+/* Success screen */
+.confirmation-panel h1 {
+  margin: 0;
+}
+
+.confirmation-recap {
+  width: 100%;
+  margin-top: 20px;
+  text-align: left;
+}
+
+.confirmation-recap dd {
+  text-align: right;
+}
+
+.confirmation-recap a.link-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  text-decoration: none;
+}
+
+.confirmation-next {
+  width: 100%;
+  margin-top: 20px;
+  text-align: left;
+}
+
+.confirmation-next h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.confirmation-next ul {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+.confirmation-actions {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin-top: 24px;
+}
+
+.confirmation-actions > button {
+  width: 100%;
+  margin-top: 0;
+}
