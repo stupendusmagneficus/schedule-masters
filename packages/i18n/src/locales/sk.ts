@@ -67,6 +67,12 @@ export const slovakMessages: Messages = {
   "auth.passwordSaved": "Heslo je uložené. Môžete pokračovať do aplikácie.",
   "auth.emailNotConfirmed":
     "E-mail ešte nie je potvrdený. Otvorte odkaz v e-maile a skúste sa znova prihlásiť.",
+  "crash.appTitle": "Niečo sa pokazilo",
+  "crash.appDescription":
+    "Aplikácia sa neočakávane zastavila. Klepnutím na „Skúsiť znova“ ju spustíte znova. Vaše údaje sú v bezpečí.",
+  "crash.tabTitle": "Túto sekciu sa nepodarilo zobraziť",
+  "crash.tabDescription":
+    "Ostatné sekcie fungujú. Skúste to znova alebo prejdite inam.",
   "workspace.loadFailedTitle": "Pracovný priestor sa nepodarilo načítať",
   "workspace.loadFailedDescription":
     "Skontrolujte internetové pripojenie a skúste to znova.",
@@ -353,6 +359,8 @@ export const slovakMessages: Messages = {
   "mobile.appointmentTime": "Čas",
   "mobile.appointmentService": "Služba",
   "mobile.appointmentPrice": "Cena",
+  "mobile.appointmentOriginalPrice": "Cena pred zľavou",
+  "mobile.appointmentDiscount": "Zľava",
   "mobile.appointmentContact": "Kontaktovať klienta",
   "mobile.customerContactLoading": "Načítava sa telefónne číslo…",
   "mobile.customerContactLoadFailed": "Kontakt klienta sa nepodarilo načítať.",
@@ -459,6 +467,12 @@ export const slovakMessages: Messages = {
   "mobile.customerNoteShowMore": "Zobraziť celú poznámku",
   "mobile.customerNoteShowLess": "Skryť poznámku",
   "mobile.customerNote": "Poznámka majstra",
+  "mobile.customerRegularDiscount": "Stála zľava, %",
+  "mobile.customerRegularDiscountHint":
+    "Predvyplní sa ako zľava pri rezervácii tohto klienta. V rezervácii ju môžete zmeniť.",
+  "mobile.customerRegularDiscountSave": "Uložiť zľavu",
+  "mobile.customerRegularDiscountFailed":
+    "Zľavu sa nepodarilo uložiť. Skúste to znova.",
   "mobile.customerDelete": "Odstrániť klienta",
   "mobile.customerDeleteConfirm":
     "Kontaktné údaje a poznámky klienta sa odstránia. História rezervácií a finančné súčty zostanú anonymizované.",
@@ -560,6 +574,14 @@ export const slovakMessages: Messages = {
   "mobile.manualBookingCurrencyMismatch":
     "V jednej rezervácii možno kombinovať len služby v rovnakej mene.",
   "mobile.manualBookingTotal": "spolu",
+  "mobile.manualBookingServicePrice": "Cena pre túto rezerváciu",
+  "mobile.manualBookingEditPriceHint": "Zmeniť cenu len pre túto rezerváciu",
+  "mobile.manualBookingDiscount": "Zľava, %",
+  "mobile.manualBookingDiscountInvalid":
+    "Zľava musí byť celé číslo od 0 do 100.",
+  "mobile.manualBookingListTotal": "Cena pred zľavou",
+  "mobile.manualBookingDiscountAmount": "Zľava",
+  "mobile.manualBookingFinalTotal": "Konečná cena",
   "mobile.manualBookingDate": "Dátum *",
   "mobile.manualBookingTime": "Voľný čas *",
   "mobile.manualBookingNoSlots": "V tento deň nie sú voľné termíny.",

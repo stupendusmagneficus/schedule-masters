@@ -70,6 +70,10 @@ export type MessageKey =
   | "auth.samePassword"
   | "auth.passwordUpdateFailed"
   | "auth.passwordSaved"
+  | "crash.appTitle"
+  | "crash.appDescription"
+  | "crash.tabTitle"
+  | "crash.tabDescription"
   | "workspace.loadFailedTitle"
   | "workspace.loadFailedDescription"
   | "workspace.setupEyebrow"
@@ -301,6 +305,8 @@ export type MessageKey =
   | "mobile.appointmentTime"
   | "mobile.appointmentService"
   | "mobile.appointmentPrice"
+  | "mobile.appointmentOriginalPrice"
+  | "mobile.appointmentDiscount"
   | "mobile.appointmentContact"
   | "mobile.customerContactLoading"
   | "mobile.customerContactLoadFailed"
@@ -385,6 +391,10 @@ export type MessageKey =
   | "mobile.customerNoteShowMore"
   | "mobile.customerNoteShowLess"
   | "mobile.customerNote"
+  | "mobile.customerRegularDiscount"
+  | "mobile.customerRegularDiscountHint"
+  | "mobile.customerRegularDiscountSave"
+  | "mobile.customerRegularDiscountFailed"
   | "mobile.customerDelete"
   | "mobile.customerDeleteConfirm"
   | "mobile.customerDeleteConfirmAction"
@@ -471,6 +481,13 @@ export type MessageKey =
   | "mobile.manualBookingServiceLimitReached"
   | "mobile.manualBookingCurrencyMismatch"
   | "mobile.manualBookingTotal"
+  | "mobile.manualBookingServicePrice"
+  | "mobile.manualBookingEditPriceHint"
+  | "mobile.manualBookingDiscount"
+  | "mobile.manualBookingDiscountInvalid"
+  | "mobile.manualBookingListTotal"
+  | "mobile.manualBookingDiscountAmount"
+  | "mobile.manualBookingFinalTotal"
   | "mobile.manualBookingDate"
   | "mobile.manualBookingTime"
   | "mobile.manualBookingNoSlots"
@@ -780,6 +797,12 @@ const messages: Record<SupportedLocale, Messages> = {
       "Пароль сохранён. Можно продолжить работу в приложении.",
     "auth.emailNotConfirmed":
       "Email ещё не подтверждён. Откройте ссылку из письма и попробуйте войти снова.",
+    "crash.appTitle": "Что-то пошло не так",
+    "crash.appDescription":
+      "Приложение неожиданно остановилось. Нажмите «Повторить», чтобы перезапустить его. Ваши данные в безопасности.",
+    "crash.tabTitle": "Этот раздел не удалось показать",
+    "crash.tabDescription":
+      "Остальные разделы работают. Повторите попытку или перейдите в другой раздел.",
     "workspace.loadFailedTitle": "Не удалось загрузить рабочее пространство",
     "workspace.loadFailedDescription":
       "Проверьте подключение к интернету и повторите попытку.",
@@ -1068,6 +1091,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.appointmentTime": "Время",
     "mobile.appointmentService": "Услуга",
     "mobile.appointmentPrice": "Стоимость",
+    "mobile.appointmentOriginalPrice": "Цена до скидки",
+    "mobile.appointmentDiscount": "Скидка",
     "mobile.appointmentContact": "Связь с клиентом",
     "mobile.customerContactLoading": "Загружаем номер телефона…",
     "mobile.customerContactLoadFailed": "Не удалось загрузить контакт клиента.",
@@ -1172,6 +1197,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.customerNoteShowMore": "Показать полностью",
     "mobile.customerNoteShowLess": "Свернуть заметку",
     "mobile.customerNote": "Заметка мастера",
+    "mobile.customerRegularDiscount": "Постоянная скидка, %",
+    "mobile.customerRegularDiscountHint":
+      "Подставляется как скидка при записи этого клиента. В записи её можно изменить.",
+    "mobile.customerRegularDiscountSave": "Сохранить скидку",
+    "mobile.customerRegularDiscountFailed":
+      "Не удалось сохранить скидку. Попробуйте ещё раз.",
     "mobile.customerDelete": "Удалить клиента",
     "mobile.customerDeleteConfirm":
       "Контактные данные и заметки клиента будут удалены. История записей и финансовые суммы останутся в обезличенном виде.",
@@ -1274,6 +1305,14 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingCurrencyMismatch":
       "В одной записи можно объединить услуги только в одной валюте.",
     "mobile.manualBookingTotal": "итого",
+    "mobile.manualBookingServicePrice": "Цена для этой записи",
+    "mobile.manualBookingEditPriceHint": "Изменить цену только для этой записи",
+    "mobile.manualBookingDiscount": "Скидка, %",
+    "mobile.manualBookingDiscountInvalid":
+      "Скидка должна быть целым числом от 0 до 100.",
+    "mobile.manualBookingListTotal": "Цена до скидки",
+    "mobile.manualBookingDiscountAmount": "Скидка",
+    "mobile.manualBookingFinalTotal": "Итоговая цена",
     "mobile.manualBookingDate": "Дата *",
     "mobile.manualBookingTime": "Свободное время *",
     "mobile.manualBookingNoSlots": "На эту дату нет свободных окон.",
@@ -1627,6 +1666,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "auth.passwordSaved": "Heslo je uložené. Můžete pokračovat do aplikace.",
     "auth.emailNotConfirmed":
       "E-mail ještě není potvrzený. Otevřete odkaz z e-mailu a zkuste se přihlásit znovu.",
+    "crash.appTitle": "Něco se pokazilo",
+    "crash.appDescription":
+      "Aplikace se neočekávaně zastavila. Klepnutím na „Zkusit znovu“ ji spustíte znovu. Vaše data jsou v bezpečí.",
+    "crash.tabTitle": "Tuto sekci se nepodařilo zobrazit",
+    "crash.tabDescription":
+      "Ostatní sekce fungují. Zkuste to znovu nebo přejděte jinam.",
     "workspace.loadFailedTitle": "Pracovní prostor se nepodařilo načíst",
     "workspace.loadFailedDescription":
       "Zkontrolujte připojení k internetu a zkuste to znovu.",
@@ -1911,6 +1956,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.appointmentTime": "Čas",
     "mobile.appointmentService": "Služba",
     "mobile.appointmentPrice": "Cena",
+    "mobile.appointmentOriginalPrice": "Cena před slevou",
+    "mobile.appointmentDiscount": "Sleva",
     "mobile.appointmentContact": "Kontakt na klienta",
     "mobile.customerContactLoading": "Načítání telefonního čísla…",
     "mobile.customerContactLoadFailed": "Kontakt klienta se nepodařilo načíst.",
@@ -2017,6 +2064,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.customerNoteShowMore": "Zobrazit celé",
     "mobile.customerNoteShowLess": "Skrýt poznámku",
     "mobile.customerNote": "Poznámka mistra",
+    "mobile.customerRegularDiscount": "Stálá sleva, %",
+    "mobile.customerRegularDiscountHint":
+      "Předvyplní se jako sleva při rezervaci tohoto klienta. U rezervace ji můžete změnit.",
+    "mobile.customerRegularDiscountSave": "Uložit slevu",
+    "mobile.customerRegularDiscountFailed":
+      "Slevu se nepodařilo uložit. Zkuste to znovu.",
     "mobile.customerDelete": "Odstranit klienta",
     "mobile.customerDeleteConfirm":
       "Kontaktní údaje a poznámky klienta budou odstraněny. Historie rezervací a finanční součty zůstanou anonymizované.",
@@ -2118,6 +2171,14 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingCurrencyMismatch":
       "V jedné rezervaci lze kombinovat pouze služby ve stejné měně.",
     "mobile.manualBookingTotal": "celkem",
+    "mobile.manualBookingServicePrice": "Cena pro tuto rezervaci",
+    "mobile.manualBookingEditPriceHint": "Změnit cenu jen pro tuto rezervaci",
+    "mobile.manualBookingDiscount": "Sleva, %",
+    "mobile.manualBookingDiscountInvalid":
+      "Sleva musí být celé číslo od 0 do 100.",
+    "mobile.manualBookingListTotal": "Cena před slevou",
+    "mobile.manualBookingDiscountAmount": "Sleva",
+    "mobile.manualBookingFinalTotal": "Konečná cena",
     "mobile.manualBookingDate": "Datum *",
     "mobile.manualBookingTime": "Volný termín *",
     "mobile.manualBookingNoSlots": "Pro toto datum nejsou volné termíny.",
@@ -2465,6 +2526,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "auth.passwordSaved": "Password saved. You can now continue to the app.",
     "auth.emailNotConfirmed":
       "Your email is not confirmed yet. Open the link in the email and try signing in again.",
+    "crash.appTitle": "Something went wrong",
+    "crash.appDescription":
+      "The app stopped unexpectedly. Tap Try again to restart it. Your data is safe.",
+    "crash.tabTitle": "This section could not be shown",
+    "crash.tabDescription":
+      "The other sections still work. Try again or open another section.",
     "workspace.loadFailedTitle": "We could not load your workspace",
     "workspace.loadFailedDescription":
       "Check your internet connection and try again.",
@@ -2753,6 +2820,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.appointmentTime": "Time",
     "mobile.appointmentService": "Service",
     "mobile.appointmentPrice": "Price",
+    "mobile.appointmentOriginalPrice": "Price before discount",
+    "mobile.appointmentDiscount": "Discount",
     "mobile.appointmentContact": "Contact customer",
     "mobile.customerContactLoading": "Loading phone number…",
     "mobile.customerContactLoadFailed":
@@ -2858,6 +2927,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.customerNoteShowMore": "Show full note",
     "mobile.customerNoteShowLess": "Collapse note",
     "mobile.customerNote": "Master's note",
+    "mobile.customerRegularDiscount": "Regular discount, %",
+    "mobile.customerRegularDiscountHint":
+      "Pre-filled as the discount when you book this client. You can change it per booking.",
+    "mobile.customerRegularDiscountSave": "Save discount",
+    "mobile.customerRegularDiscountFailed":
+      "Could not save the discount. Try again.",
     "mobile.customerDelete": "Delete customer",
     "mobile.customerDeleteConfirm":
       "The customer's contact details and notes will be removed. Appointment history and financial totals will remain anonymized.",
@@ -2959,6 +3034,15 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingCurrencyMismatch":
       "Services in one booking must use the same currency.",
     "mobile.manualBookingTotal": "total",
+    "mobile.manualBookingServicePrice": "Price for this booking",
+    "mobile.manualBookingEditPriceHint":
+      "Change the price for this booking only",
+    "mobile.manualBookingDiscount": "Discount, %",
+    "mobile.manualBookingDiscountInvalid":
+      "Discount must be a whole number from 0 to 100.",
+    "mobile.manualBookingListTotal": "Price before discount",
+    "mobile.manualBookingDiscountAmount": "Discount",
+    "mobile.manualBookingFinalTotal": "Final price",
     "mobile.manualBookingDate": "Date *",
     "mobile.manualBookingTime": "Available time *",
     "mobile.manualBookingNoSlots": "There are no available times on this date.",

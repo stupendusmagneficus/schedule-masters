@@ -14,6 +14,10 @@ import {
   TextInput,
   View,
 } from "react-native";
+import {
+  parsePriceInput,
+  resolveLinePrice,
+} from "../features/appointments/bookingPrice";
 import { MANUAL_BOOKING_MAX_SERVICES } from "../features/appointments/manualBooking";
 import { moveManualBookingService } from "../features/appointments/manualBookingServices";
 import { colors, radii } from "../theme/tokens";
@@ -25,6 +29,9 @@ import { FullscreenModal } from "./FullscreenModal";
 type ManualBookingServicesFieldProps = {
   readonly locale: SupportedLocale;
   readonly onChange: (serviceIds: string[]) => void;
+  /** Sets this booking's price for a service; null restores the catalog price. */
+  readonly onChangePrice: (serviceId: string, price: number | null) => void;
+  readonly priceOverrides: Readonly<Record<string, number>>;
   readonly services: readonly Service[];
   readonly serviceIds: readonly string[];
   readonly t: (key: MessageKey) => string;
@@ -33,6 +40,8 @@ type ManualBookingServicesFieldProps = {
 export function ManualBookingServicesField({
   locale,
   onChange,
+  onChangePrice,
+  priceOverrides,
   services,
   serviceIds,
   t,
@@ -43,6 +52,9 @@ export function ManualBookingServicesField({
   const [category, setCategory] = useState<string | null>(null);
   const [limitReached, setLimitReached] = useState(false);
   const [currencyMismatch, setCurrencyMismatch] = useState(false);
+  const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
+  const [priceDraft, setPriceDraft] = useState("");
+  const [priceInvalid, setPriceInvalid] = useState(false);
   const selectedServices = serviceIds
     .map((id) => services.find((service) => service.id === id))
     .filter((service): service is Service => Boolean(service));
@@ -85,10 +97,27 @@ export function ManualBookingServicesField({
     0,
   );
   const totalPrice = selectedServices.reduce(
-    (total, service) => total + service.price_amount,
+    (total, service) => total + resolveLinePrice(service, priceOverrides),
     0,
   );
   const currency = selectedServices[0]?.currency;
+
+  function startPriceEdit(service: Service) {
+    setEditingPriceId(service.id);
+    setPriceDraft(String(resolveLinePrice(service, priceOverrides)));
+    setPriceInvalid(false);
+  }
+
+  function commitPrice(service: Service) {
+    const price = parsePriceInput(priceDraft);
+    if (price === null) {
+      setPriceInvalid(true);
+      return;
+    }
+    onChangePrice(service.id, price === service.price_amount ? null : price);
+    setEditingPriceId(null);
+    setPriceInvalid(false);
+  }
 
   function close() {
     setOpen(false);
@@ -156,13 +185,71 @@ export function ManualBookingServicesField({
               <View style={styles.serviceCopy}>
                 <Text style={styles.serviceName}>{service.name}</Text>
                 <Text style={styles.detail}>
-                  {formatDuration(service.duration_minutes, locale)} ·{" "}
-                  {formatCurrency(
-                    service.price_amount,
-                    locale,
-                    service.currency,
-                  )}
+                  {formatDuration(service.duration_minutes, locale)}
                 </Text>
+                {editingPriceId === service.id ? (
+                  <View style={styles.priceEditor}>
+                    <TextInput
+                      accessibilityLabel={t("mobile.manualBookingServicePrice")}
+                      autoFocus
+                      keyboardType="decimal-pad"
+                      onBlur={() => commitPrice(service)}
+                      onChangeText={(value) => {
+                        setPriceDraft(value);
+                        setPriceInvalid(false);
+                      }}
+                      onSubmitEditing={() => commitPrice(service)}
+                      returnKeyType="done"
+                      selectTextOnFocus
+                      style={[
+                        styles.priceInput,
+                        priceInvalid && styles.priceInputError,
+                      ]}
+                      value={priceDraft}
+                    />
+                    <Text style={styles.detail}>{service.currency.trim()}</Text>
+                  </View>
+                ) : (
+                  <Pressable
+                    accessibilityHint={t("mobile.manualBookingEditPriceHint")}
+                    accessibilityLabel={`${t("mobile.manualBookingServicePrice")}: ${formatCurrency(
+                      resolveLinePrice(service, priceOverrides),
+                      locale,
+                      service.currency,
+                    )}`}
+                    accessibilityRole="button"
+                    hitSlop={{ bottom: 10, left: 8, right: 8, top: 10 }}
+                    onPress={() => startPriceEdit(service)}
+                    style={styles.priceButton}
+                  >
+                    <Text style={styles.priceText}>
+                      {formatCurrency(
+                        resolveLinePrice(service, priceOverrides),
+                        locale,
+                        service.currency,
+                      )}
+                    </Text>
+                    {priceOverrides[service.id] !== undefined ? (
+                      <Text style={styles.catalogPrice}>
+                        {formatCurrency(
+                          service.price_amount,
+                          locale,
+                          service.currency,
+                        )}
+                      </Text>
+                    ) : null}
+                    <MaterialCommunityIcons
+                      color={colors.accent}
+                      name="pencil-outline"
+                      size={14}
+                    />
+                  </Pressable>
+                )}
+                {priceInvalid && editingPriceId === service.id ? (
+                  <Text accessibilityRole="alert" style={styles.priceError}>
+                    {t("mobile.manualBookingPriceInvalid")}
+                  </Text>
+                ) : null}
               </View>
               <View style={styles.rowActions}>
                 <IconAction
@@ -534,6 +621,32 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   totalValue: { ...typography.label, color: colors.accent, fontWeight: "700" },
+  catalogPrice: {
+    ...typography.caption,
+    color: colors.secondaryText,
+    textDecorationLine: "line-through",
+  },
+  priceButton: {
+    alignItems: "center",
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    gap: 6,
+  },
+  priceEditor: { alignItems: "center", flexDirection: "row", gap: 6 },
+  priceError: { ...typography.caption, color: colors.danger },
+  priceInput: {
+    ...typography.input,
+    borderColor: colors.border,
+    borderRadius: radii.control,
+    borderWidth: StyleSheet.hairlineWidth,
+    color: colors.primaryText,
+    height: 40,
+    minWidth: 96,
+    paddingHorizontal: 12,
+    paddingVertical: 0,
+  },
+  priceInputError: { borderColor: colors.danger, borderWidth: 1 },
+  priceText: { ...typography.caption, color: colors.accent, fontWeight: "700" },
   rowActions: { alignItems: "center", flexDirection: "row", gap: 0 },
   summaryValue: { color: colors.primaryText },
 });

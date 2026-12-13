@@ -24,12 +24,20 @@ import {
   getAppointmentStatusLabel,
 } from "../../components/AppointmentStatusBadge";
 import { CustomerListRow } from "../../components/CustomerListRow";
+import { CustomerRegularDiscountField } from "../../components/CustomerRegularDiscountField";
 import { DashboardPageHeader } from "../../components/DashboardPageHeader";
 import { InfoCard } from "../../components/InfoCard";
+import {
+  formatDiscountPercent,
+  getAppointmentDiscount,
+} from "../../features/appointments/bookingPrice";
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
 import { buildCustomerPhoneUrl } from "../../features/customers/customerContact";
 import type { CustomerProfile } from "../../features/customers/customerDirectory";
-import { anonymizeCustomer } from "../../features/customers/customerDirectory";
+import {
+  anonymizeCustomer,
+  setCustomerRegularDiscount,
+} from "../../features/customers/customerDirectory";
 import { buildCustomerSections } from "../../features/customers/customerSections";
 import { useCustomerDirectory } from "../../features/customers/useCustomerDirectory";
 import { spacing } from "../../theme/spacing";
@@ -208,6 +216,20 @@ export function CustomersTab({
           {!selected.phone && !selected.email ? (
             <Text style={styles.helper}>{t("mobile.customerNoContact")}</Text>
           ) : null}
+          <CustomerRegularDiscountField
+            onSave={async (percent) => {
+              if (!client) return;
+              await setCustomerRegularDiscount(
+                client,
+                workspace.id,
+                selected.id,
+                percent,
+              );
+              await directory.reloadProfile();
+            }}
+            t={t}
+            value={selected.regular_discount_percent}
+          />
           {selected.notes ? (
             <View style={styles.note}>
               <Text style={styles.label}>{t("mobile.customerNote")}</Text>
@@ -240,6 +262,7 @@ export function CustomersTab({
         {directory.history.length > 0 ? (
           <View style={styles.historyList}>
             {directory.history.map((visit, index) => {
+              const discount = getAppointmentDiscount(visit);
               const noteExpanded = expandedVisitNotes.has(visit.id);
               const noteCanCollapse = (visit.master_note?.length ?? 0) > 80;
 
@@ -281,6 +304,14 @@ export function CustomersTab({
                           visit.currency,
                           locale,
                         )}
+                        {discount ? (
+                          <>
+                            <Text style={styles.visitOriginalPrice}>
+                              {` ${formatCurrency(discount.originalAmount, visit.currency, locale)}`}
+                            </Text>
+                            {` ${formatDiscountPercent(discount.percent, locale)}`}
+                          </>
+                        ) : null}
                       </Text>
                     </View>
                   </Pressable>
@@ -610,6 +641,7 @@ const styles = StyleSheet.create({
     gap: 8,
     justifyContent: "space-between",
   },
+  visitOriginalPrice: { textDecorationLine: "line-through" },
   visitPrice: { flexShrink: 0 },
   visitRow: { gap: 4, paddingVertical: 8 },
   visitRowSeparated: {

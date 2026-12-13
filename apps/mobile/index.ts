@@ -4,5 +4,10 @@ import "./src/theme/applySystemColorScheme";
 import { registerRootComponent } from "expo";
 
 import App from "./App";
+import {
+  initCrashReporting,
+  wrapRootComponent,
+} from "./src/lib/crashReporting";
 
-registerRootComponent(App);
+initCrashReporting();
+registerRootComponent(wrapRootComponent(App));

@@ -68,6 +68,12 @@ export const ukrainianMessages: Messages = {
     "Пароль збережено. Можна продовжити роботу в застосунку.",
   "auth.emailNotConfirmed":
     "Електронну пошту ще не підтверджено. Відкрийте посилання з листа та спробуйте увійти знову.",
+  "crash.appTitle": "Щось пішло не так",
+  "crash.appDescription":
+    "Застосунок несподівано зупинився. Натисніть «Спробувати ще раз», щоб перезапустити його. Ваші дані в безпеці.",
+  "crash.tabTitle": "Цей розділ не вдалося показати",
+  "crash.tabDescription":
+    "Інші розділи працюють. Спробуйте ще раз або відкрийте інший розділ.",
   "workspace.loadFailedTitle": "Не вдалося завантажити робочий простір",
   "workspace.loadFailedDescription":
     "Перевірте з’єднання з інтернетом і спробуйте ще раз.",
@@ -352,6 +358,8 @@ export const ukrainianMessages: Messages = {
   "mobile.appointmentTime": "Час",
   "mobile.appointmentService": "Послуга",
   "mobile.appointmentPrice": "Ціна",
+  "mobile.appointmentOriginalPrice": "Ціна до знижки",
+  "mobile.appointmentDiscount": "Знижка",
   "mobile.appointmentContact": "Зв’язатися з клієнтом",
   "mobile.customerContactLoading": "Завантаження номера телефону…",
   "mobile.customerContactLoadFailed": "Не вдалося завантажити контакт клієнта.",
@@ -457,6 +465,12 @@ export const ukrainianMessages: Messages = {
   "mobile.customerNoteShowMore": "Показати повністю",
   "mobile.customerNoteShowLess": "Згорнути примітку",
   "mobile.customerNote": "Примітка майстра",
+  "mobile.customerRegularDiscount": "Постійна знижка, %",
+  "mobile.customerRegularDiscountHint":
+    "Підставляється як знижка під час запису цього клієнта. У записі її можна змінити.",
+  "mobile.customerRegularDiscountSave": "Зберегти знижку",
+  "mobile.customerRegularDiscountFailed":
+    "Не вдалося зберегти знижку. Спробуйте ще раз.",
   "mobile.customerDelete": "Видалити клієнта",
   "mobile.customerDeleteConfirm":
     "Контактні дані та примітки клієнта буде видалено. Історія записів і фінансові підсумки залишаться знеособленими.",
@@ -558,6 +572,14 @@ export const ukrainianMessages: Messages = {
   "mobile.manualBookingCurrencyMismatch":
     "В одному записі можна поєднувати послуги лише в одній валюті.",
   "mobile.manualBookingTotal": "разом",
+  "mobile.manualBookingServicePrice": "Ціна для цього запису",
+  "mobile.manualBookingEditPriceHint": "Змінити ціну лише для цього запису",
+  "mobile.manualBookingDiscount": "Знижка, %",
+  "mobile.manualBookingDiscountInvalid":
+    "Знижка має бути цілим числом від 0 до 100.",
+  "mobile.manualBookingListTotal": "Ціна до знижки",
+  "mobile.manualBookingDiscountAmount": "Знижка",
+  "mobile.manualBookingFinalTotal": "Підсумкова ціна",
   "mobile.manualBookingDate": "Дата *",
   "mobile.manualBookingTime": "Вільний час *",
   "mobile.manualBookingNoSlots": "На цю дату немає вільного часу.",
