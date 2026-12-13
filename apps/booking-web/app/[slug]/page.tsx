@@ -35,13 +35,19 @@ export default async function MasterPage({ params }: MasterPageProps) {
   const { slug } = await params;
   const result = await loadPublicBookingContext(slug);
   if (result.kind === "missing") notFound();
+  const initialLocale = pickMetadataLocale(
+    (await headers()).get("accept-language"),
+  );
   // The backend was unreachable from the server: let the browser try itself.
   if (result.kind === "unavailable") {
-    return <BookingPage slug={decodeSlugParam(slug)} />;
+    return (
+      <BookingPage initialLocale={initialLocale} slug={decodeSlugParam(slug)} />
+    );
   }
   return (
     <BookingPage
       initialContext={result.context}
+      initialLocale={initialLocale}
       slug={result.context.workspace.slug}
     />
   );

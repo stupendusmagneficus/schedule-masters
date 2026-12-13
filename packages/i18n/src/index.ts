@@ -735,6 +735,23 @@ export type MessageKey =
   | "booking.noSlotsForDate"
   | "booking.requiredHint"
   | "booking.optional"
+  | "booking.chooseSlot"
+  | "booking.stepOf"
+  | "booking.back"
+  | "booking.change"
+  | "booking.continue"
+  | "booking.toTime"
+  | "booking.recommended"
+  | "booking.allCategories"
+  | "booking.priceFrom"
+  | "booking.selectedCount"
+  | "booking.showSelected"
+  | "booking.morning"
+  | "booking.afternoon"
+  | "booking.evening"
+  | "booking.addNote"
+  | "booking.where"
+  | "booking.searchResults"
   | "booking.descriptionNoEmail"
   | "booking.emailNoticeNoEmail"
   | "booking.phoneRequired"
@@ -1635,8 +1652,25 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.noSlotsForDate": "На {date} свободного времени нет.",
     "booking.requiredHint": "Поля со знаком * обязательны.",
     "booking.optional": "необязательно",
+    "booking.chooseSlot": "Выберите дату и время",
+    "booking.stepOf": "Шаг {current} из {total}",
+    "booking.back": "Назад",
+    "booking.change": "Изменить",
+    "booking.continue": "Продолжить",
+    "booking.toTime": "Выбрать время",
+    "booking.recommended": "Рекомендуем",
+    "booking.allCategories": "Все категории",
+    "booking.priceFrom": "от {price}",
+    "booking.selectedCount": "Выбрано: {count}",
+    "booking.showSelected": "Показать выбранные услуги",
+    "booking.morning": "Утро",
+    "booking.afternoon": "День",
+    "booking.evening": "Вечер",
+    "booking.addNote": "Добавить комментарий",
+    "booking.where": "Где",
+    "booking.searchResults": "Найдено: {count}",
     "booking.descriptionNoEmail":
-      "Выберите услугу и свободное время, затем оставьте контакты. Мастер подтвердит запись и при необходимости позвонит.",
+      "Мастер подтвердит запись и при необходимости позвонит.",
     "booking.emailNoticeNoEmail":
       "Используем только для этой записи. Рекламных писем не будет.",
     "booking.phoneRequired":
@@ -2532,8 +2566,25 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.noSlotsForDate": "Pro {date} nejsou volné termíny.",
     "booking.requiredHint": "Pole označená * jsou povinná.",
     "booking.optional": "nepovinné",
+    "booking.chooseSlot": "Vyberte termín",
+    "booking.stepOf": "Krok {current} ze {total}",
+    "booking.back": "Zpět",
+    "booking.change": "Změnit",
+    "booking.continue": "Pokračovat",
+    "booking.toTime": "Vybrat termín",
+    "booking.recommended": "Doporučené",
+    "booking.allCategories": "Všechny kategorie",
+    "booking.priceFrom": "od {price}",
+    "booking.selectedCount": "Vybráno: {count}",
+    "booking.showSelected": "Zobrazit vybrané služby",
+    "booking.morning": "Dopoledne",
+    "booking.afternoon": "Odpoledne",
+    "booking.evening": "Večer",
+    "booking.addNote": "Přidat poznámku",
+    "booking.where": "Kde",
+    "booking.searchResults": "Nalezeno: {count}",
     "booking.descriptionNoEmail":
-      "Vyberte službu a volný čas, pak nechte kontakt. Mistr rezervaci potvrdí a v případě potřeby vám zavolá.",
+      "Mistr rezervaci potvrdí a v případě potřeby vám zavolá.",
     "booking.emailNoticeNoEmail":
       "Použijeme ho jen k této rezervaci. Reklamní e-maily neposíláme.",
     "booking.phoneRequired": "Zadejte telefon, aby vás mistr mohl kontaktovat.",
@@ -3435,8 +3486,25 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.noSlotsForDate": "There are no available times on {date}.",
     "booking.requiredHint": "Fields marked with * are required.",
     "booking.optional": "optional",
+    "booking.chooseSlot": "Choose a date and time",
+    "booking.stepOf": "Step {current} of {total}",
+    "booking.back": "Back",
+    "booking.change": "Change",
+    "booking.continue": "Continue",
+    "booking.toTime": "Choose a time",
+    "booking.recommended": "Recommended",
+    "booking.allCategories": "All categories",
+    "booking.priceFrom": "from {price}",
+    "booking.selectedCount": "Selected: {count}",
+    "booking.showSelected": "Show selected services",
+    "booking.morning": "Morning",
+    "booking.afternoon": "Afternoon",
+    "booking.evening": "Evening",
+    "booking.addNote": "Add a note",
+    "booking.where": "Where",
+    "booking.searchResults": "Found: {count}",
     "booking.descriptionNoEmail":
-      "Pick a service and a free time, then leave your contact. The master will confirm the booking and call you if needed.",
+      "The master will confirm the booking and call you if needed.",
     "booking.emailNoticeNoEmail":
       "We use it only for this booking. No marketing emails.",
     "booking.phoneRequired": "Enter your phone so the master can reach you.",

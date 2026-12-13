@@ -115,9 +115,8 @@ test("master manages bookings and a working day with a real backend", async ({
         .filter({ hasText: serviceName })
         .click();
     }
-    await expect(page.locator(".selected-services-summary")).toContainText(
-      "1 h",
-    );
+    await expect(page.locator(".booking-action-bar")).toContainText("1 h");
+    await page.getByRole("button", { name: "Choose a time" }).click();
     await page.getByLabel("Choose a date").fill(today);
     const slotsResponse = page.waitForResponse((response) => {
       if (
@@ -133,6 +132,7 @@ test("master manages bookings and a working day with a real backend", async ({
     await expect(slot).toBeVisible();
     await slot.click();
     await expect(slot).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Continue" }).click();
     await page.getByLabel("Name").fill("Test customer");
     await page.getByLabel("Phone").fill("+420 777 123 456");
     await page
