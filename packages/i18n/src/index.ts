@@ -727,6 +727,7 @@ export type MessageKey =
   | "booking.addToCalendar"
   | "booking.openMap"
   | "booking.bookAnother"
+  | "booking.timeZoneNotice"
   | "booking.privacyPolicy"
   | "booking.metaTitle"
   | "booking.metaDescription"
@@ -1665,6 +1666,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.addToCalendar": "Добавить в календарь",
     "booking.openMap": "Открыть на карте",
     "booking.bookAnother": "Записаться ещё",
+    "booking.timeZoneNotice":
+      "Время указано по часовому поясу мастера: {zone}.",
     "booking.privacyPolicy": "Политика конфиденциальности",
     "booking.metaTitle": "{name} — онлайн-запись",
     "booking.metaDescription": "Онлайн-запись: {services}.",
@@ -2602,6 +2605,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.addToCalendar": "Přidat do kalendáře",
     "booking.openMap": "Otevřít v mapě",
     "booking.bookAnother": "Rezervovat další",
+    "booking.timeZoneNotice":
+      "Časy jsou uvedené v časovém pásmu mistra: {zone}.",
     "booking.privacyPolicy": "Zásady ochrany osobních údajů",
     "booking.metaTitle": "{name} — online rezervace",
     "booking.metaDescription": "Online rezervace: {services}.",
@@ -3544,6 +3549,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.addToCalendar": "Add to calendar",
     "booking.openMap": "Open in maps",
     "booking.bookAnother": "Book another visit",
+    "booking.timeZoneNotice":
+      "Times are shown in the master's time zone: {zone}.",
     "booking.privacyPolicy": "Privacy policy",
     "booking.metaTitle": "{name} — online booking",
     "booking.metaDescription": "Book online: {services}.",

@@ -870,6 +870,7 @@ export const ukrainianMessages: Messages = {
   "booking.addToCalendar": "Додати в календар",
   "booking.openMap": "Відкрити на мапі",
   "booking.bookAnother": "Записатися ще",
+  "booking.timeZoneNotice": "Час указано за часовим поясом майстра: {zone}.",
   "booking.privacyPolicy": "Політика конфіденційності",
   "booking.metaTitle": "{name} — онлайн-запис",
   "booking.metaDescription": "Онлайн-запис: {services}.",

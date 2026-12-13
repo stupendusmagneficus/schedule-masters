@@ -11,6 +11,8 @@ type BookingDateStripProps = {
   readonly locale: SupportedLocale;
   readonly onSelect: (date: string) => void;
   readonly selectedDate: string;
+  /** The salon's zone: the strip starts at the salon's today. */
+  readonly timeZone?: string;
 };
 
 /** Three weeks of tappable days; dates further out stay on the native input. */
@@ -20,6 +22,7 @@ export function BookingDateStrip({
   locale,
   onSelect,
   selectedDate,
+  timeZone,
 }: BookingDateStripProps) {
   const stripRef = useRef<HTMLDivElement>(null);
   // Keep the selected day in view horizontally without scrolling the page.
@@ -39,7 +42,7 @@ export function BookingDateStrip({
   }, [selectedDate]);
   return (
     <div className="date-strip" ref={stripRef}>
-      {getUpcomingDates(VISIBLE_DAYS).map((date) => {
+      {getUpcomingDates(VISIBLE_DAYS, new Date(), timeZone).map((date) => {
         const day = parseDateInput(date);
         const selected = date === selectedDate;
         const freeCount = availability?.get(date);
