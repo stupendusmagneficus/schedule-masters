@@ -17,6 +17,7 @@ const sentinels = {
   EXPO_PUBLIC_AUTH_REDIRECT_URL: "schedulemasters://sentinel",
   EXPO_PUBLIC_ANALYTICS_API_KEY: "phc_sentinel",
   EXPO_PUBLIC_ANALYTICS_HOST: "https://sentinel-analytics.invalid",
+  EXPO_PUBLIC_SENTRY_DSN: "https://sentinel@sentry.invalid/1",
 };
 
 function loadReleaseEnv(buildEnv) {
@@ -57,6 +58,7 @@ test("release bundle inlines every EXPO_PUBLIC_* value", () => {
     analyticsHost: sentinels.EXPO_PUBLIC_ANALYTICS_HOST,
     authRedirectUrl: sentinels.EXPO_PUBLIC_AUTH_REDIRECT_URL,
     bookingWebUrl: sentinels.EXPO_PUBLIC_BOOKING_WEB_URL,
+    sentryDsn: sentinels.EXPO_PUBLIC_SENTRY_DSN,
     supabaseUrl: sentinels.EXPO_PUBLIC_SUPABASE_URL,
     supabasePublishableKey: sentinels.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   });
