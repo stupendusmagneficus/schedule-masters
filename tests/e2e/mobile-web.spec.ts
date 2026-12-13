@@ -725,6 +725,19 @@ test.describe("mobile web smoke", () => {
     await expect(
       page.getByRole("button", { name: "Objednat klienta" }),
     ).toBeVisible();
+    // No service is preselected: dates appear only after the master picks one.
+    await expect(
+      page.getByText("Nejdřív vyberte službu, pak ukážeme volné časy.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(page.getByText("Dostupné dny", { exact: true })).toHaveCount(
+      0,
+    );
+    await page
+      .getByRole("button", { name: "Vyberte službu: Vyberte službu" })
+      .click();
+    await page.getByRole("button", { name: /^Gel manicure/ }).click();
     await expect(page.getByText("Dostupné dny", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("button", { name: selectedDate, exact: true }),
@@ -751,6 +764,10 @@ test.describe("mobile web smoke", () => {
       "true",
     );
     await page.getByRole("tab", { name: "Najít a objednat" }).click();
+    await page
+      .getByRole("button", { name: "Vyberte službu: Vyberte službu" })
+      .click();
+    await page.getByRole("button", { name: /^Gel manicure/ }).click();
     await page.getByRole("button", { name: "11:00", exact: true }).click();
     await page.getByRole("button", { name: "Objednat klienta" }).click();
 
