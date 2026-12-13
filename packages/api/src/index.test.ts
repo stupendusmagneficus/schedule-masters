@@ -11,6 +11,9 @@ describe("parsePublicBookingContext", () => {
           name: "Studio",
           slug: "studio",
           timezone: "Europe/Prague",
+          address: "Vodičkova 12, Praha 1",
+          about: "   ",
+          instagram: "studio.nails",
         },
         services: [
           {
@@ -30,6 +33,10 @@ describe("parsePublicBookingContext", () => {
         name: "Studio",
         slug: "studio",
         timezone: "Europe/Prague",
+        address: "Vodičkova 12, Praha 1",
+        about: null,
+        cancellationPolicy: null,
+        instagram: "studio.nails",
       },
       services: [
         {

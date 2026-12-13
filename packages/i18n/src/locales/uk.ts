@@ -627,6 +627,19 @@ export const ukrainianMessages: Messages = {
     "Не вдалося відкрити меню «Поділитися». Скопіюйте посилання вище.",
   "mobile.profileWorkingHours": "Години роботи: {hours}",
   "mobile.profileGroupBusiness": "Мій бізнес",
+  "workspace.publicPageGroup": "Публічна сторінка",
+  "workspace.publicPageHint":
+    "Показується на вашій сторінці запису. Усі поля необов’язкові.",
+  "workspace.publicAddress": "Адреса",
+  "workspace.publicAbout": "Про майстра",
+  "workspace.publicInstagram": "Instagram",
+  "workspace.publicInstagramHint": "Ваш нік, наприклад anna.nails",
+  "workspace.publicCancellationPolicy": "Умови скасування",
+  "workspace.publicNotSet": "Не вказано",
+  "workspace.publicInstagramInvalid":
+    "Введіть коректний нік Instagram: літери, цифри, крапки та підкреслення.",
+  "workspace.publicPageTooLong":
+    "Адреса: до 200 символів в один рядок. Про майстра й умови скасування: до 300.",
   "mobile.profileGroupApp": "Застосунок",
   "mobile.profileBookingIntervalRow": "Інтервал онлайн-запису",
   "booking.chooseServiceFirst":
@@ -811,6 +824,13 @@ export const ukrainianMessages: Messages = {
     "Майстер підтвердить час і зв'яжеться з вами. З питаннями звертайтеся напряму до майстра.",
   "booking.close": "Закрити",
   "booking.privacyPolicy": "Політика конфіденційності",
+  "booking.metaTitle": "{name} — онлайн-запис",
+  "booking.metaDescription": "Онлайн-запис: {services}.",
+  "booking.metaDescriptionGeneric": "Запишіться онлайн: {name}.",
+  "booking.ogBookOnline": "Онлайн-запис",
+  "booking.openInMaps": "Відкрити на мапі",
+  "booking.openInstagram": "Відкрити профіль в Instagram",
+  "booking.cancellationPolicy": "Умови скасування",
   "booking.noSlots": "На цю дату немає вільного часу.",
   "booking.selectService": "Виберіть послугу, щоб побачити вільний час.",
   "booking.selectTime": "Виберіть вільний час.",

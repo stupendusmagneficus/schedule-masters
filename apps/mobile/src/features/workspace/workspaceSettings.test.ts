@@ -95,6 +95,10 @@ describe("workspace settings validation", () => {
       slug: "studio",
       timezone: "Europe/Prague",
       bookingIntervalMinutes: 30,
+      publicAbout: null,
+      publicAddress: null,
+      publicCancellationPolicy: null,
+      publicInstagram: null,
       publicBookingMinNoticeMinutes: 120,
       availabilityRules: [],
     });

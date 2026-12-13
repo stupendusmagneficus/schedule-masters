@@ -32,7 +32,7 @@ export async function loadMasterWorkspace(
   const workspaceResult = await client
     .from("workspaces")
     .select(
-      "id, name, slug, timezone, booking_interval_minutes, public_booking_min_notice_minutes",
+      "id, name, slug, timezone, booking_interval_minutes, public_booking_min_notice_minutes, public_address, public_about, public_instagram_handle, public_cancellation_policy",
     )
     .eq("id", member.workspace_id)
     .single();
@@ -77,6 +77,10 @@ export async function loadMasterWorkspace(
         defaultBookingIntervalMinutes,
       publicBookingMinNoticeMinutes:
         workspaceResult.data.public_booking_min_notice_minutes ?? 0,
+      publicAbout: workspaceResult.data.public_about,
+      publicAddress: workspaceResult.data.public_address,
+      publicCancellationPolicy: workspaceResult.data.public_cancellation_policy,
+      publicInstagram: workspaceResult.data.public_instagram_handle,
       availabilityRules: (availabilityResult.data ?? []).map((rule) => ({
         dayOfWeek: rule.day_of_week,
         endLocalTime: rule.end_local_time,

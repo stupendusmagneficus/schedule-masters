@@ -9,13 +9,14 @@ import { DashboardPageHeader } from "../../components/DashboardPageHeader";
 import { DeleteAccountCard } from "../../components/DeleteAccountCard";
 import { InfoCard } from "../../components/InfoCard";
 import { LocalePicker } from "../../components/LocalePicker";
+import { PublicPageModal } from "../../components/PublicPageModal";
 import { ServiceCatalogRow } from "../../components/ServiceCatalogRow";
 import { SettingsGroup, SettingsRow } from "../../components/SettingsList";
 import { WorkspaceSettingsModal } from "../../components/WorkspaceSettingsModal";
 import type { NotificationsRowState } from "../../features/notifications/masterPushState";
 import type { ServiceCatalogController } from "../../features/services/useServiceCatalog";
+import { summarizePublicPage } from "../../features/workspace/publicPageProfile";
 import { summarizeWorkingHours } from "../../features/workspace/workingHoursSummary";
-import type { WorkspaceSettingsDraft } from "../../features/workspace/workspaceSettings";
 import { openSystemSettings } from "../../lib/pushNotifications";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
@@ -32,7 +33,7 @@ type ProfileTabProps = DashboardTabProps & {
   readonly onLocaleChange: (locale: DashboardTabProps["locale"]) => void;
   readonly onOpenBookingLink: () => void;
   readonly onSignOut: () => void;
-  readonly onWorkspaceSaved: (draft: WorkspaceSettingsDraft) => void;
+  readonly onWorkspaceSaved: () => void;
   readonly bookingUrl: string;
   readonly signOutFailed: boolean;
   readonly serviceCatalog: ServiceCatalogController;
@@ -59,6 +60,7 @@ export function ProfileTab({
 }: ProfileTabProps) {
   const [isWorkspaceSettingsVisible, setWorkspaceSettingsVisible] =
     useState(false);
+  const [isPublicPageVisible, setPublicPageVisible] = useState(false);
   const [shareFailed, setShareFailed] = useState(false);
   const workingHours = summarizeWorkingHours(
     workspace.availabilityRules,
@@ -85,6 +87,10 @@ export function ProfileTab({
   const canEditWorkspace = canManageWorkspace && Boolean(client);
   const openWorkspaceSettings = canEditWorkspace
     ? () => setWorkspaceSettingsVisible(true)
+    : undefined;
+
+  const openPublicPage = canEditWorkspace
+    ? () => setPublicPageVisible(true)
     : undefined;
 
   // Grouped list like iOS Settings (pilot feedback 13.12, items 4 and 6):
@@ -189,6 +195,12 @@ export function ProfileTab({
           onPress={openWorkspaceSettings}
           value={formatDuration(workspace.bookingIntervalMinutes, locale)}
         />
+        <SettingsRow
+          icon="card-account-details-outline"
+          label={t("workspace.publicPageGroup")}
+          onPress={openPublicPage}
+          value={summarizePublicPage(workspace) || t("workspace.publicNotSet")}
+        />
       </SettingsGroup>
 
       {notificationsState !== "unavailable" ? (
@@ -243,6 +255,16 @@ export function ProfileTab({
           onSaved={onWorkspaceSaved}
           t={t}
           visible={isWorkspaceSettingsVisible}
+          workspace={workspace}
+        />
+      ) : null}
+      {canEditWorkspace && client ? (
+        <PublicPageModal
+          client={client}
+          onClose={() => setPublicPageVisible(false)}
+          onSaved={onWorkspaceSaved}
+          t={t}
+          visible={isPublicPageVisible}
           workspace={workspace}
         />
       ) : null}

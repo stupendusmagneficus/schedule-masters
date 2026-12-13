@@ -2,6 +2,11 @@ export type Workspace = {
   readonly availabilityRules: readonly WorkspaceAvailabilityRule[];
   readonly bookingIntervalMinutes: number;
   readonly publicBookingMinNoticeMinutes: number;
+  /** Optional details shown on the public booking page. */
+  readonly publicAbout: string | null;
+  readonly publicAddress: string | null;
+  readonly publicCancellationPolicy: string | null;
+  readonly publicInstagram: string | null;
   readonly id: string;
   readonly name: string;
   readonly slug: string;
