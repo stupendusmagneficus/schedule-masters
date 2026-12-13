@@ -273,6 +273,8 @@ export const slovakMessages: Messages = {
   "mobile.bookingRequestActionFailed":
     "Žiadosť sa nepodarilo aktualizovať. Jej stav sa mohol zmeniť. Obnovte zoznam.",
   "mobile.bookingRequestUpdated": "Vaše rozhodnutie bolo uložené.",
+  "mobile.bookingRequestConfirmed": "Rezervácia potvrdená.",
+  "mobile.bookingRequestDeclined": "Žiadosť zamietnutá.",
   "mobile.emailState.pending": "Vo fronte",
   "mobile.emailState.not_configured": "Odosielanie nie je nastavené",
   "mobile.emailState.processing": "Odosiela sa",

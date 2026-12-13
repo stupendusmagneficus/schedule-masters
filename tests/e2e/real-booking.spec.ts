@@ -161,9 +161,8 @@ test("master manages bookings and a working day with a real backend", async ({
       .getByRole("button", { name: "Confirm", exact: true })
       .click();
     expect((await decisionResponse).status()).toBe(200);
-    await expect(
-      masterPage.getByText("There are no new requests yet."),
-    ).toBeVisible();
+    // The last request is decided, so the list closes by itself.
+    await expect(masterPage.getByRole("dialog")).toHaveCount(0);
     const confirmed = await admin
       .from("appointments")
       .select("status")
@@ -182,9 +181,6 @@ test("master manages bookings and a working day with a real backend", async ({
           Date.parse(item.starts_at) === Date.parse(appointment.starts_at),
       ),
     ).toBe(false);
-    await masterPage
-      .getByRole("button", { name: "Close", exact: true })
-      .click();
     await masterPage
       .getByRole("tab", { name: "Calendar", exact: true })
       .click();
@@ -225,12 +221,11 @@ test("master manages bookings and a working day with a real backend", async ({
       ),
     ).toBe(true);
 
+    // Nobody on the waiting list matches, so no empty matches screen opens.
     await expect(
-      masterPage.getByText("No clients match this time."),
+      masterPage.getByText("Booking status updated", { exact: true }),
     ).toBeVisible();
-    await masterPage
-      .getByRole("button", { name: "Close", exact: true })
-      .click();
+    await expect(masterPage.getByRole("dialog")).toHaveCount(0);
     await masterPage
       .getByRole("button", { name: /08:00, Tap to create a booking/ })
       .click();

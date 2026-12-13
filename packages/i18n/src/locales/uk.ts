@@ -273,6 +273,8 @@ export const ukrainianMessages: Messages = {
   "mobile.bookingRequestActionFailed":
     "Не вдалося оновити заявку. Її стан міг змінитися. Оновіть список.",
   "mobile.bookingRequestUpdated": "Ваше рішення збережено.",
+  "mobile.bookingRequestConfirmed": "Запис підтверджено.",
+  "mobile.bookingRequestDeclined": "Заявку відхилено.",
   "mobile.emailState.pending": "У черзі",
   "mobile.emailState.not_configured": "Надсилання не налаштовано",
   "mobile.emailState.processing": "Надсилається",

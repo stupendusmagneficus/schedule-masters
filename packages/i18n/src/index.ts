@@ -233,6 +233,8 @@ export type MessageKey =
   | "mobile.bookingRequestMovedToWaitingList"
   | "mobile.bookingRequestActionFailed"
   | "mobile.bookingRequestUpdated"
+  | "mobile.bookingRequestConfirmed"
+  | "mobile.bookingRequestDeclined"
   | "mobile.emailState.pending"
   | "mobile.emailState.not_configured"
   | "mobile.emailState.processing"
@@ -980,6 +982,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.bookingRequestActionFailed":
       "Не удалось обновить заявку. Возможно, её статус уже изменился. Обновите список.",
     "mobile.bookingRequestUpdated": "Решение по заявке сохранено.",
+    "mobile.bookingRequestConfirmed": "Запись подтверждена.",
+    "mobile.bookingRequestDeclined": "Заявка отклонена.",
     "mobile.emailState.pending": "В очереди",
     "mobile.emailState.not_configured": "Отправка не настроена",
     "mobile.emailState.processing": "Отправляется",
@@ -1810,6 +1814,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.bookingRequestActionFailed":
       "Žádost se nepodařilo aktualizovat. Její stav se možná změnil. Obnovte seznam.",
     "mobile.bookingRequestUpdated": "Rozhodnutí o žádosti bylo uloženo.",
+    "mobile.bookingRequestConfirmed": "Rezervace potvrzena.",
+    "mobile.bookingRequestDeclined": "Žádost zamítnuta.",
     "mobile.emailState.pending": "Ve frontě",
     "mobile.emailState.not_configured": "Odesílání není nastaveno",
     "mobile.emailState.processing": "Odesílá se",
@@ -2640,6 +2646,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.bookingRequestActionFailed":
       "Couldn't update the request. Its status may have changed. Refresh the list.",
     "mobile.bookingRequestUpdated": "Your decision was saved.",
+    "mobile.bookingRequestConfirmed": "Booking confirmed.",
+    "mobile.bookingRequestDeclined": "Request declined.",
     "mobile.emailState.pending": "Queued",
     "mobile.emailState.not_configured": "Sending is not configured",
     "mobile.emailState.processing": "Sending",

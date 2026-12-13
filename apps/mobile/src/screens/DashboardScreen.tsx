@@ -359,9 +359,10 @@ export function DashboardScreen({
         status === "cancelled_by_master" ||
         status === "cancelled_by_customer"
       ) {
-        const cancelledId = selectedAppointment.id;
-        afterDetailsDismissed.current = () =>
-          void loadWaitingListMatches(cancelledId);
+        afterDetailsDismissed.current = prepareWaitingListMatches(
+          selectedAppointment.id,
+          t("mobile.appointmentStatusUpdated"),
+        );
         setSelectedAppointment(null);
       } else {
         setSelectedAppointment(null);
@@ -381,6 +382,35 @@ export function DashboardScreen({
     setFinanceRefreshVersion((version) => version + 1);
     await Promise.all([calendar.reload(), bookingRequests.reload()]);
     setFeedback(t("mobile.bookingRescheduled"));
+  }
+
+  // After a cancellation the freed time is offered to the waiting list, but
+  // only when someone matches: an empty "no matches" screen is one more thing
+  // to close (pilot feedback 13.12, item 1). The lookup starts right away so
+  // it is usually done by the time the previous screen has closed.
+  function prepareWaitingListMatches(
+    cancelledAppointmentId: string,
+    noMatchesFeedback: string,
+  ): () => void {
+    const pending = client
+      ? listMasterWaitingListMatches(
+          client,
+          workspace.id,
+          cancelledAppointmentId,
+        ).catch(() => null)
+      : Promise.resolve(null);
+    return () =>
+      void pending.then((matches) => {
+        if (!matches || matches.length === 0) {
+          setFeedback(noMatchesFeedback);
+          return;
+        }
+        setWaitingListMatchTargetId(cancelledAppointmentId);
+        setWaitingListMatches(matches);
+        setWaitingListMatchesError(false);
+        setWaitingListMatchesLoading(false);
+        setWaitingListMatchesVisible(true);
+      });
   }
 
   async function loadWaitingListMatches(cancelledAppointmentId: string) {
@@ -419,20 +449,34 @@ export function DashboardScreen({
         status,
       );
       setFinanceRefreshVersion((version) => version + 1);
+      const remainingRequests = bookingRequests.requests.filter(
+        (request) => request.id !== appointmentId,
+      ).length;
       await Promise.all([calendar.reload(), bookingRequests.reload()]);
-      if (
-        status === "cancelled_by_master" ||
-        status === "cancelled_by_customer"
-      ) {
-        afterRequestsDismissed.current = () =>
-          void loadWaitingListMatches(appointmentId);
-        setBookingRequestsVisible(false);
-      }
-      setFeedback(
+      const feedbackMessage =
         result.notificationStatus === "not_configured"
           ? t("mobile.bookingRequestEmailNotConfigured")
-          : t("mobile.bookingRequestUpdated"),
-      );
+          : t(
+              status === "confirmed"
+                ? "mobile.bookingRequestConfirmed"
+                : "mobile.bookingRequestDeclined",
+            );
+      const declined =
+        status === "cancelled_by_master" || status === "cancelled_by_customer";
+      if (declined) {
+        // The list closes so the waiting list can be offered the freed time;
+        // with no matches only the confirmation toast is shown.
+        afterRequestsDismissed.current = prepareWaitingListMatches(
+          appointmentId,
+          feedbackMessage,
+        );
+        setBookingRequestsVisible(false);
+      } else {
+        // Nothing left to decide: close the list instead of leaving the
+        // master on an empty screen.
+        if (remainingRequests === 0) setBookingRequestsVisible(false);
+        setFeedback(feedbackMessage);
+      }
       return true;
     } catch {
       setBookingRequestActionError(true);
