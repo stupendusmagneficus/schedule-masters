@@ -70,6 +70,10 @@ export type MessageKey =
   | "auth.samePassword"
   | "auth.passwordUpdateFailed"
   | "auth.passwordSaved"
+  | "crash.appTitle"
+  | "crash.appDescription"
+  | "crash.tabTitle"
+  | "crash.tabDescription"
   | "workspace.loadFailedTitle"
   | "workspace.loadFailedDescription"
   | "workspace.setupEyebrow"
@@ -777,6 +781,12 @@ const messages: Record<SupportedLocale, Messages> = {
       "Пароль сохранён. Можно продолжить работу в приложении.",
     "auth.emailNotConfirmed":
       "Email ещё не подтверждён. Откройте ссылку из письма и попробуйте войти снова.",
+    "crash.appTitle": "Что-то пошло не так",
+    "crash.appDescription":
+      "Приложение неожиданно остановилось. Нажмите «Повторить», чтобы перезапустить его. Ваши данные в безопасности.",
+    "crash.tabTitle": "Этот раздел не удалось показать",
+    "crash.tabDescription":
+      "Остальные разделы работают. Повторите попытку или перейдите в другой раздел.",
     "workspace.loadFailedTitle": "Не удалось загрузить рабочее пространство",
     "workspace.loadFailedDescription":
       "Проверьте подключение к интернету и повторите попытку.",
@@ -1618,6 +1628,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "auth.passwordSaved": "Heslo je uložené. Můžete pokračovat do aplikace.",
     "auth.emailNotConfirmed":
       "E-mail ještě není potvrzený. Otevřete odkaz z e-mailu a zkuste se přihlásit znovu.",
+    "crash.appTitle": "Něco se pokazilo",
+    "crash.appDescription":
+      "Aplikace se neočekávaně zastavila. Klepnutím na „Zkusit znovu“ ji spustíte znovu. Vaše data jsou v bezpečí.",
+    "crash.tabTitle": "Tuto sekci se nepodařilo zobrazit",
+    "crash.tabDescription":
+      "Ostatní sekce fungují. Zkuste to znovu nebo přejděte jinam.",
     "workspace.loadFailedTitle": "Pracovní prostor se nepodařilo načíst",
     "workspace.loadFailedDescription":
       "Zkontrolujte připojení k internetu a zkuste to znovu.",
@@ -2450,6 +2466,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "auth.passwordSaved": "Password saved. You can now continue to the app.",
     "auth.emailNotConfirmed":
       "Your email is not confirmed yet. Open the link in the email and try signing in again.",
+    "crash.appTitle": "Something went wrong",
+    "crash.appDescription":
+      "The app stopped unexpectedly. Tap Try again to restart it. Your data is safe.",
+    "crash.tabTitle": "This section could not be shown",
+    "crash.tabDescription":
+      "The other sections still work. Try again or open another section.",
     "workspace.loadFailedTitle": "We could not load your workspace",
     "workspace.loadFailedDescription":
       "Check your internet connection and try again.",
