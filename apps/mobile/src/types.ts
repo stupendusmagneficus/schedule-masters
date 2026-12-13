@@ -1,6 +1,7 @@
 export type Workspace = {
   readonly availabilityRules: readonly WorkspaceAvailabilityRule[];
   readonly bookingIntervalMinutes: number;
+  readonly publicBookingAutoConfirm: boolean;
   readonly publicBookingMinNoticeMinutes: number;
   readonly id: string;
   readonly name: string;

@@ -9,6 +9,7 @@ import {
 
 const draft: WorkspaceSettingsDraft = {
   bookingIntervalMinutes: 15,
+  publicBookingAutoConfirm: true,
   publicBookingMinNoticeMinutes: 120,
   name: "Anna Nails",
   slug: "anna-nails",
@@ -22,6 +23,7 @@ describe("saveWorkspaceSettings", () => {
     await saveWorkspaceSettings(client, "workspace-1", draft);
 
     expect(rpc).toHaveBeenCalledWith("update_master_workspace_preferences", {
+      p_auto_confirm: true,
       p_booking_interval_minutes: 15,
       p_name: "Anna Nails",
       p_notice_minutes: 120,

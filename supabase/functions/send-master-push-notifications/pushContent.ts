@@ -1,6 +1,7 @@
 export type PushLocale = "en" | "cz" | "sk" | "ru" | "uk";
 export type PushEvent =
   | "new_request"
+  | "new_confirmed_booking"
   | "customer_cancelled"
   | "customer_confirmed";
 
@@ -24,6 +25,7 @@ export const pushLocales: readonly PushLocale[] = [
 ];
 export const pushEvents: readonly PushEvent[] = [
   "new_request",
+  "new_confirmed_booking",
   "customer_cancelled",
   "customer_confirmed",
 ];
@@ -31,26 +33,31 @@ export const pushEvents: readonly PushEvent[] = [
 const titles: Record<PushLocale, Record<PushEvent, string>> = {
   en: {
     new_request: "New booking request",
+    new_confirmed_booking: "New confirmed booking",
     customer_cancelled: "Client cancelled a booking",
     customer_confirmed: "Client confirmed a booking",
   },
   cz: {
     new_request: "Nová žádost o rezervaci",
+    new_confirmed_booking: "Nová potvrzená rezervace",
     customer_cancelled: "Klient zrušil rezervaci",
     customer_confirmed: "Klient potvrdil rezervaci",
   },
   sk: {
     new_request: "Nová žiadosť o rezerváciu",
+    new_confirmed_booking: "Nová potvrdená rezervácia",
     customer_cancelled: "Klient zrušil rezerváciu",
     customer_confirmed: "Klient potvrdil rezerváciu",
   },
   ru: {
     new_request: "Новая заявка",
+    new_confirmed_booking: "Новая подтверждённая запись",
     customer_cancelled: "Клиент отменил запись",
     customer_confirmed: "Клиент подтвердил запись",
   },
   uk: {
     new_request: "Нова заявка",
+    new_confirmed_booking: "Новий підтверджений запис",
     customer_cancelled: "Клієнт скасував запис",
     customer_confirmed: "Клієнт підтвердив запис",
   },

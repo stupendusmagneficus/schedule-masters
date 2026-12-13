@@ -85,6 +85,8 @@ export type MessageKey =
   | "workspace.pricePlaceholder"
   | "workspace.durationPlaceholder"
   | "workspace.bookingIntervalLabel"
+  | "workspace.bookingAutoConfirmLabel"
+  | "workspace.bookingAutoConfirmHint"
   | "workspace.bookingIntervalHelp"
   | "workspace.bookingInterval15"
   | "workspace.bookingInterval30"
@@ -695,6 +697,7 @@ export type MessageKey =
   | "booking.confirm"
   | "booking.confirmed"
   | "booking.requestReceived"
+  | "booking.autoConfirmedNotice"
   | "booking.pendingConfirmation"
   | "booking.close"
   | "booking.privacyPolicy"
@@ -813,6 +816,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.pricePlaceholder": "Цена в Kč",
     "workspace.durationPlaceholder": "Длительность, минут",
     "workspace.bookingIntervalLabel": "Интервал начала онлайн-записи",
+    "workspace.bookingAutoConfirmLabel":
+      "Подтверждать онлайн-записи автоматически",
+    "workspace.bookingAutoConfirmHint":
+      "Клиент сразу получает подтверждённую запись. Если выключено, каждая заявка ждёт вашего подтверждения.",
     "workspace.bookingIntervalHelp":
       "Шаг задаёт время начала онлайн-записи. При создании записи вы сначала видите те же времена, а любое время с шагом 15 минут доступно по кнопке «Другое время». Длительность задаётся отдельно у каждой услуги.",
     "workspace.bookingInterval15": "Каждые 15 мин",
@@ -1556,6 +1563,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.confirm": "Подтвердить запись",
     "booking.confirmed": "Запись подтверждена",
     "booking.requestReceived": "Заявка на запись отправлена",
+    "booking.autoConfirmedNotice":
+      "Ваша запись подтверждена. Мы отправили детали на вашу почту.",
     "booking.pendingConfirmation":
       "Мастер подтвердит время и свяжется с вами. С вопросами обращайтесь напрямую к мастеру.",
     "booking.close": "Закрыть",
@@ -1676,6 +1685,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.pricePlaceholder": "Cena v Kč",
     "workspace.durationPlaceholder": "Délka, minuty",
     "workspace.bookingIntervalLabel": "Rozestup začátků online rezervací",
+    "workspace.bookingAutoConfirmLabel":
+      "Potvrzovat online rezervace automaticky",
+    "workspace.bookingAutoConfirmHint":
+      "Klient dostane potvrzenou rezervaci hned. Když je vypnuto, každá žádost čeká na vaše potvrzení.",
     "workspace.bookingIntervalHelp":
       "Určuje časy začátku online rezervací. Při vytváření rezervace nejdřív uvidíte stejné časy, jakýkoli čas po 15 minutách najdete pod tlačítkem „Jiný čas“. Délka se nastavuje zvlášť u každé služby.",
     "workspace.bookingInterval15": "Každých 15 min",
@@ -2411,6 +2424,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.confirm": "Potvrdit rezervaci",
     "booking.confirmed": "Rezervace potvrzena",
     "booking.requestReceived": "Žádost o rezervaci byla odeslána",
+    "booking.autoConfirmedNotice":
+      "Vaše rezervace je potvrzená. Podrobnosti jsme vám poslali e-mailem.",
     "booking.pendingConfirmation":
       "Mistr termín potvrdí a ozve se vám. S dotazy se obraťte přímo na mistra.",
     "booking.close": "Zavřít",
@@ -2530,6 +2545,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.pricePlaceholder": "Price in CZK",
     "workspace.durationPlaceholder": "Duration in minutes",
     "workspace.bookingIntervalLabel": "Online booking start interval",
+    "workspace.bookingAutoConfirmLabel":
+      "Confirm online bookings automatically",
+    "workspace.bookingAutoConfirmHint":
+      "Clients get a confirmed booking right away. When off, every request waits for your confirmation.",
     "workspace.bookingIntervalHelp":
       "This sets online booking start times. When you create a booking, you see the same times first, and any 15-minute time is one tap away under “Other time”. Service duration is set separately for each service.",
     "workspace.bookingInterval15": "Every 15 min",
@@ -3274,6 +3293,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.confirm": "Confirm booking",
     "booking.confirmed": "Booking confirmed",
     "booking.requestReceived": "Booking request sent",
+    "booking.autoConfirmedNotice":
+      "Your booking is confirmed. We have emailed you the details.",
     "booking.pendingConfirmation":
       "The professional will confirm this time and contact you. For questions, reach out to them directly.",
     "booking.close": "Close",
