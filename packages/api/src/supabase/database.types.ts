@@ -1787,6 +1787,19 @@ export type Database = {
           starts_at: string
         }[]
       }
+      get_public_available_days: {
+        Args: {
+          p_days?: number
+          p_from: string
+          p_service_ids: string[]
+          p_slug: string
+        }
+        Returns: {
+          day: string
+          first_starts_at: string
+          slot_count: number
+        }[]
+      }
       get_public_available_slots: {
         Args: { p_date: string; p_service_id: string; p_slug: string }
         Returns: {

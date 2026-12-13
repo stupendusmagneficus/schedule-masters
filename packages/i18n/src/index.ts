@@ -738,6 +738,11 @@ export type MessageKey =
   | "booking.noSlotsForDate"
   | "booking.requiredHint"
   | "booking.optional"
+  | "booking.nearestFree"
+  | "booking.pick"
+  | "booking.dayFull"
+  | "booking.nextFreeDay"
+  | "booking.noFreeTimeSoon"
   | "booking.chooseSlot"
   | "booking.stepOf"
   | "booking.back"
@@ -1660,6 +1665,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.noSlotsForDate": "На {date} свободного времени нет.",
     "booking.requiredHint": "Поля со знаком * обязательны.",
     "booking.optional": "необязательно",
+    "booking.nearestFree": "Ближайшее свободное время",
+    "booking.pick": "Выбрать",
+    "booking.dayFull": "нет свободного времени",
+    "booking.nextFreeDay": "Следующий день со свободным временем",
+    "booking.noFreeTimeSoon":
+      "В ближайшие три недели свободного времени нет. Выберите другую дату.",
     "booking.chooseSlot": "Выберите дату и время",
     "booking.stepOf": "Шаг {current} из {total}",
     "booking.back": "Назад",
@@ -2579,6 +2590,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.noSlotsForDate": "Pro {date} nejsou volné termíny.",
     "booking.requiredHint": "Pole označená * jsou povinná.",
     "booking.optional": "nepovinné",
+    "booking.nearestFree": "Nejbližší volný termín",
+    "booking.pick": "Vybrat",
+    "booking.dayFull": "bez volných termínů",
+    "booking.nextFreeDay": "Další den s volným termínem",
+    "booking.noFreeTimeSoon":
+      "V příštích třech týdnech není volný termín. Zkuste jiné datum.",
     "booking.chooseSlot": "Vyberte termín",
     "booking.stepOf": "Krok {current} ze {total}",
     "booking.back": "Zpět",
@@ -3504,6 +3521,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.noSlotsForDate": "There are no available times on {date}.",
     "booking.requiredHint": "Fields marked with * are required.",
     "booking.optional": "optional",
+    "booking.nearestFree": "Nearest free time",
+    "booking.pick": "Choose",
+    "booking.dayFull": "no free time",
+    "booking.nextFreeDay": "Next day with free time",
+    "booking.noFreeTimeSoon":
+      "There is no free time in the next three weeks. Try another date.",
     "booking.chooseSlot": "Choose a date and time",
     "booking.stepOf": "Step {current} of {total}",
     "booking.back": "Back",

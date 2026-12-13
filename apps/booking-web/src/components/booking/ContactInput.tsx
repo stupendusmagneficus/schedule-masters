@@ -9,6 +9,8 @@ type ContactInputProps = {
   readonly inputRef: (element: HTMLInputElement | null) => void;
   readonly label: string;
   readonly onChange: (value: string) => void;
+  /** Shown instead of the required marker, for example "optional". */
+  readonly optionalLabel?: string;
   readonly type?: "email" | "tel";
   readonly value: string;
 };
@@ -23,6 +25,7 @@ export function ContactInput({
   inputRef,
   label,
   onChange,
+  optionalLabel,
   type,
   value,
 }: ContactInputProps) {
@@ -35,19 +38,23 @@ export function ContactInput({
     <label className={error ? "contact-field invalid" : "contact-field"}>
       <span>
         {label}
-        <span className="required-marker" aria-hidden="true">
-          *
-        </span>
+        {optionalLabel ? (
+          <span className="optional-label"> ({optionalLabel})</span>
+        ) : (
+          <span className="required-marker" aria-hidden="true">
+            *
+          </span>
+        )}
       </span>
       <input
         aria-describedby={describedBy}
         aria-invalid={error ? true : undefined}
-        aria-required="true"
+        aria-required={optionalLabel ? undefined : true}
         autoComplete={autoComplete}
         inputMode={inputMode}
         onChange={(event) => onChange(event.target.value)}
         ref={inputRef}
-        required
+        required={!optionalLabel}
         type={type}
         value={value}
       />

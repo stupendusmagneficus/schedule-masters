@@ -723,7 +723,7 @@ test.describe("public booking web", () => {
     ).toBeVisible();
   });
 
-  test("requires phone and email and does not promise email confirmation", async ({
+  test("requires a phone, keeps email optional and does not promise an email", async ({
     page,
   }) => {
     await page.goto("/?demo=1");
@@ -731,14 +731,14 @@ test.describe("public booking web", () => {
     await page.getByLabel("Choose a date").fill("2030-01-03");
     await pickFirstSlotAndContinue(page);
 
-    await expect(page.getByRole("textbox", { name: /Email/ })).toHaveAttribute(
-      "required",
-    );
     await expect(page.getByLabel("Phone")).toHaveAttribute("required");
     await expect(page.getByLabel("Phone")).toHaveAttribute(
       "autocomplete",
       "tel",
     );
+    await expect(
+      page.getByRole("textbox", { name: /Email/ }),
+    ).not.toHaveAttribute("required");
     await expect(page.locator(".booking-instruction")).toHaveText(
       "The master will confirm the booking and call you if needed.",
     );
@@ -748,10 +748,122 @@ test.describe("public booking web", () => {
     await expect(page.locator("#booking-phone-error")).toHaveText(
       "Enter a valid phone number.",
     );
-    await expect(page.locator("#booking-email-error")).toHaveText(
-      "Enter your email to send the request.",
-    );
+    await expect(page.locator("#booking-email-error")).toHaveCount(0);
     await expect(page.getByLabel("Phone")).toBeFocused();
+    await page.getByRole("textbox", { name: /Email/ }).fill("not-an-email");
+    await page.getByLabel("Phone").fill("+420 777 123 456");
+    await page.getByRole("button", { name: "Confirm booking" }).click();
+    await expect(page.locator("#booking-email-error")).toHaveText(
+      "Enter a valid email address.",
+    );
+    await page.getByRole("textbox", { name: /Email/ }).fill("");
+    await page.getByRole("button", { name: "Confirm booking" }).click();
+    await expect(
+      page.getByText("Booking request sent", { exact: true }),
+    ).toBeVisible();
+  });
+
+  test("marks full days and offers the nearest free time", async ({ page }) => {
+    const localDate = (offset: number) => {
+      const date = new Date();
+      date.setDate(date.getDate() + offset);
+      return [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0"),
+      ].join("-");
+    };
+    const freeDay = localDate(3);
+    const firstStart = new Date(`${freeDay}T10:30:00`).toISOString();
+    await page.route("**/rest/v1/rpc/**", async (route) => {
+      const url = new URL(route.request().url());
+      const body = route.request().postDataJSON() as Record<string, unknown>;
+      if (url.pathname.endsWith("/get_public_booking_context")) {
+        await route.fulfill({
+          json: {
+            workspace: {
+              id: "workspace-days",
+              name: "Days Studio",
+              slug: "days-studio",
+              timezone: "Europe/Prague",
+            },
+            services: [
+              {
+                id: "service-days",
+                name: "Manicure",
+                description: null,
+                category: null,
+                durationMinutes: 60,
+                priceAmount: 700,
+                currency: "CZK",
+              },
+            ],
+          },
+        });
+        return;
+      }
+      if (url.pathname.endsWith("/get_public_available_days")) {
+        expect(body.p_service_ids).toEqual(["service-days"]);
+        await route.fulfill({
+          json: Array.from({ length: 21 }, (_, offset) => {
+            const day = localDate(offset);
+            return {
+              day,
+              slot_count: day === freeDay ? 2 : 0,
+              first_starts_at: day === freeDay ? firstStart : null,
+            };
+          }),
+        });
+        return;
+      }
+      if (url.pathname.endsWith("/get_public_available_slots_for_services")) {
+        await route.fulfill({
+          json:
+            body.p_date === freeDay
+              ? [
+                  {
+                    starts_at: firstStart,
+                    ends_at: new Date(
+                      new Date(firstStart).getTime() + 3_600_000,
+                    ).toISOString(),
+                  },
+                  {
+                    starts_at: new Date(`${freeDay}T14:00:00`).toISOString(),
+                    ends_at: new Date(`${freeDay}T15:00:00`).toISOString(),
+                  },
+                ]
+              : [],
+        });
+        return;
+      }
+      await route.fulfill({ status: 404, json: { message: "Unexpected RPC" } });
+    });
+
+    await page.goto("/?slug=days-studio");
+    await openTimeStep(page);
+    // The first day with free time opens by itself.
+    await expect(page.getByLabel("Choose a date")).toHaveValue(freeDay);
+    await expect(page.locator(".date-chip.full").first()).toBeVisible();
+    await expect(
+      page.locator(`.date-chip[data-date="${freeDay}"]`),
+    ).toHaveClass(/free/);
+    await expect(page.locator(".slot-group")).toHaveCount(2);
+
+    await page.getByRole("button", { name: /Nearest free time/ }).click();
+    await expect(
+      page.getByRole("button", { name: slotButtonName }).first(),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page.getByRole("button", { name: /Nearest free time/ }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled();
+
+    await page.locator(".date-chip").first().click();
+    await expect(
+      page.getByRole("button", { name: "Next day with free time" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Next day with free time" }).click();
+    await expect(page.getByLabel("Choose a date")).toHaveValue(freeDay);
   });
 
   test("finds services without diacritics", async ({ page }) => {

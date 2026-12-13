@@ -846,11 +846,14 @@ describe("Supabase public booking contract", () => {
   );
 
   integrationTest(
-    "rejects public booking requests without a valid email address",
+    "rejects public booking requests without a contact or with an invalid email",
     async () => {
       if (!supabase) return;
 
-      for (const [index, email] of ["", "invalid-email"].entries()) {
+      for (const [index, [email, message]] of [
+        ["", "Customer phone or email is required"],
+        ["invalid-email", "Valid customer email is required"],
+      ].entries()) {
         const response = await supabase.rpc("create_public_booking", {
           p_email: email,
           p_idempotency_key: `missing-email-${Date.now()}-${index}`,
@@ -862,9 +865,7 @@ describe("Supabase public booking contract", () => {
         });
 
         expect(response.data).toBeNull();
-        expect(response.error?.message).toContain(
-          "Valid customer email is required",
-        );
+        expect(response.error?.message).toContain(message);
       }
     },
   );
