@@ -77,7 +77,8 @@ export function useCustomerDirectory({
     }
     const request = ++directoryRequest.current;
     hasLoaded.current = true;
-    setLoading(true);
+    // Same search already on screen: refresh quietly without a spinner.
+    if (loadedSearch.current !== search) setLoading(true);
     setError(false);
     try {
       const rows = await listCustomerDirectory(client, workspaceId, search);
