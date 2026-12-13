@@ -51,6 +51,58 @@ export class CalendarRangeCache<Value> {
     return merge(entries, range);
   }
 
+  /**
+   * Stale-while-revalidate read: merges every cached entry covering the range,
+   * fresh or not, and says whether any of it is past the stale time. Never
+   * evicts, so a stale screen can still be shown while it refreshes.
+   */
+  peek(
+    range: CalendarDateRange,
+    merge: RangeMerger<Value>,
+    now = Date.now(),
+  ): { readonly isStale: boolean; readonly value: Value } | undefined {
+    const entries = [...this.entries.values()]
+      .filter((entry) => rangesOverlap(entry.range, range))
+      .sort((left, right) =>
+        left.range.fromDate.localeCompare(right.range.fromDate),
+      );
+    if (
+      !isRangeCovered(
+        range,
+        entries.map((entry) => entry.range),
+      )
+    ) {
+      return undefined;
+    }
+    return {
+      isStale: entries.some(
+        (entry) => now - entry.fetchedAt > this.options.staleTimeMs,
+      ),
+      value: merge(entries, range),
+    };
+  }
+
+  /**
+   * Marks entries as stale instead of dropping them (after a mutation or a
+   * realtime change) so the screen keeps rendering them while a fresh load
+   * runs. In-flight loads are discarded like in {@link invalidate}.
+   */
+  markStale(range?: CalendarDateRange, notifyListeners = true): void {
+    this.generation += 1;
+    this.inFlight.clear();
+    for (const [key, entry] of [...this.entries]) {
+      if (!range || rangesOverlap(entry.range, range)) {
+        this.entries.set(key, {
+          ...entry,
+          fetchedAt: Number.NEGATIVE_INFINITY,
+        });
+      }
+    }
+    if (notifyListeners) {
+      for (const listener of this.listeners) listener(range);
+    }
+  }
+
   hasFreshData(range: CalendarDateRange, now = Date.now()): boolean {
     return isRangeCovered(
       range,
@@ -135,10 +187,7 @@ export class CalendarRangeCache<Value> {
   ): CalendarRangeCacheEntry<Value>[] {
     const fresh: CalendarRangeCacheEntry<Value>[] = [];
     for (const [key, entry] of [...this.entries]) {
-      if (now - entry.fetchedAt > this.options.staleTimeMs) {
-        this.entries.delete(key);
-        continue;
-      }
+      if (now - entry.fetchedAt > this.options.staleTimeMs) continue;
       if (!rangesOverlap(entry.range, range)) continue;
       this.entries.delete(key);
       this.entries.set(key, entry);

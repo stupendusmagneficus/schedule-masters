@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { Service } from "../../types";
+import { workspaceReloads } from "../realtime/reloadCoalescer";
+import { createInFlightLoads } from "../workspace/inFlightLoads";
 import {
   archiveService,
   createService,
@@ -31,29 +33,49 @@ export function useServiceCatalog({
   const [isSaving, setSaving] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const loadGeneration = useRef(0);
+  const hasLoaded = useRef(false);
+  const loadedWorkspace = useRef(workspaceId);
+  const inFlight = useRef(createInFlightLoads());
 
-  const load = useCallback(async () => {
-    const generation = ++loadGeneration.current;
-    if (!client) {
-      if (generation === loadGeneration.current) setLoading(false);
-      return;
-    }
+  const loadWith = useCallback(
+    async (fresh: boolean) => {
+      if (fresh) workspaceReloads.markExplicit("services");
+      if (loadedWorkspace.current !== workspaceId) {
+        loadedWorkspace.current = workspaceId;
+        hasLoaded.current = false;
+      }
+      const generation = ++loadGeneration.current;
+      if (!client) {
+        if (generation === loadGeneration.current) setLoading(false);
+        return;
+      }
 
-    setLoading(true);
-    setError(null);
-    try {
-      const nextServices = await listServices(client, workspaceId);
-      if (generation === loadGeneration.current) setServices(nextServices);
-    } catch (nextError) {
-      if (generation === loadGeneration.current) setError(toError(nextError));
-    } finally {
-      if (generation === loadGeneration.current) setLoading(false);
-    }
-  }, [client, workspaceId]);
+      // Keep rendering the loaded list while it reloads quietly.
+      if (!hasLoaded.current) setLoading(true);
+      setError(null);
+      try {
+        const nextServices = await inFlight.current.run(
+          `${workspaceId}`,
+          () => listServices(client, workspaceId),
+          { fresh },
+        );
+        if (generation === loadGeneration.current) {
+          hasLoaded.current = true;
+          setServices(nextServices);
+        }
+      } catch (nextError) {
+        if (generation === loadGeneration.current) setError(toError(nextError));
+      } finally {
+        if (generation === loadGeneration.current) setLoading(false);
+      }
+    },
+    [client, workspaceId],
+  );
+  const load = useCallback(() => loadWith(true), [loadWith]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void loadWith(false);
+  }, [loadWith]);
 
   const mutate = useCallback(
     async (operation: () => Promise<Service> | Promise<void>) => {

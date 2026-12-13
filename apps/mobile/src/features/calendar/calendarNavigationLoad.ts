@@ -10,19 +10,23 @@ import type { CalendarDateRange, CalendarView } from "./calendar";
  *   effect does not run again for an unchanged range, so the caller must
  *   refresh in place. Showing a loading state here without starting a load is
  *   what left the Today screen spinning forever.
+ * - `background`: another range whose cache is stale. Render it right away;
+ *   the range effect revalidates it without a blocking spinner.
  */
-export type CalendarNavigationLoad = "none" | "load" | "refresh";
+export type CalendarNavigationLoad = "none" | "load" | "refresh" | "background";
 
 export function getCalendarNavigationLoad({
   currentRange,
   currentView,
   hasFreshData,
+  hasStaleData = false,
   nextRange,
   nextView,
 }: {
   readonly currentRange: CalendarDateRange;
   readonly currentView: CalendarView;
   readonly hasFreshData: boolean;
+  readonly hasStaleData?: boolean;
   readonly nextRange: CalendarDateRange;
   readonly nextView: CalendarView;
 }): CalendarNavigationLoad {
@@ -31,5 +35,6 @@ export function getCalendarNavigationLoad({
     currentView === nextView &&
     currentRange.fromDate === nextRange.fromDate &&
     currentRange.toDate === nextRange.toDate;
-  return sameRange ? "refresh" : "load";
+  if (sameRange) return "refresh";
+  return hasStaleData ? "background" : "load";
 }

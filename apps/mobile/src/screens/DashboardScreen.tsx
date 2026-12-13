@@ -51,6 +51,10 @@ import { useAppBadgeCount } from "../features/notifications/useAppBadgeCount";
 import { useMasterPushRegistration } from "../features/notifications/useMasterPushRegistration";
 import { useNotificationTaps } from "../features/notifications/useNotificationTaps";
 import {
+  setWorkspaceReloadHandler,
+  workspaceReloads,
+} from "../features/realtime/reloadCoalescer";
+import {
   subscribeToWorkspaceDataChanges,
   type WorkspaceDataResource,
 } from "../features/realtime/workspaceChanges";
@@ -245,6 +249,16 @@ export function DashboardScreen({
   const realtimeReloadRef = useRef<
     (resources: readonly WorkspaceDataResource[]) => void
   >(() => {});
+  // Explicit (user-initiated) reloads are recorded so the Realtime echo of the
+  // same write does not trigger a second load of the same resource.
+  const bumpFinance = () => {
+    workspaceReloads.markExplicit("finance");
+    setFinanceRefreshVersion((version) => version + 1);
+  };
+  const bumpCustomerHistory = () => {
+    workspaceReloads.markExplicit("customerHistory");
+    setCustomerHistoryRefreshVersion((version) => version + 1);
+  };
   realtimeReloadRef.current = (resources) => {
     if (resources.includes("calendar")) {
       void calendar.reload();
@@ -271,9 +285,18 @@ export function DashboardScreen({
 
   useEffect(() => {
     if (!client || demoData) return;
-    return subscribeToWorkspaceDataChanges(client, workspace.id, (resources) =>
+    setWorkspaceReloadHandler((resources) =>
       realtimeReloadRef.current(resources),
     );
+    const unsubscribe = subscribeToWorkspaceDataChanges(
+      client,
+      workspace.id,
+      (resources) => workspaceReloads.notify(resources),
+    );
+    return () => {
+      unsubscribe();
+      workspaceReloads.cancel();
+    };
   }, [client, demoData, workspace.id]);
 
   useEffect(() => {
@@ -358,7 +381,7 @@ export function DashboardScreen({
     setAppointmentActionError(false);
     try {
       await setMasterAppointmentStatus(client, selectedAppointment.id, status);
-      setFinanceRefreshVersion((version) => version + 1);
+      bumpFinance();
       await Promise.all([calendar.reload(), bookingRequests.reload()]);
       if (status === "completed") {
         setSelectedAppointment({ ...selectedAppointment, status });
@@ -386,7 +409,7 @@ export function DashboardScreen({
     analytics.track(analyticsEvents.appointmentRescheduled);
     setRescheduleTarget(null);
     setSelectedAppointment(null);
-    setFinanceRefreshVersion((version) => version + 1);
+    bumpFinance();
     await Promise.all([calendar.reload(), bookingRequests.reload()]);
     setFeedback(t("mobile.bookingRescheduled"));
   }
@@ -455,7 +478,7 @@ export function DashboardScreen({
         appointmentId,
         status,
       );
-      setFinanceRefreshVersion((version) => version + 1);
+      bumpFinance();
       const remainingRequests = bookingRequests.requests.filter(
         (request) => request.id !== appointmentId,
       ).length;
@@ -528,7 +551,7 @@ export function DashboardScreen({
         selectedAppointment.id,
         amount,
       );
-      setFinanceRefreshVersion((version) => version + 1);
+      bumpFinance();
       await calendar.reload();
       setSelectedAppointment(null);
       setFeedback(t("mobile.paymentSaved"));
@@ -554,7 +577,7 @@ export function DashboardScreen({
         ...selectedAppointment,
         master_note: masterNote,
       });
-      setCustomerHistoryRefreshVersion((version) => version + 1);
+      bumpCustomerHistory();
       // The note is saved; refreshing the calendar (a whole month window when
       // the month view is open) must not hold the "Note saved" confirmation.
       void calendar.reload();
@@ -892,7 +915,7 @@ export function DashboardScreen({
             setSelectedWaitingListMatch(null);
           }}
           onCreated={async (appointmentId) => {
-            setFinanceRefreshVersion((version) => version + 1);
+            bumpFinance();
             await calendar.reload();
             let waitlistStatusSaved = true;
             if (selectedWaitingListMatch) {

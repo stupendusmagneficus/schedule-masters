@@ -30,6 +30,21 @@ export function getCachedCalendarData(
   );
 }
 
+/** Cached data for the range even when stale (stale-while-revalidate). */
+export function peekCachedCalendarData(
+  client: CalendarClient,
+  workspaceId: string,
+  timezone: string,
+  range: CalendarDateRange,
+): { readonly data: CalendarData; readonly isStale: boolean } | undefined {
+  const entry = getCache(client, workspaceId, timezone).peek(
+    range,
+    (entries, requestedRange) =>
+      mergeCalendarData(entries, requestedRange, timezone),
+  );
+  return entry && { data: entry.value, isStale: entry.isStale };
+}
+
 export function hasCachedCalendarData(
   client: CalendarClient,
   workspaceId: string,
@@ -65,6 +80,22 @@ export function invalidateCalendarDataCache(
   for (const [scope, cache] of caches) {
     if (scope.startsWith(`${workspaceId}:`)) {
       cache.invalidate(range, notifyListeners);
+    }
+  }
+}
+
+/** Keeps cached data on screen but forces the next read to refetch. */
+export function markCalendarDataStale(
+  client: CalendarClient,
+  workspaceId: string,
+  range?: CalendarDateRange,
+  notifyListeners = true,
+): void {
+  const caches = cachesByClient.get(client);
+  if (!caches) return;
+  for (const [scope, cache] of caches) {
+    if (scope.startsWith(`${workspaceId}:`)) {
+      cache.markStale(range, notifyListeners);
     }
   }
 }
