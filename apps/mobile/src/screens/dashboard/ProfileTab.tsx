@@ -18,7 +18,10 @@ import {
 } from "../../components/SettingsList";
 import { WorkspaceSettingsModal } from "../../components/WorkspaceSettingsModal";
 import type { NotificationsRowState } from "../../features/notifications/masterPushState";
-import { useMasterPushPreferences } from "../../features/notifications/useMasterPushPreferences";
+import {
+  defaultMasterPushPreferences,
+  useMasterPushPreferences,
+} from "../../features/notifications/useMasterPushPreferences";
 import type { ServiceCatalogController } from "../../features/services/useServiceCatalog";
 import { summarizePublicPage } from "../../features/workspace/publicPageProfile";
 import { summarizeWorkingHours } from "../../features/workspace/workingHoursSummary";
@@ -86,6 +89,8 @@ export function ProfileTab({
     enabled: notificationsState === "on",
     workspaceId: workspace.id,
   });
+  const dayPushPreferences =
+    dayPushes.preferences ?? defaultMasterPushPreferences;
   const notificationsValue =
     notificationsState === "on"
       ? t("mobile.notificationsOn")
@@ -231,24 +236,28 @@ export function ProfileTab({
             value={notificationsValue}
             valueTone={notificationsState === "on" ? "accent" : "default"}
           />
-          {notificationsState === "on" && dayPushes.preferences ? (
+          {/* Rows render before the switches load (disabled, server
+              defaults) so the group never grows under the master's finger. */}
+          {notificationsState === "on" ? (
             <SettingsToggleRow
               description={t("mobile.notificationsMorningSummaryHint")}
+              disabled={!dayPushes.preferences}
               icon="weather-sunset-up"
               label={t("mobile.notificationsMorningSummary")}
               onValueChange={(value) =>
                 dayPushes.change({ morningSummary: value })
               }
-              value={dayPushes.preferences.morningSummary}
+              value={dayPushPreferences.morningSummary}
             />
           ) : null}
-          {notificationsState === "on" && dayPushes.preferences ? (
+          {notificationsState === "on" ? (
             <SettingsToggleRow
               description={t("mobile.notificationsCloseDayHint")}
+              disabled={!dayPushes.preferences}
               icon="check-circle-outline"
               label={t("mobile.notificationsCloseDay")}
               onValueChange={(value) => dayPushes.change({ closeDay: value })}
-              value={dayPushes.preferences.closeDay}
+              value={dayPushPreferences.closeDay}
             />
           ) : null}
         </SettingsGroup>
