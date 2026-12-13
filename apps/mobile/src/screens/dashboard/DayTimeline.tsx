@@ -137,7 +137,8 @@ export function DayTimeline({
     timelineView.measureLayout(
       content,
       (_x, y) => {
-        timelineTop.current = y;
+        // Events are positioned below the label inset, not the outer edge.
+        timelineTop.current = y + timelineLabelInset;
         reportBelow();
       },
       () => undefined,
@@ -219,7 +220,7 @@ export function DayTimeline({
             </View>
           ),
         )}
-        <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+        <View pointerEvents="box-none" style={styles.eventLayer}>
           {timeline.events.map((event) => (
             <TimelineEvent
               event={event}
@@ -248,6 +249,12 @@ export function DayTimeline({
     </View>
   );
 }
+
+/**
+ * Room above the first row: hour labels sit centred on their line, so the
+ * first one would otherwise be clipped by the timeline's top edge.
+ */
+const timelineLabelInset = 10;
 
 /** A booking peeking out less than this above the screen edge counts as below. */
 const floatingActionClearance = 24;
@@ -509,5 +516,16 @@ const styles = StyleSheet.create({
     color: colors.secondaryText,
     marginTop: -8,
   },
-  timeline: { marginHorizontal: -infoCardPadding, overflow: "hidden" },
+  timeline: {
+    marginHorizontal: -infoCardPadding,
+    overflow: "hidden",
+    paddingTop: timelineLabelInset,
+  },
+  eventLayer: {
+    bottom: 0,
+    left: 0,
+    position: "absolute",
+    right: 0,
+    top: timelineLabelInset,
+  },
 });
