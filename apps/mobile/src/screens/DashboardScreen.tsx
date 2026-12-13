@@ -3,7 +3,7 @@ import { createTranslator, type SupportedLocale } from "@schedule-app/i18n";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppState, Linking, ScrollView, StyleSheet } from "react-native";
+import { AppState, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ActionFeedback } from "../components/ActionFeedback";
 import {
@@ -11,12 +11,11 @@ import {
   type MobileTab,
 } from "../components/BottomNavigation";
 import { FloatingBookingAction } from "../components/FloatingBookingAction";
-import { MoreBelowChip } from "../components/MoreBelowChip";
 import { TabErrorBoundary } from "../components/TabErrorBoundary";
 import { mobileEnv } from "../config/env";
 import type { DemoData } from "../demo/types";
 import { useBookingRequests } from "../features/bookingRequests/useBookingRequests";
-import type { DayTimelineBelow } from "../features/calendar/dayTimelineBelow";
+import { createDayMoreBelowStore } from "../features/calendar/dayMoreBelowStore";
 import { createPageScrollEvents } from "../features/calendar/pageScrollEvents";
 import { useCalendarData } from "../features/calendar/useCalendarData";
 import { useCalendarMonthWindow } from "../features/calendar/useCalendarMonthWindow";
@@ -40,10 +39,12 @@ import type { Service, Workspace } from "../types";
 import { buildBookingUrl } from "../utils/bookingUrl";
 import { CalendarTab } from "./dashboard/CalendarTab";
 import { CustomersTab } from "./dashboard/CustomersTab";
+import type { ManualBookingCustomer } from "./dashboard/DashboardModals";
 import {
   DashboardModals,
   type DashboardModalsHandle,
 } from "./dashboard/DashboardModals";
+import { DayMoreBelowChip } from "./dashboard/DayMoreBelowChip";
 import { FinancesTab } from "./dashboard/FinancesTab";
 import { ProfileTab } from "./dashboard/ProfileTab";
 import { TodayTab } from "./dashboard/TodayTab";
@@ -93,9 +94,7 @@ export function DashboardScreen({
   // Scroll position for the day's "more below" chip, without re-rendering
   // the dashboard on every scroll frame.
   const [pageScrollEvents] = useState(createPageScrollEvents);
-  const [dayMoreBelow, setDayMoreBelow] = useState<DayTimelineBelow | null>(
-    null,
-  );
+  const [dayMoreBelow] = useState(createDayMoreBelowStore);
   const [feedback, setFeedback] = useState<string | null>(null);
   const dismissFeedback = useCallback(() => setFeedback(null), []);
 
@@ -271,6 +270,42 @@ export function DashboardScreen({
     () => modalsRef.current?.openNewBookingNotice(),
     [],
   );
+  const openBookingRequests = useCallback(
+    () => modalsRef.current?.openBookingRequests(),
+    [],
+  );
+  const openWaitingList = useCallback(
+    () => modalsRef.current?.openWaitingList(),
+    [],
+  );
+  const openFreeSlots = useCallback(
+    () => modalsRef.current?.openFreeSlots(),
+    [],
+  );
+  const calendarRef = useRef(calendar);
+  calendarRef.current = calendar;
+  const retryAppointments = useCallback(
+    () => void calendarRef.current.reload(),
+    [],
+  );
+  const createBookingForCustomer = useCallback(
+    (customer: ManualBookingCustomer) =>
+      modalsRef.current?.openManualBooking({ customer }),
+    [],
+  );
+  const bookingRequestCount = bookingRequests.error
+    ? null
+    : bookingRequests.requests.length;
+  const waitingListCount =
+    (waitingList.error && !waitingList.hasData) ||
+    (waitingList.isLoading && waitingList.entries.length === 0)
+      ? null
+      : waitingList.entries.filter((entry) => entry.status === "active").length;
+  const defaultCurrency = bookingServices[0]?.currency ?? "CZK";
+  // Tabs mount on their first visit and stay mounted, so coming back is
+  // instant; Finances and Customers keep their state while hidden.
+  const visitedTabs = useRef(new Set<MobileTab>(["today"]));
+  visitedTabs.current.add(activeTab);
   const openNewBooking = () =>
     client ? modalsRef.current?.openManualBooking() : openNewBookingNotice();
 
@@ -280,6 +315,7 @@ export function DashboardScreen({
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="interactive"
         ref={pageScrollRef}
+        style={activeTab === "customers" && styles.hidden}
         onLayout={(event) =>
           pageScrollEvents.emit({
             viewportHeight: event.nativeEvent.layout.height,
@@ -307,32 +343,21 @@ export function DashboardScreen({
               appointmentsError={calendar.error}
               appointmentsLoading={calendar.isLoading}
               appointmentsRefreshing={calendar.isRefreshing}
-              bookingRequestCount={
-                bookingRequests.error ? null : bookingRequests.requests.length
-              }
+              bookingRequestCount={bookingRequestCount}
               bookingRequestsError={Boolean(bookingRequests.error)}
               bookingRequestsLoading={bookingRequests.isLoading}
-              waitingListCount={
-                (waitingList.error && !waitingList.hasData) ||
-                (waitingList.isLoading && waitingList.entries.length === 0)
-                  ? null
-                  : waitingList.entries.filter(
-                      (entry) => entry.status === "active",
-                    ).length
-              }
+              waitingListCount={waitingListCount}
               waitingListError={Boolean(waitingList.error)}
               waitingListLoading={waitingList.isLoading}
-              defaultCurrency={bookingServices[0]?.currency ?? "CZK"}
+              defaultCurrency={defaultCurrency}
               onGoToToday={calendar.goToTodayDay}
               onNextDay={calendar.goToNext}
               onPreviousDay={calendar.goToPrevious}
-              onRetryAppointments={() => void calendar.reload()}
-              onOpenBookingRequests={() =>
-                modalsRef.current?.openBookingRequests()
-              }
-              onOpenWaitingList={() => modalsRef.current?.openWaitingList()}
+              onRetryAppointments={retryAppointments}
+              onOpenBookingRequests={openBookingRequests}
+              onOpenWaitingList={openWaitingList}
               hasActiveServices={bookingServices.length > 0}
-              onOpenFreeSlots={() => modalsRef.current?.openFreeSlots()}
+              onOpenFreeSlots={openFreeSlots}
               onSelectAppointment={client ? openAppointment : undefined}
               selectedDate={calendar.selectedDate}
               t={t}
@@ -344,7 +369,7 @@ export function DashboardScreen({
           <TabErrorBoundary tab="calendar" {...tabCrashCopy}>
             <CalendarTab
               calendar={calendar}
-              onDayMoreBelowChange={setDayMoreBelow}
+              onDayMoreBelowChange={dayMoreBelow.set}
               pageScrollEvents={pageScrollEvents}
               pageScrollRef={pageScrollRef}
               monthWindow={calendarMonthWindow}
@@ -364,33 +389,20 @@ export function DashboardScreen({
             />
           </TabErrorBoundary>
         )}
-        <TabErrorBoundary tab="finances" {...tabCrashCopy}>
-          <FinancesTab
-            client={client}
-            defaultCurrency={bookingServices[0]?.currency ?? "CZK"}
-            demoData={demoData}
-            locale={locale}
-            refreshVersion={financeRefreshVersion}
-            t={t}
-            visible={activeTab === "finances"}
-            workspace={workspace}
-          />
-        </TabErrorBoundary>
-        <TabErrorBoundary tab="customers" {...tabCrashCopy}>
-          <CustomersTab
-            client={client}
-            directoryRefreshVersion={customerDirectoryRefreshVersion}
-            historyRefreshVersion={customerHistoryRefreshVersion}
-            locale={locale}
-            onCreateBooking={(customer) =>
-              modalsRef.current?.openManualBooking({ customer })
-            }
-            onSelectAppointment={openAppointment}
-            t={t}
-            visible={activeTab === "customers"}
-            workspace={workspace}
-          />
-        </TabErrorBoundary>
+        {visitedTabs.current.has("finances") && (
+          <TabErrorBoundary tab="finances" {...tabCrashCopy}>
+            <FinancesTab
+              client={client}
+              defaultCurrency={defaultCurrency}
+              demoData={demoData}
+              locale={locale}
+              refreshVersion={financeRefreshVersion}
+              t={t}
+              visible={activeTab === "finances"}
+              workspace={workspace}
+            />
+          </TabErrorBoundary>
+        )}
         {activeTab === "profile" && (
           <TabErrorBoundary tab="profile" {...tabCrashCopy}>
             <ProfileTab
@@ -414,21 +426,37 @@ export function DashboardScreen({
           </TabErrorBoundary>
         )}
       </ScrollView>
+      {visitedTabs.current.has("customers") && (
+        // The client list is virtualized, so it scrolls on its own instead of
+        // inside the page ScrollView.
+        <View
+          style={[
+            styles.customersPane,
+            activeTab !== "customers" && styles.hidden,
+          ]}
+        >
+          <TabErrorBoundary tab="customers" {...tabCrashCopy}>
+            <CustomersTab
+              client={client}
+              directoryRefreshVersion={customerDirectoryRefreshVersion}
+              historyRefreshVersion={customerHistoryRefreshVersion}
+              locale={locale}
+              onCreateBooking={createBookingForCustomer}
+              onSelectAppointment={openAppointment}
+              t={t}
+              visible={activeTab === "customers"}
+              workspace={workspace}
+            />
+          </TabErrorBoundary>
+        </View>
+      )}
       <ActionFeedback message={feedback} onDismiss={dismissFeedback} />
-      {activeTab === "calendar" && calendar.view === "day" && dayMoreBelow ? (
-        <MoreBelowChip
-          label={t("mobile.calendarMoreBelow").replace(
-            "{count}",
-            String(dayMoreBelow.count),
-          )}
-          onPress={() =>
-            pageScrollRef.current?.scrollTo({
-              animated: true,
-              y: Math.max(0, dayMoreBelow.nextTop - 96),
-            })
-          }
-        />
-      ) : null}
+      <DayMoreBelowChip
+        pageScrollRef={pageScrollRef}
+        store={dayMoreBelow}
+        t={t}
+        visible={activeTab === "calendar" && calendar.view === "day"}
+      />
       <FloatingBookingAction
         label={t("mobile.newBooking")}
         onPress={openNewBooking}
@@ -473,6 +501,8 @@ const styles = StyleSheet.create({
   },
   // Clears the floating New booking action (gap + 44pt button) above the bottom navigation.
   content: { gap: spacing.section, padding: spacing.page, paddingBottom: 144 },
+  customersPane: { flex: 1 },
+  hidden: { display: "none" },
   monthCalendarContent: {
     flex: 1,
     gap: 0,
