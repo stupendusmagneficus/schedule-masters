@@ -719,6 +719,14 @@ export type MessageKey =
   | "booking.autoConfirmedNotice"
   | "booking.pendingConfirmation"
   | "booking.close"
+  | "booking.autoConfirmedNoticeNoEmail"
+  | "booking.whatNext"
+  | "booking.nextPending"
+  | "booking.nextConfirmed"
+  | "booking.nextChange"
+  | "booking.addToCalendar"
+  | "booking.openMap"
+  | "booking.bookAnother"
   | "booking.privacyPolicy"
   | "booking.metaTitle"
   | "booking.metaDescription"
@@ -1646,6 +1654,17 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.pendingConfirmation":
       "Мастер подтвердит время и свяжется с вами. С вопросами обращайтесь напрямую к мастеру.",
     "booking.close": "Закрыть",
+    "booking.autoConfirmedNoticeNoEmail": "Ваша запись подтверждена. Ждём вас!",
+    "booking.whatNext": "Что дальше",
+    "booking.nextPending":
+      "Мастер посмотрит заявку и подтвердит время, при необходимости позвонит вам.",
+    "booking.nextConfirmed":
+      "Время закреплено за вами. Добавьте визит в календарь, чтобы не забыть.",
+    "booking.nextChange":
+      "Чтобы перенести или отменить визит, свяжитесь с мастером.",
+    "booking.addToCalendar": "Добавить в календарь",
+    "booking.openMap": "Открыть на карте",
+    "booking.bookAnother": "Записаться ещё",
     "booking.privacyPolicy": "Политика конфиденциальности",
     "booking.metaTitle": "{name} — онлайн-запись",
     "booking.metaDescription": "Онлайн-запись: {services}.",
@@ -2571,6 +2590,18 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.pendingConfirmation":
       "Mistr termín potvrdí a ozve se vám. S dotazy se obraťte přímo na mistra.",
     "booking.close": "Zavřít",
+    "booking.autoConfirmedNoticeNoEmail":
+      "Vaše rezervace je potvrzená. Těšíme se na vás!",
+    "booking.whatNext": "Co bude dál",
+    "booking.nextPending":
+      "Mistr žádost zkontroluje a termín potvrdí, v případě potřeby vám zavolá.",
+    "booking.nextConfirmed":
+      "Termín je pro vás rezervovaný. Přidejte si návštěvu do kalendáře, ať nezapomenete.",
+    "booking.nextChange":
+      "Pokud potřebujete termín změnit nebo zrušit, kontaktujte mistra.",
+    "booking.addToCalendar": "Přidat do kalendáře",
+    "booking.openMap": "Otevřít v mapě",
+    "booking.bookAnother": "Rezervovat další",
     "booking.privacyPolicy": "Zásady ochrany osobních údajů",
     "booking.metaTitle": "{name} — online rezervace",
     "booking.metaDescription": "Online rezervace: {services}.",
@@ -3502,6 +3533,17 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.pendingConfirmation":
       "The professional will confirm this time and contact you. For questions, reach out to them directly.",
     "booking.close": "Close",
+    "booking.autoConfirmedNoticeNoEmail":
+      "Your booking is confirmed. See you soon!",
+    "booking.whatNext": "What happens next",
+    "booking.nextPending":
+      "The master will review the request and confirm the time, and will call you if needed.",
+    "booking.nextConfirmed":
+      "The time is reserved for you. Add the visit to your calendar so you don't forget.",
+    "booking.nextChange": "To reschedule or cancel, contact the master.",
+    "booking.addToCalendar": "Add to calendar",
+    "booking.openMap": "Open in maps",
+    "booking.bookAnother": "Book another visit",
     "booking.privacyPolicy": "Privacy policy",
     "booking.metaTitle": "{name} — online booking",
     "booking.metaDescription": "Book online: {services}.",

@@ -861,6 +861,18 @@ export const slovakMessages: Messages = {
   "booking.pendingConfirmation":
     "Majster termín potvrdí a ozve sa vám. S otázkami sa obráťte priamo na majstra.",
   "booking.close": "Zavrieť",
+  "booking.autoConfirmedNoticeNoEmail":
+    "Vaša rezervácia je potvrdená. Tešíme sa na vás!",
+  "booking.whatNext": "Čo bude ďalej",
+  "booking.nextPending":
+    "Majster žiadosť skontroluje a termín potvrdí, v prípade potreby vám zavolá.",
+  "booking.nextConfirmed":
+    "Termín je pre vás rezervovaný. Pridajte si návštevu do kalendára, aby ste nezabudli.",
+  "booking.nextChange":
+    "Ak potrebujete termín zmeniť alebo zrušiť, kontaktujte majstra.",
+  "booking.addToCalendar": "Pridať do kalendára",
+  "booking.openMap": "Otvoriť v mape",
+  "booking.bookAnother": "Rezervovať ďalšiu",
   "booking.privacyPolicy": "Zásady ochrany osobných údajov",
   "booking.metaTitle": "{name} — online rezervácia",
   "booking.metaDescription": "Online rezervácia: {services}.",

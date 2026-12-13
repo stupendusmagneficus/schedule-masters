@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 
 const slotButtonName = /\d{1,2}:\d{2} (AM|PM)/;
@@ -416,10 +417,10 @@ test.describe("public booking web", () => {
       p_locale: "en",
     });
     expect(bookingRequests[0]?.p_idempotency_key).toEqual(expect.any(String));
-    await expect(page.locator(".confirmation-copy")).toContainText(
-      "Manicure + Pedicure",
+    await expect(page.locator(".confirmation-recap")).toContainText(
+      "Manicure, Pedicure",
     );
-    await expect(page.locator(".confirmation-panel")).toContainText("120 min");
+    await expect(page.locator(".confirmation-panel")).toContainText("2 h");
     await expect(page.locator(".confirmation-panel")).toContainText(
       /CZK\s?1,300(?!\.)/,
     );
@@ -445,15 +446,31 @@ test.describe("public booking web", () => {
       page.getByText("Booking request sent", { exact: true }),
     ).toBeVisible();
 
-    const closeButton = page.getByRole("button", { name: "Close" });
-    await expect(closeButton).toBeVisible();
-    await expect(closeButton).toHaveText("Close");
-    await expect(closeButton).toHaveCSS("color", "rgb(32, 37, 34)");
-    expect((await closeButton.boundingBox())?.height).toBeGreaterThanOrEqual(
+    await expect(
+      page.getByRole("heading", { name: "What happens next" }),
+    ).toBeVisible();
+    await expect(page.locator(".confirmation-next")).toContainText(
+      "contact the master",
+    );
+
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Add to calendar" }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe("chvilio-booking.ics");
+    const calendarPath = await download.path();
+    const calendarFile = await readFile(calendarPath, "utf8");
+    expect(calendarFile).toContain("BEGIN:VEVENT");
+    expect(calendarFile).toContain("SUMMARY:");
+
+    const bookAnother = page.getByRole("button", {
+      name: "Book another visit",
+    });
+    await expect(bookAnother).toHaveCSS("color", "rgb(32, 37, 34)");
+    expect((await bookAnother.boundingBox())?.height).toBeGreaterThanOrEqual(
       44,
     );
     const confirmationPanel = page.locator(".confirmation-panel");
-    const closeButtonBox = await closeButton.boundingBox();
+    const bookAnotherBox = await bookAnother.boundingBox();
     const confirmationPanelContentWidth = await confirmationPanel.evaluate(
       (element) => {
         const styles = window.getComputedStyle(element);
@@ -464,7 +481,17 @@ test.describe("public booking web", () => {
         );
       },
     );
-    expect(closeButtonBox?.width).toBeCloseTo(confirmationPanelContentWidth, 0);
+    expect(bookAnotherBox?.width).toBeCloseTo(confirmationPanelContentWidth, 0);
+
+    await bookAnother.click();
+    await expect(
+      page.getByRole("heading", { name: "Demo Studio" }),
+    ).toBeVisible();
+    expect(new URL(page.url()).searchParams.get("step")).toBeNull();
+    await expect(page.locator(".confirmation-panel")).toHaveCount(0);
+    await expect(page.locator(".booking-action-bar")).toContainText(
+      "Choose a time",
+    );
   });
 
   test("keeps a one-service public booking working with the multi-service RPC", async ({
@@ -548,7 +575,7 @@ test.describe("public booking web", () => {
     await page.getByRole("textbox", { name: /Email/ }).fill("one@example.test");
     await page.getByRole("button", { name: "Confirm booking" }).click();
 
-    await expect(page.locator(".confirmation-copy")).toContainText("Manicure");
+    await expect(page.locator(".confirmation-recap")).toContainText("Manicure");
     expect(createdBookings).toHaveLength(1);
     expect(createdBookings[0]?.p_service_ids).toEqual(["service-single"]);
   });

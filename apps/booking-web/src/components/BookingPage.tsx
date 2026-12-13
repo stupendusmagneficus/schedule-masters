@@ -30,7 +30,6 @@ import {
   findNextAvailableDay,
   parseAvailableDays,
 } from "../utils/availableDays";
-import { getBookingConfirmationCopy } from "../utils/bookingConfirmation";
 import {
   type BookingStep,
   bookingSteps,
@@ -53,6 +52,7 @@ import {
 } from "../utils/serviceSelection";
 import { BookingDateStrip } from "./BookingDateStrip";
 import { BookingActionBar } from "./booking/BookingActionBar";
+import { BookingConfirmation } from "./booking/BookingConfirmation";
 import { BookingStepHeader } from "./booking/BookingStepHeader";
 import { type ContactField, ContactInput } from "./booking/ContactInput";
 import { SelectedServicesSummary } from "./booking/SelectedServicesSummary";
@@ -608,6 +608,24 @@ export function BookingPage({
     }
   }
 
+  /** Leaves the success screen for a clean booking; contact details stay. */
+  function startNewBooking() {
+    bookingRequestKey.current = null;
+    setConfirmation(null);
+    setSelectedServiceIds(getInitialServiceSelection(context?.services ?? []));
+    setSelectedSlot(null);
+    setNote("");
+    setIsNoteOpen(false);
+    setError(null);
+    setContactErrors({});
+    setRequestedStep("services");
+    setIsSelectionOpen(false);
+    const url = new URL(window.location.href);
+    url.searchParams.delete(stepSearchParam);
+    window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+    window.scrollTo({ top: 0 });
+  }
+
   function goToStep(next: BookingStep) {
     const url = new URL(window.location.href);
     if (next === "services") url.searchParams.delete(stepSearchParam);
@@ -691,51 +709,17 @@ export function BookingPage({
   }
 
   if (confirmation) {
-    const confirmationCopy = getBookingConfirmationCopy(confirmation.status);
     return (
       <main className="booking-page page-shell">
-        <section className="booking-panel confirmation-panel">
-          <span className="success-mark" aria-hidden="true">
-            ✓
-          </span>
-          <p className="eyebrow">{t(confirmationCopy.headingKey)}</p>
-          <h1>{context.workspace.name}</h1>
-          <p className="muted-copy">{t(confirmationCopy.noticeKey)}</p>
-          <p className="confirmation-copy">
-            {confirmation.serviceItems
-              ?.map((item) => item.serviceName)
-              .join(" + ") ?? confirmation.serviceName}{" "}
-            · {formatDate(new Date(confirmation.startsAt), locale)} ·{" "}
-            {formatTime(new Date(confirmation.startsAt), locale)}
-          </p>
-          {confirmation.durationMinutes !== undefined && (
-            <p className="confirmation-total">
-              {t("booking.totalDuration")}: {confirmation.durationMinutes} min
-            </p>
-          )}
-          {confirmation.priceAmount !== undefined && (
-            <p className="confirmation-total">
-              {t("booking.totalPrice")}:{" "}
-              {formatCurrency(
-                confirmation.priceAmount,
-                locale,
-                confirmation.serviceItems?.[0]?.currency ??
-                  context.services[0]?.currency ??
-                  "CZK",
-              )}
-            </p>
-          )}
-          <button
-            className="secondary-button neutral-button confirmation-close-button"
-            type="button"
-            onClick={() => {
-              bookingRequestKey.current = null;
-              setConfirmation(null);
-            }}
-          >
-            {t("booking.close")}
-          </button>
-        </section>
+        <BookingConfirmation
+          confirmation={confirmation}
+          currency={context.services[0]?.currency ?? "CZK"}
+          emailsEnabled={bookingEmailsEnabled}
+          locale={locale}
+          onBookAnother={startNewBooking}
+          t={t}
+          workspace={context.workspace}
+        />
       </main>
     );
   }

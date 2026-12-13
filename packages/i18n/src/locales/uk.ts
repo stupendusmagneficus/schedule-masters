@@ -858,6 +858,18 @@ export const ukrainianMessages: Messages = {
   "booking.pendingConfirmation":
     "Майстер підтвердить час і зв'яжеться з вами. З питаннями звертайтеся напряму до майстра.",
   "booking.close": "Закрити",
+  "booking.autoConfirmedNoticeNoEmail":
+    "Ваш запис підтверджено. Чекаємо на вас!",
+  "booking.whatNext": "Що далі",
+  "booking.nextPending":
+    "Майстер перегляне заявку й підтвердить час, за потреби зателефонує вам.",
+  "booking.nextConfirmed":
+    "Час закріплено за вами. Додайте візит у календар, щоб не забути.",
+  "booking.nextChange":
+    "Щоб перенести або скасувати візит, зв'яжіться з майстром.",
+  "booking.addToCalendar": "Додати в календар",
+  "booking.openMap": "Відкрити на мапі",
+  "booking.bookAnother": "Записатися ще",
   "booking.privacyPolicy": "Політика конфіденційності",
   "booking.metaTitle": "{name} — онлайн-запис",
   "booking.metaDescription": "Онлайн-запис: {services}.",
