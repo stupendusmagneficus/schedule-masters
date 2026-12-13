@@ -14,6 +14,7 @@ import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import type { Workspace } from "../types";
 import { ActionButton } from "./ActionButton";
+import { BookingAutoConfirmField } from "./BookingAutoConfirmField";
 import { BookingIntervalField } from "./BookingIntervalField";
 import { BookingNoticeField } from "./BookingNoticeField";
 import { FullscreenModal } from "./FullscreenModal";
@@ -166,6 +167,13 @@ export function WorkspaceSettingsModal({
           }
           t={t}
           value={draft.publicBookingMinNoticeMinutes}
+        />
+        <BookingAutoConfirmField
+          onChange={(publicBookingAutoConfirm) =>
+            change("publicBookingAutoConfirm", publicBookingAutoConfirm)
+          }
+          t={t}
+          value={draft.publicBookingAutoConfirm}
         />
       </ScrollView>
     </FullscreenModal>

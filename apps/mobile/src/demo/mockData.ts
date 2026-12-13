@@ -8,6 +8,7 @@ export const demoWorkspace: Workspace = {
     startLocalTime: "08:00",
   })),
   bookingIntervalMinutes: 30,
+  publicBookingAutoConfirm: false,
   publicBookingMinNoticeMinutes: 0,
   id: "demo-workspace",
   name: "Elena Beauty",

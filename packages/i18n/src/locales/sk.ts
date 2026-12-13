@@ -80,6 +80,10 @@ export const slovakMessages: Messages = {
   "workspace.pricePlaceholder": "Cena v CZK",
   "workspace.durationPlaceholder": "Trvanie v minútach",
   "workspace.bookingIntervalLabel": "Rozostup začiatkov online rezervácií",
+  "workspace.bookingAutoConfirmLabel":
+    "Potvrdzovať online rezervácie automaticky",
+  "workspace.bookingAutoConfirmHint":
+    "Klient dostane potvrdenú rezerváciu hneď. Keď je vypnuté, každá žiadosť čaká na vaše potvrdenie.",
   "workspace.bookingIntervalHelp":
     "Určuje časy začiatku online rezervácií. Pri vytváraní rezervácie najprv uvidíte rovnaké časy, akýkoľvek čas po 15 minútach nájdete pod tlačidlom „Iný čas“. Dĺžka sa nastavuje zvlášť pri každej službe.",
   "workspace.bookingInterval15": "Každých 15 min",
@@ -803,6 +807,8 @@ export const slovakMessages: Messages = {
   "booking.confirm": "Potvrdiť rezerváciu",
   "booking.confirmed": "Rezervácia potvrdená",
   "booking.requestReceived": "Žiadosť o rezerváciu odoslaná",
+  "booking.autoConfirmedNotice":
+    "Vaša rezervácia je potvrdená. Podrobnosti sme vám poslali e-mailom.",
   "booking.pendingConfirmation":
     "Majster termín potvrdí a ozve sa vám. S otázkami sa obráťte priamo na majstra.",
   "booking.close": "Zavrieť",

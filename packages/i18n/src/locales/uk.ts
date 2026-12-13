@@ -81,6 +81,10 @@ export const ukrainianMessages: Messages = {
   "workspace.pricePlaceholder": "Ціна в CZK",
   "workspace.durationPlaceholder": "Тривалість у хвилинах",
   "workspace.bookingIntervalLabel": "Інтервал між початками онлайн-запису",
+  "workspace.bookingAutoConfirmLabel":
+    "Підтверджувати онлайн-записи автоматично",
+  "workspace.bookingAutoConfirmHint":
+    "Клієнт одразу отримує підтверджений запис. Якщо вимкнено, кожна заявка чекає на ваше підтвердження.",
   "workspace.bookingIntervalHelp":
     "Крок задає час початку онлайн-запису. Під час створення запису ви спершу бачите той самий час, а будь-який час із кроком 15 хвилин доступний за кнопкою «Інший час». Тривалість задається окремо для кожної послуги.",
   "workspace.bookingInterval15": "Кожні 15 хв",
@@ -801,6 +805,8 @@ export const ukrainianMessages: Messages = {
   "booking.confirm": "Підтвердити запис",
   "booking.confirmed": "Запис підтверджено",
   "booking.requestReceived": "Заявку на запис надіслано",
+  "booking.autoConfirmedNotice":
+    "Ваш запис підтверджено. Ми надіслали деталі на вашу пошту.",
   "booking.pendingConfirmation":
     "Майстер підтвердить час і зв'яжеться з вами. З питаннями звертайтеся напряму до майстра.",
   "booking.close": "Закрити",

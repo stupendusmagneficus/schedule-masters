@@ -32,7 +32,7 @@ export async function loadMasterWorkspace(
   const workspaceResult = await client
     .from("workspaces")
     .select(
-      "id, name, slug, timezone, booking_interval_minutes, public_booking_min_notice_minutes",
+      "id, name, slug, timezone, booking_interval_minutes, public_booking_min_notice_minutes, public_booking_auto_confirm",
     )
     .eq("id", member.workspace_id)
     .single();
@@ -75,6 +75,8 @@ export async function loadMasterWorkspace(
       bookingIntervalMinutes:
         workspaceResult.data.booking_interval_minutes ??
         defaultBookingIntervalMinutes,
+      publicBookingAutoConfirm:
+        workspaceResult.data.public_booking_auto_confirm ?? false,
       publicBookingMinNoticeMinutes:
         workspaceResult.data.public_booking_min_notice_minutes ?? 0,
       availabilityRules: (availabilityResult.data ?? []).map((rule) => ({

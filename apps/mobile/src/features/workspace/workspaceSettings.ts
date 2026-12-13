@@ -10,6 +10,7 @@ import {
 
 export type WorkspaceSettingsDraft = {
   readonly bookingIntervalMinutes: BookingIntervalMinutes;
+  readonly publicBookingAutoConfirm: boolean;
   readonly publicBookingMinNoticeMinutes: number;
   readonly name: string;
   readonly slug: string;
@@ -29,6 +30,7 @@ export function createWorkspaceSettingsDraft(
   return {
     bookingIntervalMinutes:
       workspace.bookingIntervalMinutes ?? defaultBookingIntervalMinutes,
+    publicBookingAutoConfirm: workspace.publicBookingAutoConfirm ?? false,
     publicBookingMinNoticeMinutes: workspace.publicBookingMinNoticeMinutes ?? 0,
     name: workspace.name,
     slug: workspace.slug,
@@ -64,6 +66,7 @@ export async function saveWorkspaceSettings(
   draft: WorkspaceSettingsDraft,
 ): Promise<void> {
   const { error } = await client.rpc("update_master_workspace_preferences", {
+    p_auto_confirm: draft.publicBookingAutoConfirm,
     p_booking_interval_minutes: draft.bookingIntervalMinutes,
     p_name: draft.name.trim(),
     p_notice_minutes: draft.publicBookingMinNoticeMinutes,

@@ -1326,6 +1326,7 @@ export type Database = {
           id: string
           locale: string
           name: string
+          public_booking_auto_confirm: boolean
           public_booking_min_notice_minutes: number
           slug: string
           status: Database["public"]["Enums"]["workspace_status"]
@@ -1338,6 +1339,7 @@ export type Database = {
           id?: string
           locale?: string
           name: string
+          public_booking_auto_confirm?: boolean
           public_booking_min_notice_minutes?: number
           slug: string
           status?: Database["public"]["Enums"]["workspace_status"]
@@ -1350,6 +1352,7 @@ export type Database = {
           id?: string
           locale?: string
           name?: string
+          public_booking_auto_confirm?: boolean
           public_booking_min_notice_minutes?: number
           slug?: string
           status?: Database["public"]["Enums"]["workspace_status"]
@@ -2062,6 +2065,7 @@ export type Database = {
       }
       update_master_workspace_preferences: {
         Args: {
+          p_auto_confirm?: boolean
           p_booking_interval_minutes: number
           p_name: string
           p_notice_minutes: number
