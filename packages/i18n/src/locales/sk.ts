@@ -621,6 +621,9 @@ export const slovakMessages: Messages = {
   "mobile.profileShareFailed":
     "Zdieľanie sa nepodarilo otvoriť. Skopírujte odkaz vyššie.",
   "mobile.profileWorkingHours": "Pracovný čas: {hours}",
+  "mobile.profileGroupBusiness": "Môj biznis",
+  "mobile.profileGroupApp": "Aplikácia",
+  "mobile.profileBookingIntervalRow": "Interval online rezervácií",
   "booking.chooseServiceFirst":
     "Najprv vyberte službu, potom ukážeme voľné časy.",
   "booking.otherDate": "Iný dátum",
