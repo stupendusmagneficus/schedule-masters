@@ -600,6 +600,11 @@ export const slovakMessages: Messages = {
   "mobile.manualBookingCreate": "Vytvoriť rezerváciu",
   "mobile.manualBookingCreated": "Rezervácia bola vytvorená",
   "mobile.manualBookingNameRequired": "Zadajte meno klienta.",
+  "mobile.manualBookingPopularCustomers": "Častí klienti",
+  "mobile.manualBookingChooseCustomer":
+    "Vyberte klienta: nájdite ho cez vyhľadávanie.",
+  "mobile.manualBookingEditInCustomers":
+    "Kontakty klienta upravíte v sekcii Klienti.",
   "mobile.manualBookingEmailInvalid": "Zadajte platný e-mail.",
   "mobile.manualBookingDateInvalid": "Vyberte platný dátum.",
   "mobile.manualBookingTimeRequired": "Vyberte voľný čas.",

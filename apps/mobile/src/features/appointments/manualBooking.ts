@@ -110,6 +110,47 @@ export async function listMasterCustomers(
   return deduplicateManualBookingCustomers(rows);
 }
 
+export const POPULAR_MANUAL_BOOKING_CUSTOMER_LIMIT = 5;
+
+type PopularCustomerSource = {
+  readonly completed_visits: number;
+  readonly email: string | null;
+  readonly id: string;
+  readonly last_completed_visit_at: string | null;
+  readonly name: string;
+  readonly phone: string | null;
+  readonly regular_discount_percent: number | null;
+};
+
+/**
+ * The master's most frequent clients, shown before any search so a regular
+ * is one tap away: most completed visits first, then the latest visit.
+ * Clients without a completed visit are left out.
+ */
+export function getPopularManualBookingCustomers(
+  customers: readonly PopularCustomerSource[],
+  limit = POPULAR_MANUAL_BOOKING_CUSTOMER_LIMIT,
+): ManualBookingCustomer[] {
+  return customers
+    .filter((customer) => customer.completed_visits > 0)
+    .sort(
+      (left, right) =>
+        right.completed_visits - left.completed_visits ||
+        (right.last_completed_visit_at ?? "").localeCompare(
+          left.last_completed_visit_at ?? "",
+        ) ||
+        left.id.localeCompare(right.id),
+    )
+    .slice(0, limit)
+    .map((customer) => ({
+      email: customer.email ?? "",
+      id: customer.id,
+      name: customer.name,
+      phone: customer.phone ?? "",
+      regular_discount_percent: customer.regular_discount_percent,
+    }));
+}
+
 export function shouldSearchManualBookingCustomers(search: string): boolean {
   return search.trim().length >= MANUAL_BOOKING_CUSTOMER_SEARCH_MIN_LENGTH;
 }

@@ -504,6 +504,9 @@ export type MessageKey =
   | "mobile.manualBookingCreate"
   | "mobile.manualBookingCreated"
   | "mobile.manualBookingNameRequired"
+  | "mobile.manualBookingPopularCustomers"
+  | "mobile.manualBookingChooseCustomer"
+  | "mobile.manualBookingEditInCustomers"
   | "mobile.manualBookingEmailInvalid"
   | "mobile.manualBookingDateInvalid"
   | "mobile.manualBookingTimeRequired"
@@ -1358,6 +1361,11 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingCreate": "Создать запись",
     "mobile.manualBookingCreated": "Запись создана",
     "mobile.manualBookingNameRequired": "Укажите имя клиента.",
+    "mobile.manualBookingPopularCustomers": "Частые клиенты",
+    "mobile.manualBookingChooseCustomer":
+      "Выберите клиента: найдите его через поиск.",
+    "mobile.manualBookingEditInCustomers":
+      "Изменить контакты клиента можно в разделе «Клиенты».",
     "mobile.manualBookingEmailInvalid": "Введите корректный email.",
     "mobile.manualBookingDateInvalid": "Выберите корректную дату.",
     "mobile.manualBookingTimeRequired": "Выберите свободное время.",
@@ -2259,6 +2267,11 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingCreate": "Vytvořit rezervaci",
     "mobile.manualBookingCreated": "Rezervace vytvořena",
     "mobile.manualBookingNameRequired": "Zadejte jméno klienta.",
+    "mobile.manualBookingPopularCustomers": "Častí klienti",
+    "mobile.manualBookingChooseCustomer":
+      "Vyberte klienta: najděte ho přes vyhledávání.",
+    "mobile.manualBookingEditInCustomers":
+      "Kontakty klienta upravíte v sekci Klienti.",
     "mobile.manualBookingEmailInvalid": "Zadejte platný e-mail.",
     "mobile.manualBookingDateInvalid": "Vyberte platné datum.",
     "mobile.manualBookingTimeRequired": "Vyberte volný termín.",
@@ -3158,6 +3171,11 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingCreate": "Create booking",
     "mobile.manualBookingCreated": "Booking created",
     "mobile.manualBookingNameRequired": "Enter the customer name.",
+    "mobile.manualBookingPopularCustomers": "Frequent clients",
+    "mobile.manualBookingChooseCustomer":
+      "Choose a client: find them with search.",
+    "mobile.manualBookingEditInCustomers":
+      "Edit client contacts in the Clients tab.",
     "mobile.manualBookingEmailInvalid": "Enter a valid email.",
     "mobile.manualBookingDateInvalid": "Choose a valid date.",
     "mobile.manualBookingTimeRequired": "Choose an available time.",
