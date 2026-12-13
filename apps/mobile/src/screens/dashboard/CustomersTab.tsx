@@ -7,7 +7,7 @@ import {
   getIntlLocale,
 } from "@schedule-app/i18n";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -30,6 +30,7 @@ import type { MasterAppointment } from "../../features/appointments/manualBookin
 import { buildCustomerPhoneUrl } from "../../features/customers/customerContact";
 import type { CustomerProfile } from "../../features/customers/customerDirectory";
 import { anonymizeCustomer } from "../../features/customers/customerDirectory";
+import { buildCustomerSections } from "../../features/customers/customerSections";
 import { useCustomerDirectory } from "../../features/customers/useCustomerDirectory";
 import { spacing } from "../../theme/spacing";
 import { colors, radii } from "../../theme/tokens";
@@ -67,6 +68,17 @@ export function CustomersTab({
     workspaceId: workspace.id,
   });
   const selected = directory.selectedCustomer;
+  const isSearching = search.trim().length > 0;
+  const sections = useMemo(
+    () =>
+      buildCustomerSections(
+        directory.customers,
+        getIntlLocale(locale),
+        t("mobile.customerRecent"),
+        { includeRecent: !isSearching },
+      ),
+    [directory.customers, isSearching, locale, t],
+  );
   const customerSmsUrl = selected?.phone
     ? buildCustomerPhoneUrl(selected.phone, "sms")
     : null;
@@ -183,7 +195,7 @@ export function CustomersTab({
             {t("mobile.customerBooking")}
           </Text>
         </Pressable>
-        <InfoCard>
+        <View style={styles.contactSection}>
           <Text style={styles.sectionTitle}>{t("mobile.customerContact")}</Text>
           {selected.phone ? (
             <Text style={styles.body}>{selected.phone}</Text>
@@ -202,7 +214,7 @@ export function CustomersTab({
               <Text style={styles.body}>{selected.notes}</Text>
             </View>
           ) : null}
-        </InfoCard>
+        </View>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>{t("mobile.customerHistory")}</Text>
           {directory.isHistoryLoading ? (
@@ -226,7 +238,7 @@ export function CustomersTab({
           </InfoCard>
         ) : null}
         {directory.history.length > 0 ? (
-          <InfoCard style={styles.historyCard}>
+          <View style={styles.historyList}>
             {directory.history.map((visit, index) => {
               const noteExpanded = expandedVisitNotes.has(visit.id);
               const noteCanCollapse = (visit.master_note?.length ?? 0) > 80;
@@ -312,7 +324,7 @@ export function CustomersTab({
                 </View>
               );
             })}
-          </InfoCard>
+          </View>
         ) : null}
         {showDeleteConfirmation ? (
           <InfoCard style={styles.deleteConfirmation}>
@@ -390,19 +402,34 @@ export function CustomersTab({
         </InfoCard>
       ) : null}
       {directory.customers.length > 0 ? (
-        <InfoCard style={styles.customerList}>
-          {directory.customers.map((customer, index) => (
-            <CustomerListRow
-              customer={customer}
-              key={customer.id}
-              locale={locale}
-              onOpen={() => directory.selectCustomer(customer)}
-              separated={index > 0}
-              t={t}
-              timeZone={workspace.timezone}
-            />
+        // Full-width list like iOS Contacts: recent visits on top, then A–Z
+        // under letter headers, so the order never looks random.
+        <View style={styles.customerList}>
+          {sections.map((section) => (
+            <View key={section.key}>
+              <Text
+                accessibilityRole="header"
+                style={[
+                  styles.listSectionTitle,
+                  section.key === "recent" && styles.listSectionTitleRecent,
+                ]}
+              >
+                {section.title}
+              </Text>
+              {section.customers.map((customer, index) => (
+                <CustomerListRow
+                  customer={customer}
+                  key={`${section.key}-${customer.id}`}
+                  locale={locale}
+                  onOpen={() => directory.selectCustomer(customer)}
+                  separated={index > 0}
+                  t={t}
+                  timeZone={workspace.timezone}
+                />
+              ))}
+            </View>
           ))}
-        </InfoCard>
+        </View>
       ) : null}
     </View>
   );
@@ -466,6 +493,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: spacing.control,
   },
+  contactSection: { gap: 4 },
   contactActions: { flexDirection: "row", gap: 4 },
   deleteActions: {
     flexDirection: "row",
@@ -482,7 +510,21 @@ const styles = StyleSheet.create({
     minHeight: 44,
     minWidth: 44,
   },
-  customerList: { gap: 0, padding: 0 },
+  customerList: {
+    borderTopColor: colors.borderSubtle,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginHorizontal: -spacing.page,
+    paddingHorizontal: spacing.page - 12,
+  },
+  listSectionTitle: {
+    ...typography.label,
+    color: colors.secondaryText,
+    fontWeight: "700",
+    paddingBottom: 4,
+    paddingHorizontal: 12,
+    paddingTop: 16,
+  },
+  listSectionTitleRecent: { color: colors.accent },
   error: { ...typography.body, color: colors.danger, marginBottom: 8 },
   eyebrow: {
     color: colors.accent,
@@ -540,7 +582,14 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   title: { ...typography.heading, color: colors.primaryText },
-  historyCard: { gap: 0, paddingVertical: 4 },
+  historyList: {
+    borderBottomColor: colors.borderSubtle,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.borderSubtle,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginHorizontal: -spacing.page,
+    paddingHorizontal: spacing.page,
+  },
   noteToggle: {
     alignSelf: "flex-start",
     justifyContent: "center",
