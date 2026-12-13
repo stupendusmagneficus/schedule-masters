@@ -41,6 +41,16 @@ body {
 
 button,
 input,
+.contact-field.invalid input {
+  border-color: var(--danger);
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 500;
+}
+
 textarea {
   font: inherit;
 }
@@ -680,7 +690,7 @@ textarea {
 }
 
 .language-button {
-  min-width: 40px;
+  min-width: 44px;
   min-height: 44px;
   border: 0;
   border-radius: var(--radius-control);

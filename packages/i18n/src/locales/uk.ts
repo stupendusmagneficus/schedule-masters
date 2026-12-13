@@ -872,6 +872,13 @@ export const ukrainianMessages: Messages = {
   "booking.noSlotsForDate": "На {date} немає вільного часу.",
   "booking.requiredHint": "Поля, позначені *, обов’язкові.",
   "booking.optional": "необов’язково",
+  "booking.descriptionNoEmail":
+    "Оберіть послугу та вільний час, потім залиште контакти. Майстер підтвердить запис і за потреби зателефонує.",
+  "booking.emailNoticeNoEmail":
+    "Використаємо лише для цього запису. Рекламних листів не буде.",
+  "booking.phoneRequired":
+    "Вкажіть телефон, щоб майстер міг з вами зв’язатися.",
+  "booking.phoneInvalid": "Введіть коректний номер телефону.",
   "booking.manageUnavailableTitle": "Це посилання недоступне",
   "booking.manageUnavailable":
     "Термін дії посилання минув або запис більше недоступний. Попросіть майстра надіслати нове посилання.",

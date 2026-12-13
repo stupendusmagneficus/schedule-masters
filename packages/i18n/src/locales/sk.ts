@@ -875,6 +875,13 @@ export const slovakMessages: Messages = {
   "booking.noSlotsForDate": "Na deň {date} nie sú voľné termíny.",
   "booking.requiredHint": "Polia označené * sú povinné.",
   "booking.optional": "nepovinné",
+  "booking.descriptionNoEmail":
+    "Vyberte službu a voľný čas, potom nechajte kontakt. Majster rezerváciu potvrdí a v prípade potreby vám zavolá.",
+  "booking.emailNoticeNoEmail":
+    "Použijeme ho len na túto rezerváciu. Marketingové e-maily neposielame.",
+  "booking.phoneRequired":
+    "Zadajte telefón, aby vás majster mohol kontaktovať.",
+  "booking.phoneInvalid": "Zadajte platné telefónne číslo.",
   "booking.manageUnavailableTitle": "Tento odkaz nie je dostupný",
   "booking.manageUnavailable":
     "Platnosť odkazu vypršala alebo rezervácia už nie je dostupná. Požiadajte majstra o nový odkaz.",

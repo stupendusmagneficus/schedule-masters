@@ -1,6 +1,11 @@
 import type { PublicBookingService } from "@schedule-app/api";
 import { describe, expect, it } from "vitest";
-import { getServiceSelectionSummary } from "./serviceSelection";
+import {
+  getInitialServiceSelection,
+  getServiceSelectionSummary,
+  matchesServiceQuery,
+  normalizeSearchText,
+} from "./serviceSelection";
 
 const manicure: PublicBookingService = {
   id: "manicure",
@@ -35,5 +40,41 @@ describe("getServiceSelectionSummary", () => {
       durationMinutes: 0,
       priceAmount: 0,
     });
+  });
+});
+
+describe("service search", () => {
+  const manikura: PublicBookingService = {
+    ...manicure,
+    id: "manikura",
+    name: "Klasická manikúra",
+    category: "Ruce",
+    description: "Péče o kůžičku",
+  };
+
+  it("ignores diacritics and letter case", () => {
+    expect(normalizeSearchText("  Řasy ÚPRAVA ")).toBe("rasy uprava");
+    expect(matchesServiceQuery(manikura, "cz", "manikura")).toBe(true);
+    expect(matchesServiceQuery(manikura, "cz", "MANIKÚRA")).toBe(true);
+  });
+
+  it("searches the category and the description too", () => {
+    expect(matchesServiceQuery(manikura, "cz", "ruce")).toBe(true);
+    expect(matchesServiceQuery(manikura, "cz", "kuzicku")).toBe(true);
+    expect(matchesServiceQuery(manikura, "cz", "pedikura")).toBe(false);
+  });
+
+  it("matches everything for an empty query", () => {
+    expect(matchesServiceQuery(manikura, "cz", "   ")).toBe(true);
+  });
+});
+
+describe("getInitialServiceSelection", () => {
+  it("selects nothing when the master offers several services", () => {
+    expect(getInitialServiceSelection([manicure, pedicure])).toEqual([]);
+  });
+
+  it("selects the only service", () => {
+    expect(getInitialServiceSelection([manicure])).toEqual(["manicure"]);
   });
 });

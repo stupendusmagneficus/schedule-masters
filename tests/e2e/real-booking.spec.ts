@@ -109,10 +109,12 @@ test("master manages bookings and a working day with a real backend", async ({
     await expect(
       page.getByRole("heading", { name: "Browser Test Studio" }),
     ).toBeVisible();
-    await page
-      .locator(".service-option")
-      .filter({ hasText: "Pedicure" })
-      .click();
+    for (const serviceName of ["Manicure", "Pedicure"]) {
+      await page
+        .locator(".service-option")
+        .filter({ hasText: serviceName })
+        .click();
+    }
     await expect(page.locator(".selected-services-summary")).toContainText(
       "1 h",
     );
@@ -132,6 +134,7 @@ test("master manages bookings and a working day with a real backend", async ({
     await slot.click();
     await expect(slot).toHaveAttribute("aria-pressed", "true");
     await page.getByLabel("Name").fill("Test customer");
+    await page.getByLabel("Phone").fill("+420 777 123 456");
     await page
       .getByRole("textbox", { name: /Email/ })
       .fill(`${slug}-customer@example.test`);
