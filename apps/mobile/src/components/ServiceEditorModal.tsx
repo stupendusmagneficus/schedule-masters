@@ -169,7 +169,8 @@ export function ServiceEditorModal({
 
   return (
     <FullscreenModal
-      closeLabel={t("common.cancel")}
+      closeIcon="chevron-left"
+      closeLabel={t("common.back")}
       closeDisabled={isSaving || isTranslating}
       onClose={onClose}
       title={service ? t("mobile.serviceEdit") : t("mobile.serviceCreate")}

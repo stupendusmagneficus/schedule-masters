@@ -84,10 +84,9 @@ export function PersonalBlockModal({
 
   return (
     <FullscreenModal
-      closeLabel={t(isEditing ? "common.back" : "common.cancel")}
+      closeLabel={t("common.cancel")}
       closeDisabled={isSaving}
       onClose={onClose}
-      closeIcon={isEditing ? "chevron-left" : "close"}
       title={
         isEditing
           ? t("mobile.personalBlockEditTitle")

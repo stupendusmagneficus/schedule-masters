@@ -104,8 +104,7 @@ export function AvailabilityDateOverrideModal({
   return (
     <FullscreenModal
       closeDisabled={isSaving}
-      closeIcon="chevron-left"
-      closeLabel={t("common.back")}
+      closeLabel={t("common.cancel")}
       onClose={onClose}
       onDismissed={onDismissed}
       title={t("mobile.calendarDaySettings")}
