@@ -409,6 +409,8 @@ export const slovakMessages: Messages = {
     "Vyberte dátumy a potom zvoľte, či zmeniť iba tieto dátumy, alebo opakovať rozvrh pre tieto dni v týždni.",
   "mobile.calendarCancelSelection": "Zrušiť výber",
   "mobile.calendarSelectedDatesCount": "Vybrané dátumy: {count}",
+  "mobile.calendarSelectionPrompt": "Označte dni v kalendári",
+  "mobile.calendarSelectionActions": "Akcie",
   "mobile.calendarOpenClosedDays": "Otvoriť voľné dni: {count}",
   "mobile.calendarCloseOpenDays": "Zatvoriť pracovné dni: {count}",
   "mobile.calendarWeeklyAction": "Opakovať pre tieto dni v týždni",

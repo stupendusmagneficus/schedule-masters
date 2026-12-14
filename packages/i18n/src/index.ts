@@ -347,6 +347,8 @@ export type MessageKey =
   | "mobile.calendarSelectionHint"
   | "mobile.calendarCancelSelection"
   | "mobile.calendarSelectedDatesCount"
+  | "mobile.calendarSelectionPrompt"
+  | "mobile.calendarSelectionActions"
   | "mobile.calendarOpenClosedDays"
   | "mobile.calendarCloseOpenDays"
   | "mobile.calendarWeeklyAction"
@@ -1203,6 +1205,8 @@ const messages: Record<SupportedLocale, Messages> = {
       "Выберите даты, затем решите: изменить только их или повторять график для этих дней недели.",
     "mobile.calendarCancelSelection": "Отменить выбор",
     "mobile.calendarSelectedDatesCount": "Выбрано дат: {count}",
+    "mobile.calendarSelectionPrompt": "Отметьте дни в календаре",
+    "mobile.calendarSelectionActions": "Действия",
     "mobile.calendarOpenClosedDays": "Открыть выходные: {count}",
     "mobile.calendarCloseOpenDays": "Закрыть рабочие: {count}",
     "mobile.calendarWeeklyAction": "Повторять для этих дней недели",
@@ -2143,6 +2147,8 @@ const messages: Record<SupportedLocale, Messages> = {
       "Vyberte data a pak zvolte, zda změnit pouze tato data, nebo opakovat rozvrh pro tyto dny v týdnu.",
     "mobile.calendarCancelSelection": "Zrušit výběr",
     "mobile.calendarSelectedDatesCount": "Vybraná data: {count}",
+    "mobile.calendarSelectionPrompt": "Označte dny v kalendáři",
+    "mobile.calendarSelectionActions": "Akce",
     "mobile.calendarOpenClosedDays": "Otevřít volné dny: {count}",
     "mobile.calendarCloseOpenDays": "Uzavřít pracovní dny: {count}",
     "mobile.calendarWeeklyAction": "Opakovat pro tyto dny v týdnu",
@@ -3085,6 +3091,8 @@ const messages: Record<SupportedLocale, Messages> = {
       "Select dates, then choose whether to change only those dates or repeat the schedule on those weekdays.",
     "mobile.calendarCancelSelection": "Cancel selection",
     "mobile.calendarSelectedDatesCount": "Dates selected: {count}",
+    "mobile.calendarSelectionPrompt": "Tap days in the calendar",
+    "mobile.calendarSelectionActions": "Actions",
     "mobile.calendarOpenClosedDays": "Open days off: {count}",
     "mobile.calendarCloseOpenDays": "Close working days: {count}",
     "mobile.calendarWeeklyAction": "Repeat for these weekdays",
