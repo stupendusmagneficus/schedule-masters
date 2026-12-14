@@ -5,6 +5,7 @@ declare const process: {
     readonly EXPO_PUBLIC_ANALYTICS_HOST?: string;
     readonly EXPO_PUBLIC_AUTH_REDIRECT_URL?: string;
     readonly EXPO_PUBLIC_BOOKING_WEB_URL?: string;
+    readonly EXPO_PUBLIC_SENTRY_DSN?: string;
     readonly EXPO_PUBLIC_SUPABASE_URL?: string;
     readonly EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY?: string;
   };
@@ -22,6 +23,8 @@ export const mobileEnv = {
   bookingWebUrl:
     process.env.EXPO_PUBLIC_BOOKING_WEB_URL ??
     (__DEV__ ? developmentBookingWebUrl : ""),
+  // Crash reporting stays fully off when unset.
+  sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
   supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL,
   supabasePublishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
 };

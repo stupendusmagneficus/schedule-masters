@@ -5,6 +5,7 @@ import {
   formatDuration,
   formatTime,
 } from "@schedule-app/i18n";
+import { memo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -26,6 +27,10 @@ import { SummaryMetrics } from "../../components/SummaryMetrics";
 import type { DemoAppointment, DemoData } from "../../demo/types";
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
 import { getTodayCalendarDate } from "../../features/calendar/calendar";
+import {
+  getVisibleCalendarAppointments,
+  isCancelledAppointmentStatus,
+} from "../../features/calendar/visibleAppointments";
 import { formatAmountsByCurrency } from "../../features/finance/formatAmountsByCurrency";
 import {
   sumExpectedRevenueByCurrency,
@@ -36,6 +41,8 @@ import { colors } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
 import type { Workspace } from "../../types";
 import { shouldShowBookingRequests } from "./bookingRequestsVisibility";
+import { CancelledAppointmentsModal } from "./CancelledAppointmentsModal";
+import { CancelledAppointmentsRow } from "./CancelledAppointmentsRow";
 import type { DashboardTabProps } from "./types";
 
 type TodayTabProps = DashboardTabProps & {
@@ -64,7 +71,7 @@ type TodayTabProps = DashboardTabProps & {
   readonly workspace: Workspace;
 };
 
-export function TodayTab({
+function TodayTabView({
   demoData,
   locale,
   masterAppointments = [],
@@ -103,11 +110,14 @@ export function TodayTab({
     timeZone: workspace.timezone,
   });
   const demoAppointments = isToday ? (demoData?.appointments ?? []) : [];
-  const visibleAppointments = masterAppointments.filter(
-    (appointment) =>
-      appointment.status !== "cancelled_by_customer" &&
-      appointment.status !== "cancelled_by_master",
+  // Cancelled records leave the schedule; they sit behind "Cancelled · N".
+  const visibleAppointments =
+    getVisibleCalendarAppointments(masterAppointments);
+  const cancelledAppointments = masterAppointments.filter((appointment) =>
+    isCancelledAppointmentStatus(appointment.status),
   );
+  const [isCancelledVisible, setCancelledVisible] = useState(false);
+  const afterCancelledDismissed = useRef<(() => void) | null>(null);
   const activeAppointments = masterAppointments.filter(
     (appointment) =>
       appointment.status === "pending" || appointment.status === "confirmed",
@@ -282,6 +292,31 @@ export function TodayTab({
                 : t("mobile.noBookingsOnDay")}
             </Text>
           )}
+          {!demoData && !appointmentsLoading ? (
+            <CancelledAppointmentsRow
+              count={cancelledAppointments.length}
+              onPress={() => setCancelledVisible(true)}
+              t={t}
+            />
+          ) : null}
+          <CancelledAppointmentsModal
+            appointments={cancelledAppointments}
+            locale={locale}
+            onClose={() => setCancelledVisible(false)}
+            onDismissed={() => {
+              const next = afterCancelledDismissed.current;
+              afterCancelledDismissed.current = null;
+              next?.();
+            }}
+            onSelect={(appointment) => {
+              afterCancelledDismissed.current = () =>
+                onSelectAppointment?.(appointment);
+              setCancelledVisible(false);
+            }}
+            t={t}
+            timezone={workspace.timezone}
+            visible={isCancelledVisible}
+          />
         </InfoCard>
       )}
 
@@ -312,9 +347,9 @@ export function TodayTab({
                 variant="quiet"
               />
             </View>
-          ) : masterAppointments.length ? (
+          ) : visibleAppointments.length ? (
             <View style={styles.appointmentsList}>
-              {masterAppointments.map((appointment) => (
+              {visibleAppointments.map((appointment) => (
                 <MasterAppointmentRow
                   appointment={appointment}
                   isNextBooking={appointment.id === nextLiveAppointment?.id}
@@ -612,3 +647,5 @@ function MasterAppointmentRow({
     content
   );
 }
+
+export const TodayTab = memo(TodayTabView);

@@ -76,7 +76,8 @@ export function FreeSlotsModal({
   workspace,
 }: FreeSlotsModalProps) {
   const [activeMode, setActiveMode] = useState<"share" | "book">("share");
-  const [serviceId, setServiceId] = useState(services[0]?.id ?? "");
+  // No service is preselected: the master picks one for this client.
+  const [serviceId, setServiceId] = useState("");
   const [monthDate, setMonthDate] = useState(initialDate);
   const [selectedDate, setSelectedDate] = useState(initialDate);
   const [selectedStart, setSelectedStart] = useState<string | null>(null);
@@ -102,10 +103,11 @@ export function FreeSlotsModal({
     setMonthDate(initialDate);
     setSelectedDate(initialDate);
     setSelectedStart(null);
-    setServiceId(services[0]?.id ?? "");
+    setServiceId("");
+    setSlots([]);
     setActiveMode("share");
     setShareStatus("idle");
-  }, [initialDate, services, visible]);
+  }, [initialDate, visible]);
 
   useEffect(() => {
     if (!visible || demoData || !client) {
@@ -394,42 +396,47 @@ export function FreeSlotsModal({
               services={services}
               t={t}
             />
-            <View style={styles.monthHeader}>
-              <Pressable
-                accessibilityLabel={t("mobile.calendarPreviousMonth")}
-                accessibilityRole="button"
-                onPress={() => {
-                  const previous = moveCalendarDate(monthDate, "month", -1);
-                  setMonthDate(previous);
-                  setSelectedDate(previous);
-                  setSelectedStart(null);
-                  setShareStatus("idle");
-                }}
-                style={styles.monthArrow}
-              >
-                <Text style={styles.arrowText}>‹</Text>
-              </Pressable>
-              <Text accessibilityLiveRegion="polite" style={styles.monthTitle}>
-                {monthLabel}
-              </Text>
-              <Pressable
-                accessibilityLabel={t("mobile.calendarNextMonth")}
-                accessibilityRole="button"
-                onPress={() => {
-                  const next = moveCalendarDate(monthDate, "month", 1);
-                  setMonthDate(next);
-                  setSelectedDate(next);
-                  setSelectedStart(null);
-                  setShareStatus("idle");
-                }}
-                style={styles.monthArrow}
-              >
-                <Text style={styles.arrowText}>›</Text>
-              </Pressable>
-            </View>
+            {selectedService ? (
+              <View style={styles.monthHeader}>
+                <Pressable
+                  accessibilityLabel={t("mobile.calendarPreviousMonth")}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    const previous = moveCalendarDate(monthDate, "month", -1);
+                    setMonthDate(previous);
+                    setSelectedDate(previous);
+                    setSelectedStart(null);
+                    setShareStatus("idle");
+                  }}
+                  style={styles.monthArrow}
+                >
+                  <Text style={styles.arrowText}>‹</Text>
+                </Pressable>
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={styles.monthTitle}
+                >
+                  {monthLabel}
+                </Text>
+                <Pressable
+                  accessibilityLabel={t("mobile.calendarNextMonth")}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    const next = moveCalendarDate(monthDate, "month", 1);
+                    setMonthDate(next);
+                    setSelectedDate(next);
+                    setSelectedStart(null);
+                    setShareStatus("idle");
+                  }}
+                  style={styles.monthArrow}
+                >
+                  <Text style={styles.arrowText}>›</Text>
+                </Pressable>
+              </View>
+            ) : null}
           </>
         )}
-        {activeMode === "book" ? (
+        {activeMode === "book" && selectedService ? (
           <>
             <Text style={styles.sectionTitle}>
               {t("mobile.freeSlotsChooseDate")}
@@ -502,7 +509,11 @@ export function FreeSlotsModal({
             </Text>
           </>
         ) : null}
-        {isLoading ? (
+        {activeMode === "book" && !selectedService ? (
+          <Text style={styles.message}>
+            {t("mobile.manualBookingChooseServiceFirst")}
+          </Text>
+        ) : isLoading ? (
           <View accessibilityLiveRegion="polite" style={styles.status}>
             <ActivityIndicator color={colors.accent} />
             <Text style={styles.helper}>{t("common.loading")}</Text>

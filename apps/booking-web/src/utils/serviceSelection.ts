@@ -27,3 +27,35 @@ export function getServiceSelectionSummary(
     { durationMinutes: 0, priceAmount: 0 },
   );
 }
+
+/** Lowercase text without diacritics, so "manikura" finds "Manikúra". */
+export function normalizeSearchText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();
+}
+
+/** Matches a search query against the service name, category and description. */
+export function matchesServiceQuery(
+  service: PublicBookingService,
+  locale: ServiceLocale,
+  query: string,
+): boolean {
+  const normalizedQuery = normalizeSearchText(query);
+  if (!normalizedQuery) return true;
+  const content = getLocalizedServiceContent(service, locale);
+  return normalizeSearchText(
+    [content.name, content.category, content.description]
+      .filter(Boolean)
+      .join(" "),
+  ).includes(normalizedQuery);
+}
+
+/** Services selected when the page opens: only a master's single service. */
+export function getInitialServiceSelection(
+  services: readonly PublicBookingService[],
+): string[] {
+  return services.length === 1 && services[0] ? [services[0].id] : [];
+}

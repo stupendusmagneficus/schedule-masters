@@ -3,18 +3,28 @@ import type { Database } from "@schedule-app/api";
 import { formatDuration } from "@schedule-app/i18n";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useState } from "react";
-import { Share, StyleSheet, Text, View } from "react-native";
+import { Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { ActionButton } from "../../components/ActionButton";
 import { DashboardPageHeader } from "../../components/DashboardPageHeader";
 import { DeleteAccountCard } from "../../components/DeleteAccountCard";
 import { InfoCard } from "../../components/InfoCard";
 import { LocalePicker } from "../../components/LocalePicker";
-import { ServiceCatalogCard } from "../../components/ServiceCatalogCard";
+import { PublicPageModal } from "../../components/PublicPageModal";
+import { ServiceCatalogRow } from "../../components/ServiceCatalogRow";
+import {
+  SettingsGroup,
+  SettingsRow,
+  SettingsToggleRow,
+} from "../../components/SettingsList";
 import { WorkspaceSettingsModal } from "../../components/WorkspaceSettingsModal";
 import type { NotificationsRowState } from "../../features/notifications/masterPushState";
+import {
+  defaultMasterPushPreferences,
+  useMasterPushPreferences,
+} from "../../features/notifications/useMasterPushPreferences";
 import type { ServiceCatalogController } from "../../features/services/useServiceCatalog";
+import { summarizePublicPage } from "../../features/workspace/publicPageProfile";
 import { summarizeWorkingHours } from "../../features/workspace/workingHoursSummary";
-import type { WorkspaceSettingsDraft } from "../../features/workspace/workspaceSettings";
 import { openSystemSettings } from "../../lib/pushNotifications";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
@@ -31,7 +41,7 @@ type ProfileTabProps = DashboardTabProps & {
   readonly onLocaleChange: (locale: DashboardTabProps["locale"]) => void;
   readonly onOpenBookingLink: () => void;
   readonly onSignOut: () => void;
-  readonly onWorkspaceSaved: (draft: WorkspaceSettingsDraft) => void;
+  readonly onWorkspaceSaved: () => void;
   readonly bookingUrl: string;
   readonly signOutFailed: boolean;
   readonly serviceCatalog: ServiceCatalogController;
@@ -58,6 +68,7 @@ export function ProfileTab({
 }: ProfileTabProps) {
   const [isWorkspaceSettingsVisible, setWorkspaceSettingsVisible] =
     useState(false);
+  const [isPublicPageVisible, setPublicPageVisible] = useState(false);
   const [shareFailed, setShareFailed] = useState(false);
   const workingHours = summarizeWorkingHours(
     workspace.availabilityRules,
@@ -73,20 +84,62 @@ export function ProfileTab({
     }
   }
 
+  const dayPushes = useMasterPushPreferences({
+    client,
+    enabled: notificationsState === "on",
+    workspaceId: workspace.id,
+  });
+  const dayPushPreferences =
+    dayPushes.preferences ?? defaultMasterPushPreferences;
+  const notificationsValue =
+    notificationsState === "on"
+      ? t("mobile.notificationsOn")
+      : t("mobile.notificationsOff");
+  const onNotificationsPress =
+    notificationsState === "undetermined"
+      ? onEnableNotifications
+      : () => void openSystemSettings();
+  const canEditWorkspace = canManageWorkspace && Boolean(client);
+  const openWorkspaceSettings = canEditWorkspace
+    ? () => setWorkspaceSettingsVisible(true)
+    : undefined;
+
+  const openPublicPage = canEditWorkspace
+    ? () => setPublicPageVisible(true)
+    : undefined;
+
+  // Grouped list like iOS Settings (pilot feedback 13.12, items 4 and 6):
+  // whole rows are the tap targets, Services lead "My business", and the
+  // booking link has one main action.
   return (
     <View style={styles.content}>
       <DashboardPageHeader title={t("mobile.profile")} />
-      <InfoCard style={styles.workspaceCard}>
-        <View style={styles.cardHeading}>
+      <InfoCard style={styles.identityCard}>
+        <Pressable
+          accessibilityLabel={
+            canEditWorkspace
+              ? `${workspace.name}, ${t("workspace.settingsEdit")}`
+              : workspace.name
+          }
+          accessibilityRole={canEditWorkspace ? "button" : undefined}
+          disabled={!canEditWorkspace}
+          onPress={openWorkspaceSettings}
+          style={({ pressed }) => [
+            styles.identityRow,
+            pressed && styles.pressed,
+          ]}
+        >
           <View style={styles.iconCircle}>
             <MaterialCommunityIcons
               color={colors.accent}
               name="storefront-outline"
-              size={22}
+              size={24}
             />
           </View>
           <View style={styles.headingText}>
-            <Text style={styles.sectionTitle}>{workspace.name}</Text>
+            <Text numberOfLines={2} style={styles.workspaceName}>
+              {workspace.name}
+            </Text>
             <Text style={styles.helper}>
               {workingHours
                 ? t("mobile.profileWorkingHours").replace(
@@ -95,32 +148,18 @@ export function ProfileTab({
                   )
                 : t("mobile.profileWorkingDays").replace("{count}", "0")}
             </Text>
-            <Text style={styles.helper}>
-              {t("mobile.profileBookingInterval").replace(
-                "{duration}",
-                formatDuration(workspace.bookingIntervalMinutes, locale),
-              )}
-            </Text>
           </View>
-        </View>
-        {canManageWorkspace && client ? (
-          <ActionButton
-            label={t("workspace.settingsEdit")}
-            onPress={() => setWorkspaceSettingsVisible(true)}
-            size="compact"
-            variant="secondary"
-          />
-        ) : null}
+          {canEditWorkspace ? (
+            <MaterialCommunityIcons
+              color={colors.secondaryText}
+              name="chevron-right"
+              size={22}
+            />
+          ) : null}
+        </Pressable>
       </InfoCard>
 
-      <ServiceCatalogCard
-        controller={serviceCatalog}
-        editable={canManageServices}
-        locale={locale}
-        t={t}
-      />
-
-      <InfoCard>
+      <InfoCard style={styles.linkCard}>
         <Text style={styles.sectionTitle}>{t("mobile.publicBookingLink")}</Text>
         <Text selectable style={styles.bookingUrl}>
           {bookingUrl}
@@ -132,15 +171,24 @@ export function ProfileTab({
           <ActionButton
             label={t("mobile.profileShareBooking")}
             onPress={() => void shareBookingLink()}
-            size="compact"
+            style={styles.shareButton}
             variant="primary"
           />
-          <ActionButton
-            label={t("mobile.profileOpenBooking")}
+          <Pressable
+            accessibilityLabel={t("mobile.profileOpenBooking")}
+            accessibilityRole="button"
             onPress={onOpenBookingLink}
-            size="compact"
-            variant="secondary"
-          />
+            style={({ pressed }) => [
+              styles.openButton,
+              pressed && styles.pressed,
+            ]}
+          >
+            <MaterialCommunityIcons
+              color={colors.accent}
+              name="open-in-new"
+              size={22}
+            />
+          </Pressable>
         </View>
         {shareFailed ? (
           <Text accessibilityRole="alert" style={styles.shareError}>
@@ -149,68 +197,95 @@ export function ProfileTab({
         ) : null}
       </InfoCard>
 
+      <SettingsGroup title={t("mobile.profileGroupBusiness")}>
+        <ServiceCatalogRow
+          controller={serviceCatalog}
+          editable={canManageServices}
+          locale={locale}
+          t={t}
+        />
+        <SettingsRow
+          icon="timer-outline"
+          label={t("mobile.profileBookingIntervalRow")}
+          onPress={openWorkspaceSettings}
+          value={formatDuration(workspace.bookingIntervalMinutes, locale)}
+        />
+        <SettingsRow
+          icon="card-account-details-outline"
+          label={t("workspace.publicPageGroup")}
+          onPress={openPublicPage}
+          value={summarizePublicPage(workspace) || t("workspace.publicNotSet")}
+        />
+      </SettingsGroup>
+
       {notificationsState !== "unavailable" ? (
-        <InfoCard>
-          <View style={styles.notificationsHeading}>
-            <Text style={styles.sectionTitle}>
-              {t("mobile.notificationsTitle")}
-            </Text>
-            <Text
-              style={[
-                styles.notificationsStatus,
-                notificationsState === "on" && styles.notificationsStatusOn,
-              ]}
-            >
-              {notificationsState === "on"
-                ? t("mobile.notificationsOn")
-                : t("mobile.notificationsOff")}
-            </Text>
-          </View>
-          <Text style={styles.helper}>
-            {notificationsState === "denied"
-              ? t("mobile.notificationsDeniedHint")
-              : t("mobile.notificationsDescription")}
-          </Text>
-          {notificationsState === "denied" ? (
-            <ActionButton
-              label={t("mobile.notificationsOpenSettings")}
-              onPress={() => void openSystemSettings()}
-              size="compact"
-              variant="secondary"
+        <SettingsGroup
+          footer={
+            notificationsState === "on"
+              ? undefined
+              : notificationsState === "denied"
+                ? t("mobile.notificationsDeniedHint")
+                : t("mobile.notificationsDescription")
+          }
+          title={t("mobile.profileGroupApp")}
+        >
+          <SettingsRow
+            icon="bell-outline"
+            label={t("mobile.notificationsTitle")}
+            onPress={onNotificationsPress}
+            value={notificationsValue}
+            valueTone={notificationsState === "on" ? "accent" : "default"}
+          />
+          {/* Rows render before the switches load (disabled, server
+              defaults) so the group never grows under the master's finger. */}
+          {notificationsState === "on" ? (
+            <SettingsToggleRow
+              description={t("mobile.notificationsMorningSummaryHint")}
+              disabled={!dayPushes.preferences}
+              icon="weather-sunset-up"
+              label={t("mobile.notificationsMorningSummary")}
+              onValueChange={(value) =>
+                dayPushes.change({ morningSummary: value })
+              }
+              value={dayPushPreferences.morningSummary}
             />
           ) : null}
-          {notificationsState === "undetermined" ? (
-            <ActionButton
-              label={t("mobile.notificationsEnable")}
-              onPress={onEnableNotifications}
-              size="compact"
-              variant="primary"
+          {notificationsState === "on" ? (
+            <SettingsToggleRow
+              description={t("mobile.notificationsCloseDayHint")}
+              disabled={!dayPushes.preferences}
+              icon="check-circle-outline"
+              label={t("mobile.notificationsCloseDay")}
+              onValueChange={(value) => dayPushes.change({ closeDay: value })}
+              value={dayPushPreferences.closeDay}
             />
           ) : null}
-        </InfoCard>
+        </SettingsGroup>
       ) : null}
 
-      <InfoCard>
+      <InfoCard style={styles.languageCard}>
         <Text style={styles.sectionTitle}>{t("common.language")}</Text>
         <LocalePicker locale={locale} onLocaleChange={onLocaleChange} />
       </InfoCard>
-
-      {client ? <DeleteAccountCard client={client} t={t} /> : null}
 
       {signOutFailed ? (
         <Text accessibilityRole="alert" style={styles.signOutError}>
           {t("auth.signOutFailed")}
         </Text>
       ) : null}
-      <ActionButton
-        disabled={isSigningOut}
-        label={t("mobile.signOut")}
-        loading={isSigningOut}
-        loadingLabel={t("common.loading")}
-        onPress={onSignOut}
-        variant="neutral"
-      />
-      {canManageWorkspace && client ? (
+      <SettingsGroup>
+        <SettingsRow
+          icon="logout"
+          label={t("mobile.signOut")}
+          loading={isSigningOut}
+          onPress={onSignOut}
+          tone="danger"
+        />
+      </SettingsGroup>
+
+      {client ? <DeleteAccountCard client={client} t={t} /> : null}
+
+      {canEditWorkspace && client ? (
         <WorkspaceSettingsModal
           client={client}
           closeIcon="close"
@@ -222,34 +297,41 @@ export function ProfileTab({
           workspace={workspace}
         />
       ) : null}
+      {canEditWorkspace && client ? (
+        <PublicPageModal
+          client={client}
+          onClose={() => setPublicPageVisible(false)}
+          onSaved={onWorkspaceSaved}
+          t={t}
+          visible={isPublicPageVisible}
+          workspace={workspace}
+        />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 16 },
-  workspaceCard: { gap: 16 },
-  cardHeading: { alignItems: "flex-start", flexDirection: "row", gap: 12 },
+  content: { gap: 20 },
+  identityCard: { padding: 0 },
+  identityRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+    minHeight: 72,
+    padding: 16,
+  },
   iconCircle: {
     alignItems: "center",
     backgroundColor: colors.accentSoft,
     borderRadius: radii.pill,
-    height: 44,
+    height: 48,
     justifyContent: "center",
-    width: 44,
+    width: 48,
   },
-  headingText: { flex: 1, gap: 4 },
+  headingText: { flex: 1, gap: 2 },
+  workspaceName: { ...typography.section, color: colors.primaryText },
   sectionTitle: { ...typography.section, color: colors.primaryText },
-  notificationsHeading: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  notificationsStatus: {
-    ...typography.label,
-    color: colors.secondaryText,
-  },
-  notificationsStatusOn: { color: colors.accent },
   helper: { ...typography.caption, color: colors.secondaryText },
   bookingUrl: {
     ...typography.label,
@@ -257,7 +339,25 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginTop: 4,
   },
-  linkActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 },
+  languageCard: { gap: 12 },
+  linkCard: { gap: 4 },
+  linkActions: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 12,
+  },
+  openButton: {
+    alignItems: "center",
+    borderColor: colors.border,
+    borderRadius: radii.control,
+    borderWidth: 1,
+    height: 48,
+    justifyContent: "center",
+    width: 48,
+  },
+  pressed: { opacity: 0.7 },
+  shareButton: { flex: 1 },
   shareError: { ...typography.caption, color: colors.danger, marginTop: 8 },
   signOutError: { ...typography.body, color: colors.danger },
 });

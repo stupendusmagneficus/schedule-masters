@@ -70,6 +70,10 @@ export type MessageKey =
   | "auth.samePassword"
   | "auth.passwordUpdateFailed"
   | "auth.passwordSaved"
+  | "crash.appTitle"
+  | "crash.appDescription"
+  | "crash.tabTitle"
+  | "crash.tabDescription"
   | "workspace.loadFailedTitle"
   | "workspace.loadFailedDescription"
   | "workspace.setupEyebrow"
@@ -81,6 +85,8 @@ export type MessageKey =
   | "workspace.pricePlaceholder"
   | "workspace.durationPlaceholder"
   | "workspace.bookingIntervalLabel"
+  | "workspace.bookingAutoConfirmLabel"
+  | "workspace.bookingAutoConfirmHint"
   | "workspace.bookingIntervalHelp"
   | "workspace.bookingInterval15"
   | "workspace.bookingInterval30"
@@ -233,6 +239,8 @@ export type MessageKey =
   | "mobile.bookingRequestMovedToWaitingList"
   | "mobile.bookingRequestActionFailed"
   | "mobile.bookingRequestUpdated"
+  | "mobile.bookingRequestConfirmed"
+  | "mobile.bookingRequestDeclined"
   | "mobile.emailState.pending"
   | "mobile.emailState.not_configured"
   | "mobile.emailState.processing"
@@ -297,6 +305,8 @@ export type MessageKey =
   | "mobile.appointmentTime"
   | "mobile.appointmentService"
   | "mobile.appointmentPrice"
+  | "mobile.appointmentOriginalPrice"
+  | "mobile.appointmentDiscount"
   | "mobile.appointmentContact"
   | "mobile.customerContactLoading"
   | "mobile.customerContactLoadFailed"
@@ -329,12 +339,16 @@ export type MessageKey =
   | "mobile.calendarMoreBelow"
   | "mobile.calendarOpenDay"
   | "mobile.calendarMoreBookings"
+  | "mobile.calendarCancelledRow"
+  | "mobile.calendarCancelledTitle"
   | "mobile.calendarDayBookingsCount"
   | "mobile.calendarSelectDate"
   | "mobile.calendarSelectDays"
   | "mobile.calendarSelectionHint"
   | "mobile.calendarCancelSelection"
   | "mobile.calendarSelectedDatesCount"
+  | "mobile.calendarSelectionPrompt"
+  | "mobile.calendarSelectionActions"
   | "mobile.calendarOpenClosedDays"
   | "mobile.calendarCloseOpenDays"
   | "mobile.calendarWeeklyAction"
@@ -363,6 +377,7 @@ export type MessageKey =
   | "mobile.calendarBulkAppliedDates"
   | "mobile.customers"
   | "mobile.customerSearch"
+  | "mobile.customerRecent"
   | "mobile.openCustomerDetails"
   | "mobile.customerEmpty"
   | "mobile.customerSearchEmpty"
@@ -380,6 +395,10 @@ export type MessageKey =
   | "mobile.customerNoteShowMore"
   | "mobile.customerNoteShowLess"
   | "mobile.customerNote"
+  | "mobile.customerRegularDiscount"
+  | "mobile.customerRegularDiscountHint"
+  | "mobile.customerRegularDiscountSave"
+  | "mobile.customerRegularDiscountFailed"
   | "mobile.customerDelete"
   | "mobile.customerDeleteConfirm"
   | "mobile.customerDeleteConfirmAction"
@@ -466,6 +485,13 @@ export type MessageKey =
   | "mobile.manualBookingServiceLimitReached"
   | "mobile.manualBookingCurrencyMismatch"
   | "mobile.manualBookingTotal"
+  | "mobile.manualBookingServicePrice"
+  | "mobile.manualBookingEditPriceHint"
+  | "mobile.manualBookingDiscount"
+  | "mobile.manualBookingDiscountInvalid"
+  | "mobile.manualBookingListTotal"
+  | "mobile.manualBookingDiscountAmount"
+  | "mobile.manualBookingFinalTotal"
   | "mobile.manualBookingDate"
   | "mobile.manualBookingTime"
   | "mobile.manualBookingNoSlots"
@@ -480,6 +506,9 @@ export type MessageKey =
   | "mobile.manualBookingCreate"
   | "mobile.manualBookingCreated"
   | "mobile.manualBookingNameRequired"
+  | "mobile.manualBookingPopularCustomers"
+  | "mobile.manualBookingChooseCustomer"
+  | "mobile.manualBookingEditInCustomers"
   | "mobile.manualBookingEmailInvalid"
   | "mobile.manualBookingDateInvalid"
   | "mobile.manualBookingTimeRequired"
@@ -524,6 +553,19 @@ export type MessageKey =
   | "mobile.profileShareBooking"
   | "mobile.profileShareFailed"
   | "mobile.profileWorkingHours"
+  | "mobile.profileGroupBusiness"
+  | "workspace.publicPageGroup"
+  | "workspace.publicPageHint"
+  | "workspace.publicAddress"
+  | "workspace.publicAbout"
+  | "workspace.publicInstagram"
+  | "workspace.publicInstagramHint"
+  | "workspace.publicCancellationPolicy"
+  | "workspace.publicNotSet"
+  | "workspace.publicInstagramInvalid"
+  | "workspace.publicPageTooLong"
+  | "mobile.profileGroupApp"
+  | "mobile.profileBookingIntervalRow"
   | "booking.chooseServiceFirst"
   | "booking.otherDate"
   | "mobile.profileBookingInterval"
@@ -535,6 +577,10 @@ export type MessageKey =
   | "mobile.notificationsEnable"
   | "mobile.notificationsOpenSettings"
   | "mobile.notificationsDeniedHint"
+  | "mobile.notificationsMorningSummary"
+  | "mobile.notificationsMorningSummaryHint"
+  | "mobile.notificationsCloseDay"
+  | "mobile.notificationsCloseDayHint"
   | "mobile.paymentReceived"
   | "mobile.paymentAmountHint"
   | "mobile.paymentAmountInvalid"
@@ -673,9 +719,26 @@ export type MessageKey =
   | "booking.confirm"
   | "booking.confirmed"
   | "booking.requestReceived"
+  | "booking.autoConfirmedNotice"
   | "booking.pendingConfirmation"
   | "booking.close"
+  | "booking.autoConfirmedNoticeNoEmail"
+  | "booking.whatNext"
+  | "booking.nextPending"
+  | "booking.nextConfirmed"
+  | "booking.nextChange"
+  | "booking.addToCalendar"
+  | "booking.openMap"
+  | "booking.bookAnother"
+  | "booking.timeZoneNotice"
   | "booking.privacyPolicy"
+  | "booking.metaTitle"
+  | "booking.metaDescription"
+  | "booking.metaDescriptionGeneric"
+  | "booking.ogBookOnline"
+  | "booking.openInMaps"
+  | "booking.openInstagram"
+  | "booking.cancellationPolicy"
   | "booking.noSlots"
   | "booking.selectService"
   | "booking.selectTime"
@@ -687,6 +750,32 @@ export type MessageKey =
   | "booking.noSlotsForDate"
   | "booking.requiredHint"
   | "booking.optional"
+  | "booking.nearestFree"
+  | "booking.pick"
+  | "booking.dayFull"
+  | "booking.nextFreeDay"
+  | "booking.noFreeTimeSoon"
+  | "booking.chooseSlot"
+  | "booking.stepOf"
+  | "booking.back"
+  | "booking.change"
+  | "booking.continue"
+  | "booking.toTime"
+  | "booking.recommended"
+  | "booking.allCategories"
+  | "booking.priceFrom"
+  | "booking.selectedCount"
+  | "booking.showSelected"
+  | "booking.morning"
+  | "booking.afternoon"
+  | "booking.evening"
+  | "booking.addNote"
+  | "booking.where"
+  | "booking.searchResults"
+  | "booking.descriptionNoEmail"
+  | "booking.emailNoticeNoEmail"
+  | "booking.phoneRequired"
+  | "booking.phoneInvalid"
   | "booking.manageUnavailableTitle"
   | "booking.manageUnavailable"
   | "booking.manageDescription"
@@ -772,6 +861,12 @@ const messages: Record<SupportedLocale, Messages> = {
       "Пароль сохранён. Можно продолжить работу в приложении.",
     "auth.emailNotConfirmed":
       "Email ещё не подтверждён. Откройте ссылку из письма и попробуйте войти снова.",
+    "crash.appTitle": "Что-то пошло не так",
+    "crash.appDescription":
+      "Приложение неожиданно остановилось. Нажмите «Повторить», чтобы перезапустить его. Ваши данные в безопасности.",
+    "crash.tabTitle": "Этот раздел не удалось показать",
+    "crash.tabDescription":
+      "Остальные разделы работают. Повторите попытку или перейдите в другой раздел.",
     "workspace.loadFailedTitle": "Не удалось загрузить рабочее пространство",
     "workspace.loadFailedDescription":
       "Проверьте подключение к интернету и повторите попытку.",
@@ -785,6 +880,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.pricePlaceholder": "Цена в Kč",
     "workspace.durationPlaceholder": "Длительность, минут",
     "workspace.bookingIntervalLabel": "Интервал начала онлайн-записи",
+    "workspace.bookingAutoConfirmLabel":
+      "Подтверждать онлайн-записи автоматически",
+    "workspace.bookingAutoConfirmHint":
+      "Клиент сразу получает подтверждённую запись. Если выключено, каждая заявка ждёт вашего подтверждения.",
     "workspace.bookingIntervalHelp":
       "Шаг задаёт время начала онлайн-записи. При создании записи вы сначала видите те же времена, а любое время с шагом 15 минут доступно по кнопке «Другое время». Длительность задаётся отдельно у каждой услуги.",
     "workspace.bookingInterval15": "Каждые 15 мин",
@@ -981,6 +1080,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.bookingRequestActionFailed":
       "Не удалось обновить заявку. Возможно, её статус уже изменился. Обновите список.",
     "mobile.bookingRequestUpdated": "Решение по заявке сохранено.",
+    "mobile.bookingRequestConfirmed": "Запись подтверждена.",
+    "mobile.bookingRequestDeclined": "Заявка отклонена.",
     "mobile.emailState.pending": "В очереди",
     "mobile.emailState.not_configured": "Отправка не настроена",
     "mobile.emailState.processing": "Отправляется",
@@ -1054,6 +1155,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.appointmentTime": "Время",
     "mobile.appointmentService": "Услуга",
     "mobile.appointmentPrice": "Стоимость",
+    "mobile.appointmentOriginalPrice": "Цена до скидки",
+    "mobile.appointmentDiscount": "Скидка",
     "mobile.appointmentContact": "Связь с клиентом",
     "mobile.customerContactLoading": "Загружаем номер телефона…",
     "mobile.customerContactLoadFailed": "Не удалось загрузить контакт клиента.",
@@ -1094,6 +1197,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendarMoreBelow": "Ещё ниже: {count}",
     "mobile.calendarOpenDay": "Открыть день",
     "mobile.calendarMoreBookings": "Ещё записей: {count}",
+    "mobile.calendarCancelledRow": "Отменённые · {count}",
+    "mobile.calendarCancelledTitle": "Отменённые записи",
     "mobile.calendarDayBookingsCount": "Записей: {count}",
     "mobile.calendarSelectDate": "Выберите дату",
     "mobile.calendarSelectDays": "Настроить несколько дней",
@@ -1101,6 +1206,8 @@ const messages: Record<SupportedLocale, Messages> = {
       "Выберите даты, затем решите: изменить только их или повторять график для этих дней недели.",
     "mobile.calendarCancelSelection": "Отменить выбор",
     "mobile.calendarSelectedDatesCount": "Выбрано дат: {count}",
+    "mobile.calendarSelectionPrompt": "Отметьте дни в календаре",
+    "mobile.calendarSelectionActions": "Действия",
     "mobile.calendarOpenClosedDays": "Открыть выходные: {count}",
     "mobile.calendarCloseOpenDays": "Закрыть рабочие: {count}",
     "mobile.calendarWeeklyAction": "Повторять для этих дней недели",
@@ -1138,6 +1245,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendarBulkAppliedDates": "Обработаны даты: {dates}",
     "mobile.customers": "Клиенты",
     "mobile.customerSearch": "Имя, телефон или email",
+    "mobile.customerRecent": "Недавние визиты",
     "mobile.openCustomerDetails": "Открыть профиль клиента",
     "mobile.customerEmpty": "Клиентов пока нет. Они появятся после записей.",
     "mobile.customerSearchEmpty": "По этому запросу клиентов не найдено.",
@@ -1157,6 +1265,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.customerNoteShowMore": "Показать полностью",
     "mobile.customerNoteShowLess": "Свернуть заметку",
     "mobile.customerNote": "Заметка мастера",
+    "mobile.customerRegularDiscount": "Постоянная скидка, %",
+    "mobile.customerRegularDiscountHint":
+      "Подставляется как скидка при записи этого клиента. В записи её можно изменить.",
+    "mobile.customerRegularDiscountSave": "Сохранить скидку",
+    "mobile.customerRegularDiscountFailed":
+      "Не удалось сохранить скидку. Попробуйте ещё раз.",
     "mobile.customerDelete": "Удалить клиента",
     "mobile.customerDeleteConfirm":
       "Контактные данные и заметки клиента будут удалены. История записей и финансовые суммы останутся в обезличенном виде.",
@@ -1259,6 +1373,14 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingCurrencyMismatch":
       "В одной записи можно объединить услуги только в одной валюте.",
     "mobile.manualBookingTotal": "итого",
+    "mobile.manualBookingServicePrice": "Цена для этой записи",
+    "mobile.manualBookingEditPriceHint": "Изменить цену только для этой записи",
+    "mobile.manualBookingDiscount": "Скидка, %",
+    "mobile.manualBookingDiscountInvalid":
+      "Скидка должна быть целым числом от 0 до 100.",
+    "mobile.manualBookingListTotal": "Цена до скидки",
+    "mobile.manualBookingDiscountAmount": "Скидка",
+    "mobile.manualBookingFinalTotal": "Итоговая цена",
     "mobile.manualBookingDate": "Дата *",
     "mobile.manualBookingTime": "Свободное время *",
     "mobile.manualBookingNoSlots": "На эту дату нет свободных окон.",
@@ -1275,6 +1397,11 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingCreate": "Создать запись",
     "mobile.manualBookingCreated": "Запись создана",
     "mobile.manualBookingNameRequired": "Укажите имя клиента.",
+    "mobile.manualBookingPopularCustomers": "Частые клиенты",
+    "mobile.manualBookingChooseCustomer":
+      "Выберите клиента: найдите его через поиск.",
+    "mobile.manualBookingEditInCustomers":
+      "Изменить контакты клиента можно в разделе «Клиенты».",
     "mobile.manualBookingEmailInvalid": "Введите корректный email.",
     "mobile.manualBookingDateInvalid": "Выберите корректную дату.",
     "mobile.manualBookingTimeRequired": "Выберите свободное время.",
@@ -1327,6 +1454,22 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.profileShareFailed":
       "Не удалось открыть меню «Поделиться». Скопируйте ссылку выше.",
     "mobile.profileWorkingHours": "Часы работы: {hours}",
+    "mobile.profileGroupBusiness": "Мой бизнес",
+    "workspace.publicPageGroup": "Публичная страница",
+    "workspace.publicPageHint":
+      "Показывается на вашей странице записи. Все поля необязательные.",
+    "workspace.publicAddress": "Адрес",
+    "workspace.publicAbout": "О мастере",
+    "workspace.publicInstagram": "Instagram",
+    "workspace.publicInstagramHint": "Ваш ник, например anna.nails",
+    "workspace.publicCancellationPolicy": "Условия отмены",
+    "workspace.publicNotSet": "Не указано",
+    "workspace.publicInstagramInvalid":
+      "Введите корректный ник Instagram: буквы, цифры, точки и подчёркивания.",
+    "workspace.publicPageTooLong":
+      "Адрес: до 200 символов в одну строку. О мастере и условия отмены: до 300.",
+    "mobile.profileGroupApp": "Приложение",
+    "mobile.profileBookingIntervalRow": "Интервал онлайн-записи",
     "booking.chooseServiceFirst":
       "Сначала выберите услугу — тогда покажем свободное время.",
     "booking.otherDate": "Другая дата",
@@ -1341,6 +1484,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.notificationsOpenSettings": "Открыть настройки",
     "mobile.notificationsDeniedHint":
       "Уведомления выключены. Включите их в настройках iOS, чтобы не пропускать новые заявки.",
+    "mobile.notificationsMorningSummary": "Утренняя сводка",
+    "mobile.notificationsMorningSummaryHint":
+      "Число записей на сегодня и время первой, в 7:30",
+    "mobile.notificationsCloseDay": "Закройте день",
+    "mobile.notificationsCloseDayHint":
+      "Вечернее напоминание о визитах без отметки",
     "mobile.paymentReceived": "Получено за запись",
     "mobile.paymentAmountHint": "Цена услуги",
     "mobile.paymentAmountInvalid":
@@ -1507,10 +1656,32 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.confirm": "Подтвердить запись",
     "booking.confirmed": "Запись подтверждена",
     "booking.requestReceived": "Заявка на запись отправлена",
+    "booking.autoConfirmedNotice":
+      "Ваша запись подтверждена. Мы отправили детали на вашу почту.",
     "booking.pendingConfirmation":
       "Мастер подтвердит время и свяжется с вами. С вопросами обращайтесь напрямую к мастеру.",
     "booking.close": "Закрыть",
+    "booking.autoConfirmedNoticeNoEmail": "Ваша запись подтверждена. Ждём вас!",
+    "booking.whatNext": "Что дальше",
+    "booking.nextPending":
+      "Мастер посмотрит заявку и подтвердит время, при необходимости позвонит вам.",
+    "booking.nextConfirmed":
+      "Время закреплено за вами. Добавьте визит в календарь, чтобы не забыть.",
+    "booking.nextChange":
+      "Чтобы перенести или отменить визит, свяжитесь с мастером.",
+    "booking.addToCalendar": "Добавить в календарь",
+    "booking.openMap": "Открыть на карте",
+    "booking.bookAnother": "Записаться ещё",
+    "booking.timeZoneNotice":
+      "Время указано по часовому поясу мастера: {zone}.",
     "booking.privacyPolicy": "Политика конфиденциальности",
+    "booking.metaTitle": "{name} — онлайн-запись",
+    "booking.metaDescription": "Онлайн-запись: {services}.",
+    "booking.metaDescriptionGeneric": "Запишитесь онлайн: {name}.",
+    "booking.ogBookOnline": "Онлайн-запись",
+    "booking.openInMaps": "Открыть на карте",
+    "booking.openInstagram": "Открыть профиль в Instagram",
+    "booking.cancellationPolicy": "Условия отмены",
     "booking.noSlots": "На эту дату нет свободного времени.",
     "booking.selectService": "Выберите услугу, чтобы увидеть свободное время.",
     "booking.selectTime": "Выберите свободное время.",
@@ -1522,6 +1693,36 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.noSlotsForDate": "На {date} свободного времени нет.",
     "booking.requiredHint": "Поля со знаком * обязательны.",
     "booking.optional": "необязательно",
+    "booking.nearestFree": "Ближайшее свободное время",
+    "booking.pick": "Выбрать",
+    "booking.dayFull": "нет свободного времени",
+    "booking.nextFreeDay": "Следующий день со свободным временем",
+    "booking.noFreeTimeSoon":
+      "В ближайшие три недели свободного времени нет. Выберите другую дату.",
+    "booking.chooseSlot": "Выберите дату и время",
+    "booking.stepOf": "Шаг {current} из {total}",
+    "booking.back": "Назад",
+    "booking.change": "Изменить",
+    "booking.continue": "Продолжить",
+    "booking.toTime": "Выбрать время",
+    "booking.recommended": "Рекомендуем",
+    "booking.allCategories": "Все категории",
+    "booking.priceFrom": "от {price}",
+    "booking.selectedCount": "Выбрано: {count}",
+    "booking.showSelected": "Показать выбранные услуги",
+    "booking.morning": "Утро",
+    "booking.afternoon": "День",
+    "booking.evening": "Вечер",
+    "booking.addNote": "Добавить комментарий",
+    "booking.where": "Где",
+    "booking.searchResults": "Найдено: {count}",
+    "booking.descriptionNoEmail":
+      "Мастер подтвердит запись и при необходимости позвонит.",
+    "booking.emailNoticeNoEmail":
+      "Используем только для этой записи. Рекламных писем не будет.",
+    "booking.phoneRequired":
+      "Укажите телефон, чтобы мастер мог с вами связаться.",
+    "booking.phoneInvalid": "Введите корректный номер телефона.",
     "booking.manageUnavailableTitle": "Ссылка недействительна",
     "booking.manageUnavailable":
       "Срок ссылки истёк или запись больше недоступна. Попросите мастера прислать новую ссылку.",
@@ -1608,6 +1809,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "auth.passwordSaved": "Heslo je uložené. Můžete pokračovat do aplikace.",
     "auth.emailNotConfirmed":
       "E-mail ještě není potvrzený. Otevřete odkaz z e-mailu a zkuste se přihlásit znovu.",
+    "crash.appTitle": "Něco se pokazilo",
+    "crash.appDescription":
+      "Aplikace se neočekávaně zastavila. Klepnutím na „Zkusit znovu“ ji spustíte znovu. Vaše data jsou v bezpečí.",
+    "crash.tabTitle": "Tuto sekci se nepodařilo zobrazit",
+    "crash.tabDescription":
+      "Ostatní sekce fungují. Zkuste to znovu nebo přejděte jinam.",
     "workspace.loadFailedTitle": "Pracovní prostor se nepodařilo načíst",
     "workspace.loadFailedDescription":
       "Zkontrolujte připojení k internetu a zkuste to znovu.",
@@ -1621,6 +1828,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.pricePlaceholder": "Cena v Kč",
     "workspace.durationPlaceholder": "Délka, minuty",
     "workspace.bookingIntervalLabel": "Rozestup začátků online rezervací",
+    "workspace.bookingAutoConfirmLabel":
+      "Potvrzovat online rezervace automaticky",
+    "workspace.bookingAutoConfirmHint":
+      "Klient dostane potvrzenou rezervaci hned. Když je vypnuto, každá žádost čeká na vaše potvrzení.",
     "workspace.bookingIntervalHelp":
       "Určuje časy začátku online rezervací. Při vytváření rezervace nejdřív uvidíte stejné časy, jakýkoli čas po 15 minutách najdete pod tlačítkem „Jiný čas“. Délka se nastavuje zvlášť u každé služby.",
     "workspace.bookingInterval15": "Každých 15 min",
@@ -1812,6 +2023,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.bookingRequestActionFailed":
       "Žádost se nepodařilo aktualizovat. Její stav se možná změnil. Obnovte seznam.",
     "mobile.bookingRequestUpdated": "Rozhodnutí o žádosti bylo uloženo.",
+    "mobile.bookingRequestConfirmed": "Rezervace potvrzena.",
+    "mobile.bookingRequestDeclined": "Žádost zamítnuta.",
     "mobile.emailState.pending": "Ve frontě",
     "mobile.emailState.not_configured": "Odesílání není nastaveno",
     "mobile.emailState.processing": "Odesílá se",
@@ -1886,6 +2099,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.appointmentTime": "Čas",
     "mobile.appointmentService": "Služba",
     "mobile.appointmentPrice": "Cena",
+    "mobile.appointmentOriginalPrice": "Cena před slevou",
+    "mobile.appointmentDiscount": "Sleva",
     "mobile.appointmentContact": "Kontakt na klienta",
     "mobile.customerContactLoading": "Načítání telefonního čísla…",
     "mobile.customerContactLoadFailed": "Kontakt klienta se nepodařilo načíst.",
@@ -1925,6 +2140,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendarMoreBelow": "Níže další: {count}",
     "mobile.calendarOpenDay": "Otevřít den",
     "mobile.calendarMoreBookings": "Další rezervace: {count}",
+    "mobile.calendarCancelledRow": "Zrušené · {count}",
+    "mobile.calendarCancelledTitle": "Zrušené rezervace",
     "mobile.calendarDayBookingsCount": "Rezervací: {count}",
     "mobile.calendarSelectDate": "Vyberte datum",
     "mobile.calendarSelectDays": "Nastavit více dní",
@@ -1932,6 +2149,8 @@ const messages: Record<SupportedLocale, Messages> = {
       "Vyberte data a pak zvolte, zda změnit pouze tato data, nebo opakovat rozvrh pro tyto dny v týdnu.",
     "mobile.calendarCancelSelection": "Zrušit výběr",
     "mobile.calendarSelectedDatesCount": "Vybraná data: {count}",
+    "mobile.calendarSelectionPrompt": "Označte dny v kalendáři",
+    "mobile.calendarSelectionActions": "Akce",
     "mobile.calendarOpenClosedDays": "Otevřít volné dny: {count}",
     "mobile.calendarCloseOpenDays": "Uzavřít pracovní dny: {count}",
     "mobile.calendarWeeklyAction": "Opakovat pro tyto dny v týdnu",
@@ -1971,6 +2190,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendarBulkAppliedDates": "Zpracovaná data: {dates}",
     "mobile.customers": "Klienti",
     "mobile.customerSearch": "Jméno, telefon nebo e-mail",
+    "mobile.customerRecent": "Nedávné návštěvy",
     "mobile.openCustomerDetails": "Otevřít profil klienta",
     "mobile.customerEmpty":
       "Zatím nemáte žádné klienty. Zobrazí se po vytvoření rezervace.",
@@ -1991,6 +2211,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.customerNoteShowMore": "Zobrazit celé",
     "mobile.customerNoteShowLess": "Skrýt poznámku",
     "mobile.customerNote": "Poznámka mistra",
+    "mobile.customerRegularDiscount": "Stálá sleva, %",
+    "mobile.customerRegularDiscountHint":
+      "Předvyplní se jako sleva při rezervaci tohoto klienta. U rezervace ji můžete změnit.",
+    "mobile.customerRegularDiscountSave": "Uložit slevu",
+    "mobile.customerRegularDiscountFailed":
+      "Slevu se nepodařilo uložit. Zkuste to znovu.",
     "mobile.customerDelete": "Odstranit klienta",
     "mobile.customerDeleteConfirm":
       "Kontaktní údaje a poznámky klienta budou odstraněny. Historie rezervací a finanční součty zůstanou anonymizované.",
@@ -2092,6 +2318,14 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingCurrencyMismatch":
       "V jedné rezervaci lze kombinovat pouze služby ve stejné měně.",
     "mobile.manualBookingTotal": "celkem",
+    "mobile.manualBookingServicePrice": "Cena pro tuto rezervaci",
+    "mobile.manualBookingEditPriceHint": "Změnit cenu jen pro tuto rezervaci",
+    "mobile.manualBookingDiscount": "Sleva, %",
+    "mobile.manualBookingDiscountInvalid":
+      "Sleva musí být celé číslo od 0 do 100.",
+    "mobile.manualBookingListTotal": "Cena před slevou",
+    "mobile.manualBookingDiscountAmount": "Sleva",
+    "mobile.manualBookingFinalTotal": "Konečná cena",
     "mobile.manualBookingDate": "Datum *",
     "mobile.manualBookingTime": "Volný termín *",
     "mobile.manualBookingNoSlots": "Pro toto datum nejsou volné termíny.",
@@ -2108,6 +2342,11 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingCreate": "Vytvořit rezervaci",
     "mobile.manualBookingCreated": "Rezervace vytvořena",
     "mobile.manualBookingNameRequired": "Zadejte jméno klienta.",
+    "mobile.manualBookingPopularCustomers": "Častí klienti",
+    "mobile.manualBookingChooseCustomer":
+      "Vyberte klienta: najděte ho přes vyhledávání.",
+    "mobile.manualBookingEditInCustomers":
+      "Kontakty klienta upravíte v sekci Klienti.",
     "mobile.manualBookingEmailInvalid": "Zadejte platný e-mail.",
     "mobile.manualBookingDateInvalid": "Vyberte platné datum.",
     "mobile.manualBookingTimeRequired": "Vyberte volný termín.",
@@ -2159,6 +2398,23 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.profileShareFailed":
       "Sdílení se nepodařilo otevřít. Zkopírujte odkaz výše.",
     "mobile.profileWorkingHours": "Pracovní doba: {hours}",
+    "mobile.profileGroupBusiness": "Můj byznys",
+    "workspace.publicPageGroup": "Veřejná stránka",
+    "workspace.publicPageHint":
+      "Zobrazí se na vaší rezervační stránce. Všechna pole jsou nepovinná.",
+    "workspace.publicAddress": "Adresa",
+    "workspace.publicAbout": "O mně",
+    "workspace.publicInstagram": "Instagram",
+    "workspace.publicInstagramHint":
+      "Vaše jméno na Instagramu, například anna.nails",
+    "workspace.publicCancellationPolicy": "Storno podmínky",
+    "workspace.publicNotSet": "Nenastaveno",
+    "workspace.publicInstagramInvalid":
+      "Zadejte platné jméno na Instagramu: písmena, čísla, tečky a podtržítka.",
+    "workspace.publicPageTooLong":
+      "Adresa: nejvýše 200 znaků na jednom řádku. O mně a storno podmínky: nejvýše 300.",
+    "mobile.profileGroupApp": "Aplikace",
+    "mobile.profileBookingIntervalRow": "Interval online rezervací",
     "booking.chooseServiceFirst":
       "Nejdřív vyberte službu, pak ukážeme volné časy.",
     "booking.otherDate": "Jiné datum",
@@ -2173,6 +2429,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.notificationsOpenSettings": "Otevřít Nastavení",
     "mobile.notificationsDeniedHint":
       "Oznámení jsou vypnutá. Zapněte je v Nastavení iOS, ať vám nové žádosti neujdou.",
+    "mobile.notificationsMorningSummary": "Ranní přehled",
+    "mobile.notificationsMorningSummaryHint":
+      "Počet dnešních rezervací a první začátek, v 7:30",
+    "mobile.notificationsCloseDay": "Uzavřete den",
+    "mobile.notificationsCloseDayHint":
+      "Večerní připomínka návštěv bez označení",
     "mobile.paymentReceived": "Přijato za rezervaci",
     "mobile.paymentAmountHint": "Cena služby",
     "mobile.paymentAmountInvalid":
@@ -2335,10 +2597,33 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.confirm": "Potvrdit rezervaci",
     "booking.confirmed": "Rezervace potvrzena",
     "booking.requestReceived": "Žádost o rezervaci byla odeslána",
+    "booking.autoConfirmedNotice":
+      "Vaše rezervace je potvrzená. Podrobnosti jsme vám poslali e-mailem.",
     "booking.pendingConfirmation":
       "Mistr termín potvrdí a ozve se vám. S dotazy se obraťte přímo na mistra.",
     "booking.close": "Zavřít",
+    "booking.autoConfirmedNoticeNoEmail":
+      "Vaše rezervace je potvrzená. Těšíme se na vás!",
+    "booking.whatNext": "Co bude dál",
+    "booking.nextPending":
+      "Mistr žádost zkontroluje a termín potvrdí, v případě potřeby vám zavolá.",
+    "booking.nextConfirmed":
+      "Termín je pro vás rezervovaný. Přidejte si návštěvu do kalendáře, ať nezapomenete.",
+    "booking.nextChange":
+      "Pokud potřebujete termín změnit nebo zrušit, kontaktujte mistra.",
+    "booking.addToCalendar": "Přidat do kalendáře",
+    "booking.openMap": "Otevřít v mapě",
+    "booking.bookAnother": "Rezervovat další",
+    "booking.timeZoneNotice":
+      "Časy jsou uvedené v časovém pásmu mistra: {zone}.",
     "booking.privacyPolicy": "Zásady ochrany osobních údajů",
+    "booking.metaTitle": "{name} — online rezervace",
+    "booking.metaDescription": "Online rezervace: {services}.",
+    "booking.metaDescriptionGeneric": "Objednejte se online u {name}.",
+    "booking.ogBookOnline": "Rezervace online",
+    "booking.openInMaps": "Otevřít v mapách",
+    "booking.openInstagram": "Otevřít profil na Instagramu",
+    "booking.cancellationPolicy": "Storno podmínky",
     "booking.noSlots": "Pro toto datum nejsou volné termíny.",
     "booking.selectService": "Vyberte službu a zobrazí se volné termíny.",
     "booking.selectTime": "Vyberte volný termín.",
@@ -2350,6 +2635,35 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.noSlotsForDate": "Pro {date} nejsou volné termíny.",
     "booking.requiredHint": "Pole označená * jsou povinná.",
     "booking.optional": "nepovinné",
+    "booking.nearestFree": "Nejbližší volný termín",
+    "booking.pick": "Vybrat",
+    "booking.dayFull": "bez volných termínů",
+    "booking.nextFreeDay": "Další den s volným termínem",
+    "booking.noFreeTimeSoon":
+      "V příštích třech týdnech není volný termín. Zkuste jiné datum.",
+    "booking.chooseSlot": "Vyberte termín",
+    "booking.stepOf": "Krok {current} ze {total}",
+    "booking.back": "Zpět",
+    "booking.change": "Změnit",
+    "booking.continue": "Pokračovat",
+    "booking.toTime": "Vybrat termín",
+    "booking.recommended": "Doporučené",
+    "booking.allCategories": "Všechny kategorie",
+    "booking.priceFrom": "od {price}",
+    "booking.selectedCount": "Vybráno: {count}",
+    "booking.showSelected": "Zobrazit vybrané služby",
+    "booking.morning": "Dopoledne",
+    "booking.afternoon": "Odpoledne",
+    "booking.evening": "Večer",
+    "booking.addNote": "Přidat poznámku",
+    "booking.where": "Kde",
+    "booking.searchResults": "Nalezeno: {count}",
+    "booking.descriptionNoEmail":
+      "Mistr rezervaci potvrdí a v případě potřeby vám zavolá.",
+    "booking.emailNoticeNoEmail":
+      "Použijeme ho jen k této rezervaci. Reklamní e-maily neposíláme.",
+    "booking.phoneRequired": "Zadejte telefon, aby vás mistr mohl kontaktovat.",
+    "booking.phoneInvalid": "Zadejte platné telefonní číslo.",
     "booking.manageUnavailableTitle": "Odkaz není platný",
     "booking.manageUnavailable":
       "Odkaz vypršel nebo rezervace již není dostupná. Požádejte mistra o nový odkaz.",
@@ -2435,6 +2749,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "auth.passwordSaved": "Password saved. You can now continue to the app.",
     "auth.emailNotConfirmed":
       "Your email is not confirmed yet. Open the link in the email and try signing in again.",
+    "crash.appTitle": "Something went wrong",
+    "crash.appDescription":
+      "The app stopped unexpectedly. Tap Try again to restart it. Your data is safe.",
+    "crash.tabTitle": "This section could not be shown",
+    "crash.tabDescription":
+      "The other sections still work. Try again or open another section.",
     "workspace.loadFailedTitle": "We could not load your workspace",
     "workspace.loadFailedDescription":
       "Check your internet connection and try again.",
@@ -2448,6 +2768,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.pricePlaceholder": "Price in CZK",
     "workspace.durationPlaceholder": "Duration in minutes",
     "workspace.bookingIntervalLabel": "Online booking start interval",
+    "workspace.bookingAutoConfirmLabel":
+      "Confirm online bookings automatically",
+    "workspace.bookingAutoConfirmHint":
+      "Clients get a confirmed booking right away. When off, every request waits for your confirmation.",
     "workspace.bookingIntervalHelp":
       "This sets online booking start times. When you create a booking, you see the same times first, and any 15-minute time is one tap away under “Other time”. Service duration is set separately for each service.",
     "workspace.bookingInterval15": "Every 15 min",
@@ -2643,6 +2967,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.bookingRequestActionFailed":
       "Couldn't update the request. Its status may have changed. Refresh the list.",
     "mobile.bookingRequestUpdated": "Your decision was saved.",
+    "mobile.bookingRequestConfirmed": "Booking confirmed.",
+    "mobile.bookingRequestDeclined": "Request declined.",
     "mobile.emailState.pending": "Queued",
     "mobile.emailState.not_configured": "Sending is not configured",
     "mobile.emailState.processing": "Sending",
@@ -2717,6 +3043,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.appointmentTime": "Time",
     "mobile.appointmentService": "Service",
     "mobile.appointmentPrice": "Price",
+    "mobile.appointmentOriginalPrice": "Price before discount",
+    "mobile.appointmentDiscount": "Discount",
     "mobile.appointmentContact": "Contact customer",
     "mobile.customerContactLoading": "Loading phone number…",
     "mobile.customerContactLoadFailed":
@@ -2757,6 +3085,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendarMoreBelow": "More below: {count}",
     "mobile.calendarOpenDay": "Open day",
     "mobile.calendarMoreBookings": "More bookings: {count}",
+    "mobile.calendarCancelledRow": "Cancelled · {count}",
+    "mobile.calendarCancelledTitle": "Cancelled bookings",
     "mobile.calendarDayBookingsCount": "Bookings: {count}",
     "mobile.calendarSelectDate": "Choose a date",
     "mobile.calendarSelectDays": "Configure several days",
@@ -2764,6 +3094,8 @@ const messages: Record<SupportedLocale, Messages> = {
       "Select dates, then choose whether to change only those dates or repeat the schedule on those weekdays.",
     "mobile.calendarCancelSelection": "Cancel selection",
     "mobile.calendarSelectedDatesCount": "Dates selected: {count}",
+    "mobile.calendarSelectionPrompt": "Tap days in the calendar",
+    "mobile.calendarSelectionActions": "Actions",
     "mobile.calendarOpenClosedDays": "Open days off: {count}",
     "mobile.calendarCloseOpenDays": "Close working days: {count}",
     "mobile.calendarWeeklyAction": "Repeat for these weekdays",
@@ -2801,6 +3133,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendarBulkAppliedDates": "Dates processed: {dates}",
     "mobile.customers": "Customers",
     "mobile.customerSearch": "Name, phone, or email",
+    "mobile.customerRecent": "Recent visits",
     "mobile.openCustomerDetails": "Open customer profile",
     "mobile.customerEmpty":
       "No customers yet. They appear after a booking is made.",
@@ -2821,6 +3154,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.customerNoteShowMore": "Show full note",
     "mobile.customerNoteShowLess": "Collapse note",
     "mobile.customerNote": "Master's note",
+    "mobile.customerRegularDiscount": "Regular discount, %",
+    "mobile.customerRegularDiscountHint":
+      "Pre-filled as the discount when you book this client. You can change it per booking.",
+    "mobile.customerRegularDiscountSave": "Save discount",
+    "mobile.customerRegularDiscountFailed":
+      "Could not save the discount. Try again.",
     "mobile.customerDelete": "Delete customer",
     "mobile.customerDeleteConfirm":
       "The customer's contact details and notes will be removed. Appointment history and financial totals will remain anonymized.",
@@ -2922,6 +3261,15 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingCurrencyMismatch":
       "Services in one booking must use the same currency.",
     "mobile.manualBookingTotal": "total",
+    "mobile.manualBookingServicePrice": "Price for this booking",
+    "mobile.manualBookingEditPriceHint":
+      "Change the price for this booking only",
+    "mobile.manualBookingDiscount": "Discount, %",
+    "mobile.manualBookingDiscountInvalid":
+      "Discount must be a whole number from 0 to 100.",
+    "mobile.manualBookingListTotal": "Price before discount",
+    "mobile.manualBookingDiscountAmount": "Discount",
+    "mobile.manualBookingFinalTotal": "Final price",
     "mobile.manualBookingDate": "Date *",
     "mobile.manualBookingTime": "Available time *",
     "mobile.manualBookingNoSlots": "There are no available times on this date.",
@@ -2938,6 +3286,11 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingCreate": "Create booking",
     "mobile.manualBookingCreated": "Booking created",
     "mobile.manualBookingNameRequired": "Enter the customer name.",
+    "mobile.manualBookingPopularCustomers": "Frequent clients",
+    "mobile.manualBookingChooseCustomer":
+      "Choose a client: find them with search.",
+    "mobile.manualBookingEditInCustomers":
+      "Edit client contacts in the Clients tab.",
     "mobile.manualBookingEmailInvalid": "Enter a valid email.",
     "mobile.manualBookingDateInvalid": "Choose a valid date.",
     "mobile.manualBookingTimeRequired": "Choose an available time.",
@@ -2988,6 +3341,22 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.profileShareBooking": "Share link",
     "mobile.profileShareFailed": "Couldn't open sharing. Copy the link above.",
     "mobile.profileWorkingHours": "Working hours: {hours}",
+    "mobile.profileGroupBusiness": "My business",
+    "workspace.publicPageGroup": "Public page",
+    "workspace.publicPageHint":
+      "Shown on your booking page. All fields are optional.",
+    "workspace.publicAddress": "Address",
+    "workspace.publicAbout": "About",
+    "workspace.publicInstagram": "Instagram",
+    "workspace.publicInstagramHint": "Your handle, for example anna.nails",
+    "workspace.publicCancellationPolicy": "Cancellation policy",
+    "workspace.publicNotSet": "Not set",
+    "workspace.publicInstagramInvalid":
+      "Enter a valid Instagram handle: letters, numbers, dots and underscores.",
+    "workspace.publicPageTooLong":
+      "Address: up to 200 characters on one line. About and cancellation policy: up to 300.",
+    "mobile.profileGroupApp": "App",
+    "mobile.profileBookingIntervalRow": "Online booking interval",
     "booking.chooseServiceFirst":
       "Choose a service first, then we'll show free times.",
     "booking.otherDate": "Another date",
@@ -3002,6 +3371,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.notificationsOpenSettings": "Open Settings",
     "mobile.notificationsDeniedHint":
       "Notifications are off. Turn them on in iOS Settings to hear about new requests.",
+    "mobile.notificationsMorningSummary": "Morning summary",
+    "mobile.notificationsMorningSummaryHint":
+      "Today's appointment count and the first start, at 7:30",
+    "mobile.notificationsCloseDay": "Close the day",
+    "mobile.notificationsCloseDayHint":
+      "Evening reminder about visits still without a status",
     "mobile.paymentReceived": "Received for appointment",
     "mobile.paymentAmountHint": "Service price",
     "mobile.paymentAmountInvalid":
@@ -3170,10 +3545,32 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.confirm": "Confirm booking",
     "booking.confirmed": "Booking confirmed",
     "booking.requestReceived": "Booking request sent",
+    "booking.autoConfirmedNotice":
+      "Your booking is confirmed. We have emailed you the details.",
     "booking.pendingConfirmation":
       "The professional will confirm this time and contact you. For questions, reach out to them directly.",
     "booking.close": "Close",
+    "booking.autoConfirmedNoticeNoEmail":
+      "Your booking is confirmed. See you soon!",
+    "booking.whatNext": "What happens next",
+    "booking.nextPending":
+      "The master will review the request and confirm the time, and will call you if needed.",
+    "booking.nextConfirmed":
+      "The time is reserved for you. Add the visit to your calendar so you don't forget.",
+    "booking.nextChange": "To reschedule or cancel, contact the master.",
+    "booking.addToCalendar": "Add to calendar",
+    "booking.openMap": "Open in maps",
+    "booking.bookAnother": "Book another visit",
+    "booking.timeZoneNotice":
+      "Times are shown in the master's time zone: {zone}.",
     "booking.privacyPolicy": "Privacy policy",
+    "booking.metaTitle": "{name} — online booking",
+    "booking.metaDescription": "Book online: {services}.",
+    "booking.metaDescriptionGeneric": "Book an appointment online with {name}.",
+    "booking.ogBookOnline": "Book online",
+    "booking.openInMaps": "Open in maps",
+    "booking.openInstagram": "Open Instagram profile",
+    "booking.cancellationPolicy": "Cancellation policy",
     "booking.noSlots": "There are no available times on this date.",
     "booking.selectService": "Choose a service to see available times.",
     "booking.selectTime": "Choose an available time.",
@@ -3185,6 +3582,35 @@ const messages: Record<SupportedLocale, Messages> = {
     "booking.noSlotsForDate": "There are no available times on {date}.",
     "booking.requiredHint": "Fields marked with * are required.",
     "booking.optional": "optional",
+    "booking.nearestFree": "Nearest free time",
+    "booking.pick": "Choose",
+    "booking.dayFull": "no free time",
+    "booking.nextFreeDay": "Next day with free time",
+    "booking.noFreeTimeSoon":
+      "There is no free time in the next three weeks. Try another date.",
+    "booking.chooseSlot": "Choose a date and time",
+    "booking.stepOf": "Step {current} of {total}",
+    "booking.back": "Back",
+    "booking.change": "Change",
+    "booking.continue": "Continue",
+    "booking.toTime": "Choose a time",
+    "booking.recommended": "Recommended",
+    "booking.allCategories": "All categories",
+    "booking.priceFrom": "from {price}",
+    "booking.selectedCount": "Selected: {count}",
+    "booking.showSelected": "Show selected services",
+    "booking.morning": "Morning",
+    "booking.afternoon": "Afternoon",
+    "booking.evening": "Evening",
+    "booking.addNote": "Add a note",
+    "booking.where": "Where",
+    "booking.searchResults": "Found: {count}",
+    "booking.descriptionNoEmail":
+      "The master will confirm the booking and call you if needed.",
+    "booking.emailNoticeNoEmail":
+      "We use it only for this booking. No marketing emails.",
+    "booking.phoneRequired": "Enter your phone so the master can reach you.",
+    "booking.phoneInvalid": "Enter a valid phone number.",
     "booking.manageUnavailableTitle": "This link is unavailable",
     "booking.manageUnavailable":
       "The link has expired or the appointment is no longer available. Ask the professional for a new link.",

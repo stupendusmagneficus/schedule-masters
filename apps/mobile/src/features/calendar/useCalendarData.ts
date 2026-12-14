@@ -24,6 +24,7 @@ import {
   saveWeeklyAvailability,
   type WeeklyAvailabilityDraft,
 } from "../availability/weeklySchedule";
+import { workspaceReloads } from "../realtime/reloadCoalescer";
 import { createWorkspaceRequestGuard } from "../workspace/workspaceRequestGuard";
 import {
   type CalendarDateRange,
@@ -35,11 +36,15 @@ import {
 } from "./calendar";
 import type { CalendarData } from "./calendarData";
 import {
-  getCachedCalendarData,
   hasCachedCalendarData,
   invalidateCalendarDataCache,
   loadCachedCalendarData,
+  markCalendarDataStale,
+  peekCachedCalendarData,
 } from "./calendarDataCache";
+import { getCalendarLoadPlan } from "./calendarLoadPlan";
+import { getCalendarNavigationLoad } from "./calendarNavigationLoad";
+import { getNeighbourRanges, prefetchRanges } from "./calendarPrefetch";
 
 type UseCalendarDataParams = {
   readonly client: SupabaseClient<Database> | null;
@@ -58,6 +63,7 @@ export type CalendarDataController = CalendarData & {
   readonly goToNext: () => void;
   readonly goToPrevious: () => void;
   readonly goToToday: () => void;
+  readonly goToDay: (date: string) => void;
   readonly goToTodayDay: () => void;
   readonly isLoading: boolean;
   readonly isRefreshing: boolean;
@@ -117,13 +123,27 @@ export function useCalendarData({
     [selectedDate, view],
   );
 
+  const prefetchToken = useRef(0);
   const loadCurrentRange = useCallback(
     async (refresh = false) => {
       const requestId = requestGuard.begin();
+      prefetchToken.current += 1;
+      const token = prefetchToken.current;
+      const startNeighbourPrefetch = () => {
+        if (!client || view === "month") return;
+        void prefetchRanges(getNeighbourRanges(selectedDate, view), {
+          isCached: (neighbour) =>
+            hasCachedCalendarData(client, workspaceId, timezone, neighbour),
+          isCancelled: () => prefetchToken.current !== token,
+          load: (neighbour) =>
+            loadCachedCalendarData(client, workspaceId, timezone, neighbour),
+        });
+      };
       setLoadFailed(false);
 
       if (refresh && client) {
-        invalidateCalendarDataCache(client, workspaceId);
+        // Keep the cached data renderable; it just must not count as fresh.
+        markCalendarDataStale(client, workspaceId);
       }
 
       if (view === "month") {
@@ -146,30 +166,33 @@ export function useCalendarData({
         return;
       }
 
-      const cachedData = getCachedCalendarData(
+      const cached = peekCachedCalendarData(
         client,
         workspaceId,
         timezone,
         range,
       );
-      if (cachedData) {
-        if (requestGuard.isCurrent(requestId)) {
-          setData(cachedData);
-          setError(null);
-          setIsLoading(false);
-          setIsRefreshing(false);
-          hasLoadedRangeRef.current = true;
-        }
-        return;
-      }
-
-      if (!refresh) {
+      const plan = getCalendarLoadPlan({
+        cached: cached ? { isStale: cached.isStale } : null,
+        hasDisplayedData: hasLoadedRangeRef.current,
+        refresh,
+      });
+      if (cached) {
+        // Stale-while-revalidate: show what we have right away.
+        setData(cached.data);
+        setError(null);
+        hasLoadedRangeRef.current = true;
+      } else if (!plan.refreshing) {
         setData({ appointments: [], blocks: [], dateOverrides: [] });
         hasLoadedRangeRef.current = false;
       }
-      setIsLoading(true);
-      setIsRefreshing(refresh && hasLoadedRangeRef.current);
-      setError(null);
+      setIsLoading(plan.blockingSpinner);
+      setIsRefreshing(plan.refreshing);
+      if (!plan.fetch) {
+        startNeighbourPrefetch();
+        return;
+      }
+      if (!cached) setError(null);
       try {
         const nextData = await loadCachedCalendarData(
           client,
@@ -179,12 +202,17 @@ export function useCalendarData({
         );
         if (requestGuard.isCurrent(requestId)) {
           setData(nextData);
+          setError(null);
           hasLoadedRangeRef.current = true;
+          startNeighbourPrefetch();
         }
       } catch (loadError) {
         if (requestGuard.isCurrent(requestId)) {
-          setError(loadError instanceof Error ? loadError.message : "unknown");
-          setLoadFailed(true);
+          // A failed quiet revalidation keeps the data that is on screen.
+          const message =
+            loadError instanceof Error ? loadError.message : "unknown";
+          if (refresh || !cached) setError(message);
+          if (!cached && !plan.refreshing) setLoadFailed(true);
         }
       } finally {
         if (requestGuard.isCurrent(requestId)) {
@@ -193,16 +221,20 @@ export function useCalendarData({
         }
       }
     },
-    [client, range, requestGuard, timezone, view, workspaceId],
+    [client, range, requestGuard, selectedDate, timezone, view, workspaceId],
   );
 
-  const reload = useCallback(() => loadCurrentRange(true), [loadCurrentRange]);
+  const reload = useCallback(() => {
+    workspaceReloads.markExplicit("calendar");
+    return loadCurrentRange(true);
+  }, [loadCurrentRange]);
   const reloadRef = useRef(reload);
   reloadRef.current = reload;
 
   useEffect(() => {
     void loadCurrentRange();
     return () => {
+      prefetchToken.current += 1;
       requestGuard.invalidate(requestGuard.begin());
       operationGuard.invalidate(operationGuard.begin());
     };
@@ -396,109 +428,71 @@ export function useCalendarData({
     [client, operationGuard, reload, workspaceId],
   );
 
-  const goToPrevious = useCallback(() => {
-    const nextDate = moveCalendarDate(selectedDate, view, -1);
-    setIsRefreshing(false);
-    setIsLoading(
-      Boolean(
-        client &&
-          view !== "month" &&
-          !hasCachedCalendarData(
-            client,
-            workspaceId,
-            timezone,
-            getCalendarDateRange(nextDate, view),
-          ),
-      ),
-    );
-    setSelectedDateState(nextDate);
-  }, [client, selectedDate, timezone, view, workspaceId]);
-  const goToNext = useCallback(() => {
-    const nextDate = moveCalendarDate(selectedDate, view, 1);
-    setIsRefreshing(false);
-    setIsLoading(
-      Boolean(
-        client &&
-          view !== "month" &&
-          !hasCachedCalendarData(
-            client,
-            workspaceId,
-            timezone,
-            getCalendarDateRange(nextDate, view),
-          ),
-      ),
-    );
-    setSelectedDateState(nextDate);
-  }, [client, selectedDate, timezone, view, workspaceId]);
-  const goToToday = useCallback(() => {
-    const today = getTodayCalendarDate(timezone);
-    setIsRefreshing(false);
-    setIsLoading(
-      Boolean(
-        client &&
-          view !== "month" &&
-          !hasCachedCalendarData(
-            client,
-            workspaceId,
-            timezone,
-            getCalendarDateRange(today, view),
-          ),
-      ),
-    );
-    setSelectedDateState(today);
-  }, [client, timezone, view, workspaceId]);
-  const goToTodayDay = useCallback(() => {
-    const today = getTodayCalendarDate(timezone);
-    setIsRefreshing(false);
-    setIsLoading(
-      Boolean(
-        client &&
-          !hasCachedCalendarData(
-            client,
-            workspaceId,
-            timezone,
-            getCalendarDateRange(today, "day"),
-          ),
-      ),
-    );
-    setViewState("day");
-    setSelectedDateState(today);
-  }, [client, timezone, workspaceId]);
+  // Every date/view change goes through here so the loading flag always
+  // matches a load that will really run (see getCalendarNavigationLoad).
+  const navigateTo = useCallback(
+    (nextDate: string, nextView: CalendarView) => {
+      if (client) {
+        const nextRange = getCalendarDateRange(nextDate, nextView);
+        const cached = peekCachedCalendarData(
+          client,
+          workspaceId,
+          timezone,
+          nextRange,
+        );
+        const load = getCalendarNavigationLoad({
+          currentRange: range,
+          currentView: view,
+          hasFreshData: Boolean(cached && !cached.isStale),
+          hasStaleData: Boolean(cached?.isStale),
+          nextRange,
+          nextView,
+        });
+        // Render cached data (even stale) in the same frame as the new date so
+        // the previous range never flashes; the range effect revalidates it.
+        if (cached && nextView !== "month") setData(cached.data);
+        setIsRefreshing(false);
+        setIsLoading(load === "load");
+        if (load === "refresh") void reloadRef.current();
+      }
+      setViewState(nextView);
+      setSelectedDateState(nextDate);
+    },
+    [client, range, timezone, view, workspaceId],
+  );
+  const goToPrevious = useCallback(
+    () => navigateTo(moveCalendarDate(selectedDate, view, -1), view),
+    [navigateTo, selectedDate, view],
+  );
+  const goToNext = useCallback(
+    () => navigateTo(moveCalendarDate(selectedDate, view, 1), view),
+    [navigateTo, selectedDate, view],
+  );
+  const goToToday = useCallback(
+    () => navigateTo(getTodayCalendarDate(timezone), view),
+    [navigateTo, timezone, view],
+  );
+  const goToTodayDay = useCallback(
+    () => navigateTo(getTodayCalendarDate(timezone), "day"),
+    [navigateTo, timezone],
+  );
+  const goToDay = useCallback(
+    (date: string) => {
+      if (!isCalendarDate(date)) return;
+      navigateTo(date, "day");
+    },
+    [navigateTo],
+  );
   const setSelectedDate = useCallback(
     (date: string) => {
       if (!isCalendarDate(date)) return;
-      if (client && date !== selectedDate && view !== "month") {
-        setIsRefreshing(false);
-        setIsLoading(
-          !hasCachedCalendarData(
-            client,
-            workspaceId,
-            timezone,
-            getCalendarDateRange(date, view),
-          ),
-        );
-      }
-      setSelectedDateState(date);
+      navigateTo(date, view);
     },
-    [client, selectedDate, timezone, view, workspaceId],
+    [navigateTo, view],
   );
   const setView = useCallback(
-    (nextView: CalendarView) => {
-      if (client && nextView !== view) {
-        setIsRefreshing(false);
-        setIsLoading(
-          nextView !== "month" &&
-            !hasCachedCalendarData(
-              client,
-              workspaceId,
-              timezone,
-              getCalendarDateRange(selectedDate, nextView),
-            ),
-        );
-      }
-      setViewState(nextView);
-    },
-    [client, selectedDate, timezone, view, workspaceId],
+    (nextView: CalendarView) => navigateTo(selectedDate, nextView),
+    [navigateTo, selectedDate],
   );
 
   return {
@@ -508,6 +502,7 @@ export function useCalendarData({
     goToNext,
     goToPrevious,
     goToToday,
+    goToDay,
     goToTodayDay,
     isLoading,
     isRefreshing,

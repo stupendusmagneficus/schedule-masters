@@ -1,4 +1,22 @@
-import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { expect, type Page, test } from "@playwright/test";
+
+const slotButtonName = /\d{1,2}:\d{2} (AM|PM)/;
+
+async function openTimeStep(page: Page) {
+  await page.getByRole("button", { name: "Choose a time" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Choose a date and time" }),
+  ).toBeVisible();
+}
+
+async function pickFirstSlotAndContinue(page: Page) {
+  await page.getByRole("button", { name: slotButtonName }).first().click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your details" }),
+  ).toBeVisible();
+}
 
 test.describe("public booking web", () => {
   test("loads a private appointment link and confirms without exposing customer contact data", async ({
@@ -329,7 +347,12 @@ test.describe("public booking web", () => {
     await expect(
       page.getByRole("heading", { name: "Elena Beauty" }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Choose a time" }),
+    ).toBeDisabled();
     const serviceOption = page.locator(".service-option").first();
+    await expect(serviceOption).toHaveAttribute("aria-pressed", "false");
+    await serviceOption.click();
     await expect(serviceOption).toHaveAttribute("aria-pressed", "true");
     await page
       .getByRole("searchbox", { name: "Search by service or category" })
@@ -338,24 +361,32 @@ test.describe("public booking web", () => {
       .locator(".service-option")
       .filter({ hasText: "Pedicure" });
     await pedicure.click();
+    await expect(page.locator(".booking-action-bar")).toContainText(
+      "Selected: 2",
+    );
+    await page.getByRole("button", { name: "Show selected services" }).click();
     await expect(page.locator(".selected-services-summary")).toContainText(
       "2 h",
     );
     await page.getByRole("button", { name: "Remove Pedicure" }).click();
-    await expect(page.locator(".selected-services-summary")).toContainText(
-      "1 h",
-    );
+    await expect(page.locator(".booking-action-bar")).toContainText("1 h");
     await pedicure.click();
+    await openTimeStep(page);
+    await expect(page.locator(".selected-services-recap")).toContainText(
+      "Manicure + Pedicure",
+    );
     await page.getByLabel("Choose a date").fill("2030-01-03");
     const slotOption = page
       .getByRole("button", {
-        name: /\d{1,2}:\d{2} (AM|PM)/,
+        name: slotButtonName,
       })
       .first();
     await slotOption.click();
     await expect(slotOption).toHaveAttribute("aria-pressed", "true");
     await expect(slotOption).toHaveCSS("border-width", "2px");
+    await page.getByRole("button", { name: "Continue" }).click();
     await page.getByLabel("Name").fill("Test client");
+    await page.getByLabel("Phone").fill("+420 777 123 456");
     await page
       .getByRole("textbox", { name: /Email/ })
       .fill("test@example.test");
@@ -363,13 +394,14 @@ test.describe("public booking web", () => {
     await expect(page.locator("p.error-state")).toContainText(
       "This time was just taken.",
     );
-    await expect(page.locator(".selected-services-summary")).toContainText(
+    await expect(
+      page.getByRole("heading", { name: "Choose a date and time" }),
+    ).toBeVisible();
+    await expect(page.locator(".selected-services-recap")).toContainText(
       "Pedicure",
     );
-    await page
-      .getByRole("button", { name: /\d{1,2}:\d{2} (AM|PM)/ })
-      .first()
-      .click();
+    await pickFirstSlotAndContinue(page);
+    await expect(page.getByLabel("Name")).toHaveValue("Test client");
     await page.getByRole("button", { name: "Confirm booking" }).click();
 
     await expect(
@@ -381,13 +413,14 @@ test.describe("public booking web", () => {
       p_service_ids: ["service-1", "service-2"],
       p_name: "Test client",
       p_email: "test@example.test",
+      p_phone: "+420 777 123 456",
       p_locale: "en",
     });
     expect(bookingRequests[0]?.p_idempotency_key).toEqual(expect.any(String));
-    await expect(page.locator(".confirmation-copy")).toContainText(
-      "Manicure + Pedicure",
+    await expect(page.locator(".confirmation-recap")).toContainText(
+      "Manicure, Pedicure",
     );
-    await expect(page.locator(".confirmation-panel")).toContainText("120 min");
+    await expect(page.locator(".confirmation-panel")).toContainText("2 h");
     await expect(page.locator(".confirmation-panel")).toContainText(
       /CZK\s?1,300(?!\.)/,
     );
@@ -399,12 +432,11 @@ test.describe("public booking web", () => {
     await expect(
       page.getByRole("heading", { name: "Demo Studio" }),
     ).toBeVisible();
+    await openTimeStep(page);
     await page.getByLabel("Choose a date").fill("2030-01-03");
-    await page
-      .getByRole("button", { name: /\d{1,2}:\d{2} (AM|PM)/ })
-      .first()
-      .click();
+    await pickFirstSlotAndContinue(page);
     await page.getByLabel("Name").fill("Test client");
+    await page.getByLabel("Phone").fill("+420 777 123 456");
     await page
       .getByRole("textbox", { name: /Email/ })
       .fill("test@example.test");
@@ -414,15 +446,31 @@ test.describe("public booking web", () => {
       page.getByText("Booking request sent", { exact: true }),
     ).toBeVisible();
 
-    const closeButton = page.getByRole("button", { name: "Close" });
-    await expect(closeButton).toBeVisible();
-    await expect(closeButton).toHaveText("Close");
-    await expect(closeButton).toHaveCSS("color", "rgb(32, 37, 34)");
-    expect((await closeButton.boundingBox())?.height).toBeGreaterThanOrEqual(
+    await expect(
+      page.getByRole("heading", { name: "What happens next" }),
+    ).toBeVisible();
+    await expect(page.locator(".confirmation-next")).toContainText(
+      "contact the master",
+    );
+
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Add to calendar" }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe("chvilio-booking.ics");
+    const calendarPath = await download.path();
+    const calendarFile = await readFile(calendarPath, "utf8");
+    expect(calendarFile).toContain("BEGIN:VEVENT");
+    expect(calendarFile).toContain("SUMMARY:");
+
+    const bookAnother = page.getByRole("button", {
+      name: "Book another visit",
+    });
+    await expect(bookAnother).toHaveCSS("color", "rgb(32, 37, 34)");
+    expect((await bookAnother.boundingBox())?.height).toBeGreaterThanOrEqual(
       44,
     );
     const confirmationPanel = page.locator(".confirmation-panel");
-    const closeButtonBox = await closeButton.boundingBox();
+    const bookAnotherBox = await bookAnother.boundingBox();
     const confirmationPanelContentWidth = await confirmationPanel.evaluate(
       (element) => {
         const styles = window.getComputedStyle(element);
@@ -433,7 +481,17 @@ test.describe("public booking web", () => {
         );
       },
     );
-    expect(closeButtonBox?.width).toBeCloseTo(confirmationPanelContentWidth, 0);
+    expect(bookAnotherBox?.width).toBeCloseTo(confirmationPanelContentWidth, 0);
+
+    await bookAnother.click();
+    await expect(
+      page.getByRole("heading", { name: "Demo Studio" }),
+    ).toBeVisible();
+    expect(new URL(page.url()).searchParams.get("step")).toBeNull();
+    await expect(page.locator(".confirmation-panel")).toHaveCount(0);
+    await expect(page.locator(".booking-action-bar")).toContainText(
+      "Choose a time",
+    );
   });
 
   test("keeps a one-service public booking working with the multi-service RPC", async ({
@@ -509,16 +567,15 @@ test.describe("public booking web", () => {
     });
 
     await page.goto("/?slug=single-service");
+    await openTimeStep(page);
     await page.getByLabel("Choose a date").fill("2030-01-03");
-    await page
-      .getByRole("button", { name: /\d{1,2}:\d{2} (AM|PM)/ })
-      .first()
-      .click();
+    await pickFirstSlotAndContinue(page);
     await page.getByLabel("Name").fill("Single customer");
+    await page.getByLabel("Phone").fill("777123456");
     await page.getByRole("textbox", { name: /Email/ }).fill("one@example.test");
     await page.getByRole("button", { name: "Confirm booking" }).click();
 
-    await expect(page.locator(".confirmation-copy")).toContainText("Manicure");
+    await expect(page.locator(".confirmation-recap")).toContainText("Manicure");
     expect(createdBookings).toHaveLength(1);
     expect(createdBookings[0]?.p_service_ids).toEqual(["service-single"]);
   });
@@ -545,8 +602,8 @@ test.describe("public booking web", () => {
       "There are no services available for booking yet.",
     );
     await expect(
-      page.getByRole("button", { name: "Confirm booking" }),
-    ).toBeVisible();
+      page.getByRole("button", { name: "Choose a time" }),
+    ).toHaveCount(0);
   });
 
   test("links from the booking page footer to the draft privacy policy", async ({
@@ -601,9 +658,9 @@ test.describe("public booking web", () => {
     await page.goto("/?demo=1");
 
     for (const [label, htmlLocale, actionName] of [
-      ["RU", "ru", "Подтвердить запись"],
-      ["CZ", "cs", "Potvrdit rezervaci"],
-      ["EN", "en", "Confirm booking"],
+      ["RU", "ru", "Выбрать время"],
+      ["CZ", "cs", "Vybrat termín"],
+      ["EN", "en", "Choose a time"],
     ]) {
       const localeButton = page.getByRole("radio", { name: label });
       await localeButton.click();
@@ -652,21 +709,31 @@ test.describe("public booking web", () => {
     page,
   }) => {
     await page.goto("/?demo=1");
-    await page
-      .getByRole("button", { name: /\d{1,2}:\d{2} (AM|PM)/ })
-      .first()
-      .click();
+    await openTimeStep(page);
+    await page.getByLabel("Choose a date").fill("2030-01-03");
+    await pickFirstSlotAndContinue(page);
     await page.getByRole("button", { name: "Confirm booking" }).click();
 
-    await expect(page.locator("p[role=alert]")).toContainText(
+    await expect(page.locator("#booking-name-error")).toHaveText(
       "Enter your name.",
     );
+    await expect(page.locator("#booking-phone-error")).toHaveText(
+      "Enter your phone so the master can reach you.",
+    );
+    await expect(page.getByLabel("Name")).toBeFocused();
+    await expect(page.getByLabel("Name")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await page.getByLabel("Name").fill("Test client");
+    await expect(page.locator("#booking-name-error")).toHaveCount(0);
   });
 
   test("clearly changes the selected date when no times are available", async ({
     page,
   }) => {
     await page.goto("/?demo=1");
+    await openTimeStep(page);
     await page.getByLabel("Choose a date").fill("2030-01-05");
 
     await expect(
@@ -683,25 +750,298 @@ test.describe("public booking web", () => {
     ).toBeVisible();
   });
 
-  test("requires email for a request and keeps phone optional", async ({
+  test("requires a phone, keeps email optional and does not promise an email", async ({
     page,
   }) => {
     await page.goto("/?demo=1");
+    await openTimeStep(page);
+    await page.getByLabel("Choose a date").fill("2030-01-03");
+    await pickFirstSlotAndContinue(page);
 
-    await expect(page.getByRole("textbox", { name: /Email/ })).toHaveAttribute(
-      "required",
+    await expect(page.getByLabel("Phone")).toHaveAttribute("required");
+    await expect(page.getByLabel("Phone")).toHaveAttribute(
+      "autocomplete",
+      "tel",
     );
-    await expect(page.getByLabel("Phone (optional)")).not.toHaveAttribute(
-      "required",
+    await expect(
+      page.getByRole("textbox", { name: /Email/ }),
+    ).not.toHaveAttribute("required");
+    await expect(page.locator(".booking-instruction")).toHaveText(
+      "The master will confirm the booking and call you if needed.",
     );
-    await page
-      .getByRole("button", { name: /\d{1,2}:\d{2} (AM|PM)/ })
-      .first()
-      .click();
     await page.getByLabel("Name").fill("Test client");
+    await page.getByLabel("Phone").fill("12");
     await page.getByRole("button", { name: "Confirm booking" }).click();
-    await expect(page.locator("p[role=alert]")).toContainText(
-      "Enter your email to send the request.",
+    await expect(page.locator("#booking-phone-error")).toHaveText(
+      "Enter a valid phone number.",
     );
+    await expect(page.locator("#booking-email-error")).toHaveCount(0);
+    await expect(page.getByLabel("Phone")).toBeFocused();
+    await page.getByRole("textbox", { name: /Email/ }).fill("not-an-email");
+    await page.getByLabel("Phone").fill("+420 777 123 456");
+    await page.getByRole("button", { name: "Confirm booking" }).click();
+    await expect(page.locator("#booking-email-error")).toHaveText(
+      "Enter a valid email address.",
+    );
+    await page.getByRole("textbox", { name: /Email/ }).fill("");
+    await page.getByRole("button", { name: "Confirm booking" }).click();
+    await expect(
+      page.getByText("Booking request sent", { exact: true }),
+    ).toBeVisible();
+  });
+
+  test("marks full days and offers the nearest free time", async ({ page }) => {
+    const localDate = (offset: number) => {
+      const date = new Date();
+      date.setDate(date.getDate() + offset);
+      return [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0"),
+      ].join("-");
+    };
+    const freeDay = localDate(3);
+    const firstStart = new Date(`${freeDay}T10:30:00`).toISOString();
+    await page.route("**/rest/v1/rpc/**", async (route) => {
+      const url = new URL(route.request().url());
+      const body = route.request().postDataJSON() as Record<string, unknown>;
+      if (url.pathname.endsWith("/get_public_booking_context")) {
+        await route.fulfill({
+          json: {
+            workspace: {
+              id: "workspace-days",
+              name: "Days Studio",
+              slug: "days-studio",
+              timezone: "Europe/Prague",
+            },
+            services: [
+              {
+                id: "service-days",
+                name: "Manicure",
+                description: null,
+                category: null,
+                durationMinutes: 60,
+                priceAmount: 700,
+                currency: "CZK",
+              },
+            ],
+          },
+        });
+        return;
+      }
+      if (url.pathname.endsWith("/get_public_available_days")) {
+        expect(body.p_service_ids).toEqual(["service-days"]);
+        await route.fulfill({
+          json: Array.from({ length: 21 }, (_, offset) => {
+            const day = localDate(offset);
+            return {
+              day,
+              slot_count: day === freeDay ? 2 : 0,
+              first_starts_at: day === freeDay ? firstStart : null,
+            };
+          }),
+        });
+        return;
+      }
+      if (url.pathname.endsWith("/get_public_available_slots_for_services")) {
+        await route.fulfill({
+          json:
+            body.p_date === freeDay
+              ? [
+                  {
+                    starts_at: firstStart,
+                    ends_at: new Date(
+                      new Date(firstStart).getTime() + 3_600_000,
+                    ).toISOString(),
+                  },
+                  {
+                    starts_at: new Date(`${freeDay}T14:00:00`).toISOString(),
+                    ends_at: new Date(`${freeDay}T15:00:00`).toISOString(),
+                  },
+                ]
+              : [],
+        });
+        return;
+      }
+      await route.fulfill({ status: 404, json: { message: "Unexpected RPC" } });
+    });
+
+    await page.goto("/?slug=days-studio");
+    await openTimeStep(page);
+    // The first day with free time opens by itself.
+    await expect(page.getByLabel("Choose a date")).toHaveValue(freeDay);
+    await expect(page.locator(".date-chip.full").first()).toBeVisible();
+    await expect(
+      page.locator(`.date-chip[data-date="${freeDay}"]`),
+    ).toHaveClass(/free/);
+    await expect(page.locator(".slot-group")).toHaveCount(2);
+
+    await page.getByRole("button", { name: /Nearest free time/ }).click();
+    await expect(
+      page.getByRole("button", { name: slotButtonName }).first(),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page.getByRole("button", { name: /Nearest free time/ }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled();
+
+    await page.locator(".date-chip").first().click();
+    await expect(
+      page.getByRole("button", { name: "Next day with free time" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Next day with free time" }).click();
+    await expect(page.getByLabel("Choose a date")).toHaveValue(freeDay);
+  });
+
+  test("finds services without diacritics", async ({ page }) => {
+    await page.route("**/rest/v1/rpc/**", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname.endsWith("/get_public_booking_context")) {
+        await route.fulfill({
+          json: {
+            workspace: {
+              id: "workspace-cz",
+              name: "Studio Praha",
+              slug: "studio-praha",
+              timezone: "Europe/Prague",
+            },
+            services: [
+              {
+                id: "service-manikura",
+                name: "Klasická manikúra",
+                description: "Péče o kůžičku",
+                category: "Ruce",
+                durationMinutes: 45,
+                priceAmount: 450,
+                currency: "CZK",
+              },
+              {
+                id: "service-rasy",
+                name: "Prodloužení řas",
+                description: null,
+                category: "Řasy",
+                durationMinutes: 90,
+                priceAmount: 1200,
+                currency: "CZK",
+              },
+            ],
+          },
+        });
+        return;
+      }
+      await route.fulfill({ json: [] });
+    });
+
+    await page.goto("/?slug=studio-praha");
+    const search = page.getByRole("searchbox", {
+      name: "Search by service or category",
+    });
+    await search.fill("manikura");
+    await expect(page.locator(".service-option")).toHaveText([
+      /Klasická manikúra/,
+    ]);
+    await search.fill("RASY");
+    await expect(page.locator(".service-option")).toHaveText([
+      /Prodloužení řas/,
+    ]);
+    await search.fill("kuzicku");
+    await expect(page.locator(".service-option")).toHaveCount(1);
+    await expect(page.locator(".service-option").first()).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+
+  test("browses a large catalogue by category and steps back with the browser", async ({
+    page,
+  }) => {
+    const categories = ["Nails", "Feet", "Lashes"];
+    const services = Array.from({ length: 12 }, (_, index) => ({
+      id: `service-${index}`,
+      name: `Service ${index}`,
+      description: null,
+      category: categories[index % 3],
+      durationMinutes: 30,
+      priceAmount: 300 + index,
+      currency: "CZK",
+    }));
+    await page.route("**/rest/v1/rpc/**", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname.endsWith("/get_public_booking_context")) {
+        await route.fulfill({
+          json: {
+            workspace: {
+              id: "workspace-large",
+              name: "Large Studio",
+              slug: "large-studio",
+              timezone: "Europe/Prague",
+            },
+            services,
+          },
+        });
+        return;
+      }
+      await route.fulfill({ json: [] });
+    });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/?slug=large-studio");
+    await expect(page.locator(".service-card")).toHaveCount(6);
+    await expect(page.locator(".category-row")).toHaveCount(3);
+    await page.locator(".category-row").filter({ hasText: "Lashes" }).click();
+    await expect(
+      page.getByRole("button", { name: "Lashes 4", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".service-option")).toHaveCount(4);
+    await page.locator(".service-option").first().click();
+    await expect(page.locator(".booking-action-bar")).toContainText(
+      "Selected: 1",
+    );
+    const actionBox = await page
+      .getByRole("button", { name: "Choose a time" })
+      .boundingBox();
+    expect((actionBox?.y ?? 0) + (actionBox?.height ?? 0)).toBeLessThanOrEqual(
+      844,
+    );
+
+    await openTimeStep(page);
+    await expect(page).toHaveURL(/step=time/);
+    await page.goBack();
+    await expect(
+      page.getByRole("heading", { name: "Choose a service" }),
+    ).toBeVisible();
+    await expect(page.locator(".booking-action-bar")).toContainText(
+      "Selected: 1",
+    );
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth + 1,
+      ),
+    ).toBe(true);
+  });
+});
+
+test.describe("public booking web in another time zone", () => {
+  test.use({ timezoneId: "Asia/Tokyo" });
+
+  test("shows times in the master's time zone and says so", async ({
+    page,
+  }) => {
+    await page.goto("/?demo=1");
+    await openTimeStep(page);
+    await page.getByLabel("Choose a date").fill("2030-01-03");
+
+    await expect(page.locator(".time-zone-notice")).toContainText(
+      "Times are shown in the master's time zone: Central European",
+    );
+    // Demo slots start at 07:30 UTC: 8:30 in Prague, 16:30 in Tokyo.
+    await expect(
+      page.getByRole("button", { name: "8:30 AM", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "4:30 PM", exact: true }),
+    ).toHaveCount(0);
   });
 });

@@ -6,6 +6,7 @@ import {
   createIdempotencyKey,
   createMasterBooking,
   deduplicateManualBookingCustomers,
+  getPopularManualBookingCustomers,
   listMasterAvailableSlots,
   listMasterCustomers,
   listMasterFutureSeriesAppointments,
@@ -19,13 +20,21 @@ import { moveManualBookingService } from "./manualBookingServices";
 const validDraft: ManualBookingDraft = {
   customerId: null,
   date: "2030-01-03",
+  discountPercent: "",
   email: "",
   masterNote: "",
   name: "Anna",
   phone: "",
+  priceOverrides: {},
   serviceIds: ["service-id"],
   startsAt: "2030-01-03T08:30:00.000Z",
 };
+
+const catalog = [
+  { id: "service-id", price_amount: 1000 },
+  { id: "pedicure-id", price_amount: 900 },
+  { id: "manicure-id", price_amount: 1200 },
+];
 
 describe("manual booking validation", () => {
   it("loads matching customers past the first page for booking", async () => {
@@ -113,6 +122,7 @@ describe("manual booking validation", () => {
       name: "Anna",
       email: "",
       phone: "",
+      regular_discount_percent: null,
     };
 
     expect(
@@ -133,6 +143,7 @@ describe("manual booking validation", () => {
       name: "Yahor Dunayeu",
       email: "",
       phone: "+420 123 456 789",
+      regular_discount_percent: null,
     };
 
     expect(
@@ -279,6 +290,7 @@ describe("multi-service manual booking API", () => {
         client,
         "workspace-id",
         validDraft,
+        catalog,
         "idempotency-key",
       ),
     ).resolves.toEqual({ id: "appointment-id" });
@@ -302,7 +314,13 @@ describe("multi-service manual booking API", () => {
     const client = { rpc } as unknown as SupabaseClient<Database>;
     const draft = { ...validDraft, serviceIds: ["pedicure-id", "manicure-id"] };
 
-    await createMasterBooking(client, "workspace-id", draft, "idempotency-key");
+    await createMasterBooking(
+      client,
+      "workspace-id",
+      draft,
+      catalog,
+      "idempotency-key",
+    );
 
     expect(rpc).toHaveBeenCalledWith(
       "create_master_booking_with_services",
@@ -310,5 +328,79 @@ describe("multi-service manual booking API", () => {
         p_service_ids: ["pedicure-id", "manicure-id"],
       }),
     );
+  });
+
+  it("sends price overrides and the discount only when they differ", async () => {
+    const rpc = vi
+      .fn()
+      .mockResolvedValue({ data: { id: "appointment-id" }, error: null });
+    const client = { rpc } as unknown as SupabaseClient<Database>;
+    const draft = {
+      ...validDraft,
+      discountPercent: "10",
+      priceOverrides: { "manicure-id": 1000, "gone-id": 5 },
+      serviceIds: ["pedicure-id", "manicure-id"],
+    };
+
+    await createMasterBooking(client, "workspace-id", draft, catalog, "key");
+
+    expect(rpc).toHaveBeenCalledWith(
+      "create_master_booking_with_services",
+      expect.objectContaining({
+        p_discount_percent: 10,
+        p_price_amounts: [900, 1000],
+      }),
+    );
+    const plain = rpc.mock.calls[0][1];
+    rpc.mockClear();
+    await createMasterBooking(client, "workspace-id", validDraft, catalog, "k");
+    expect(rpc.mock.calls[0][1]).not.toHaveProperty("p_price_amounts", [1000]);
+    expect(rpc.mock.calls[0][1].p_discount_percent).toBeUndefined();
+    expect(plain.p_price_amounts).toEqual([900, 1000]);
+  });
+
+  it("rejects an invalid discount", () => {
+    for (const discountPercent of ["101", "-1", "1.5", "x"]) {
+      expect(
+        validateManualBookingDraft({ ...validDraft, discountPercent }),
+      ).toBe("discount");
+    }
+    expect(
+      validateManualBookingDraft({ ...validDraft, discountPercent: "100" }),
+    ).toBeNull();
+  });
+});
+
+describe("getPopularManualBookingCustomers", () => {
+  const row = (
+    id: string,
+    completed_visits: number,
+    last_completed_visit_at: string | null,
+  ) => ({
+    completed_visits,
+    email: null,
+    id,
+    last_completed_visit_at,
+    name: `Client ${id}`,
+    phone: null,
+    regular_discount_percent: null,
+  });
+
+  it("orders by completed visits, then latest visit, and drops new clients", () => {
+    const result = getPopularManualBookingCustomers([
+      row("a", 2, "2026-12-01T10:00:00Z"),
+      row("b", 5, "2026-11-01T10:00:00Z"),
+      row("c", 2, "2026-12-10T10:00:00Z"),
+      row("d", 0, null),
+    ]);
+    expect(result.map((customer) => customer.id)).toEqual(["b", "c", "a"]);
+    expect(result[0]).toMatchObject({ email: "", phone: "" });
+  });
+
+  it("keeps at most five", () => {
+    const rows = Array.from({ length: 8 }, (_, index) =>
+      row(String(index), index + 1, null),
+    );
+    expect(getPopularManualBookingCustomers(rows)).toHaveLength(5);
   });
 });

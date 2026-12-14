@@ -60,7 +60,12 @@ describe("loadMasterWorkspace", () => {
     booking_interval_minutes: 15,
     id: "workspace-1",
     name: "Anna Nails",
+    public_about: "Nails since 2015.",
+    public_address: "Vodičkova 12, Praha 1",
+    public_booking_auto_confirm: true,
     public_booking_min_notice_minutes: 120,
+    public_cancellation_policy: null,
+    public_instagram_handle: "anna.nails",
     slug: "anna-nails",
     timezone: "Europe/Prague",
   };
@@ -163,7 +168,12 @@ describe("loadMasterWorkspace", () => {
       workspace: {
         ...workspace,
         bookingIntervalMinutes: 15,
+        publicAbout: "Nails since 2015.",
+        publicAddress: "Vodičkova 12, Praha 1",
+        publicBookingAutoConfirm: true,
         publicBookingMinNoticeMinutes: 120,
+        publicCancellationPolicy: null,
+        publicInstagram: "anna.nails",
         availabilityRules: [
           {
             dayOfWeek: 1,

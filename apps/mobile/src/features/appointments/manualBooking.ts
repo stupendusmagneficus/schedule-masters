@@ -1,6 +1,8 @@
 import type { Database } from "@schedule-app/api";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Service } from "../../types";
 import { collectCustomerPages } from "../customers/customerPagination";
+import { buildPriceAmounts, parseDiscountInput } from "./bookingPrice";
 import {
   loadSlotOptionsWithFallback,
   type MasterSlotOption,
@@ -18,6 +20,8 @@ export type MasterAppointment = Omit<
   | "occupied_starts_at"
   | "master_note"
   | "appointment_series_id"
+  | "discount_percent"
+  | "list_price_amount"
 > & {
   readonly is_new_customer?: boolean;
   readonly is_returning_customer?: boolean;
@@ -25,6 +29,9 @@ export type MasterAppointment = Omit<
   readonly occupied_starts_at?: string;
   readonly master_note?: string | null;
   readonly appointment_series_id?: string | null;
+  /** Pre-discount total; null on bookings without a recorded discount. */
+  readonly list_price_amount?: number | null;
+  readonly discount_percent?: number | null;
 };
 export type AvailableSlot =
   Database["public"]["Functions"]["get_master_available_slots"]["Returns"][number];
@@ -42,16 +49,21 @@ export type FutureSeriesAppointment =
 export type ManualBookingDraft = {
   readonly customerId: string | null;
   readonly date: string;
+  /** Raw "Discount, %" field text; empty means no discount. */
+  readonly discountPercent: string;
   readonly email: string;
   readonly masterNote: string;
   readonly name: string;
   readonly phone: string;
+  /** Per-booking prices keyed by service id; absent means catalog price. */
+  readonly priceOverrides: Readonly<Record<string, number>>;
   readonly serviceIds: readonly string[];
   readonly startsAt: string;
 };
 
 export type ManualBookingValidationError =
   | "date"
+  | "discount"
   | "email"
   | "name"
   | "services"
@@ -78,6 +90,7 @@ export function validateManualBookingDraft(
     return "serviceLimit";
   }
   if (!draft.startsAt) return "slot";
+  if (!parseDiscountInput(draft.discountPercent).valid) return "discount";
   return null;
 }
 
@@ -95,6 +108,47 @@ export async function listMasterCustomers(
       .range(from, to),
   );
   return deduplicateManualBookingCustomers(rows);
+}
+
+export const POPULAR_MANUAL_BOOKING_CUSTOMER_LIMIT = 5;
+
+type PopularCustomerSource = {
+  readonly completed_visits: number;
+  readonly email: string | null;
+  readonly id: string;
+  readonly last_completed_visit_at: string | null;
+  readonly name: string;
+  readonly phone: string | null;
+  readonly regular_discount_percent: number | null;
+};
+
+/**
+ * The master's most frequent clients, shown before any search so a regular
+ * is one tap away: most completed visits first, then the latest visit.
+ * Clients without a completed visit are left out.
+ */
+export function getPopularManualBookingCustomers(
+  customers: readonly PopularCustomerSource[],
+  limit = POPULAR_MANUAL_BOOKING_CUSTOMER_LIMIT,
+): ManualBookingCustomer[] {
+  return customers
+    .filter((customer) => customer.completed_visits > 0)
+    .sort(
+      (left, right) =>
+        right.completed_visits - left.completed_visits ||
+        (right.last_completed_visit_at ?? "").localeCompare(
+          left.last_completed_visit_at ?? "",
+        ) ||
+        left.id.localeCompare(right.id),
+    )
+    .slice(0, limit)
+    .map((customer) => ({
+      email: customer.email ?? "",
+      id: customer.id,
+      name: customer.name,
+      phone: customer.phone ?? "",
+      regular_discount_percent: customer.regular_discount_percent,
+    }));
 }
 
 export function shouldSearchManualBookingCustomers(search: string): boolean {
@@ -162,15 +216,38 @@ export async function listMasterShareableFreeSlots(
   return data ?? [];
 }
 
+type ManualBookingPricing = {
+  readonly p_discount_percent?: number;
+  readonly p_price_amounts?: number[];
+};
+
+/** Price overrides and discount for the RPCs; only what differs from catalog. */
+function buildPricingPayload(
+  draft: ManualBookingDraft,
+  services: readonly Pick<Service, "id" | "price_amount">[],
+): ManualBookingPricing {
+  const selected = draft.serviceIds
+    .map((id) => services.find((service) => service.id === id))
+    .filter((service) => service !== undefined);
+  const discount = parseDiscountInput(draft.discountPercent);
+  return {
+    p_discount_percent:
+      discount.valid && discount.percent ? discount.percent : undefined,
+    p_price_amounts: buildPriceAmounts(selected, draft.priceOverrides),
+  };
+}
+
 export async function createMasterBooking(
   client: ManualBookingClient,
   workspaceId: string,
   draft: ManualBookingDraft,
+  services: readonly Pick<Service, "id" | "price_amount">[],
   idempotencyKey = createIdempotencyKey(),
 ): Promise<Record<string, unknown>> {
   const { data, error } = await client.rpc(
     "create_master_booking_with_services",
     {
+      ...buildPricingPayload(draft, services),
       p_customer_id: draft.customerId ?? undefined,
       p_email: draft.email.trim() || undefined,
       p_idempotency_key: idempotencyKey,
@@ -193,12 +270,14 @@ export async function createMasterRecurringBookings(
   client: ManualBookingClient,
   workspaceId: string,
   draft: ManualBookingDraft,
+  services: readonly Pick<Service, "id" | "price_amount">[],
   intervalWeeks: number,
   occurrenceCount: number,
   excludedDates: readonly string[] = [],
   idempotencyKey = createIdempotencyKey(),
 ): Promise<string[]> {
   const { data, error } = await client.rpc("create_master_recurring_bookings", {
+    ...buildPricingPayload(draft, services),
     p_customer_id: draft.customerId ?? undefined,
     p_email: draft.email.trim() || undefined,
     p_excluded_dates: [...excludedDates],

@@ -18,12 +18,38 @@ describe("getNotificationRoute", () => {
     ).toEqual({ kind: "bookingRequests" });
   });
 
-  it.each(["customer_cancelled", "customer_confirmed"])(
-    "opens the day view for %s",
-    (type) => {
-      expect(
-        getNotificationRoute({ type, appointmentId: "a1", workspaceId: "w1" }),
-      ).toEqual({ kind: "today" });
+  it.each([
+    "customer_cancelled",
+    "customer_confirmed",
+    "new_confirmed_booking",
+  ])("opens the day view for %s", (type) => {
+    expect(
+      getNotificationRoute({ type, appointmentId: "a1", workspaceId: "w1" }),
+    ).toEqual({ kind: "today" });
+  });
+
+  it("opens today for the morning summary", () => {
+    expect(
+      getNotificationRoute({ type: "morning_summary", workspaceId: "w1" }),
+    ).toEqual({ kind: "today" });
+  });
+
+  it("opens the payload date for close-day, even if it is not today", () => {
+    expect(
+      getNotificationRoute({
+        type: "close_day",
+        date: "2030-01-14",
+        workspaceId: "w1",
+      }),
+    ).toEqual({ kind: "day", date: "2030-01-14" });
+  });
+
+  it.each([undefined, "", "14.01.2030", "2030-02-31", 20300114, null])(
+    "falls back to today for close-day with date %s",
+    (date) => {
+      expect(getNotificationRoute({ type: "close_day", date })).toEqual({
+        kind: "today",
+      });
     },
   );
 

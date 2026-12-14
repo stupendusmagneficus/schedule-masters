@@ -17,6 +17,10 @@ import {
   View,
 } from "react-native";
 import { getAppointmentStatusActions } from "../features/appointments/appointmentActions";
+import {
+  formatDiscountPercent,
+  getAppointmentDiscount,
+} from "../features/appointments/bookingPrice";
 import type {
   AppointmentStatus,
   FutureSeriesAppointment,
@@ -100,6 +104,7 @@ export function AppointmentDetailsModal({
   );
   const [paymentDraft, setPaymentDraft] = useState<string | null>(null);
   const [paymentMessage, setPaymentMessage] = useState<string | null>(null);
+  const discount = appointment ? getAppointmentDiscount(appointment) : null;
   const [noteDraft, setNoteDraft] = useState(appointment?.master_note ?? "");
   const [noteMessage, setNoteMessage] = useState<string | null>(null);
   const [isSavingNote, setSavingNote] = useState(false);
@@ -286,12 +291,27 @@ export function AppointmentDetailsModal({
                 />
                 <DetailRow
                   label={t("mobile.appointmentPrice")}
+                  original={
+                    discount
+                      ? formatCurrency(
+                          discount.originalAmount,
+                          locale,
+                          appointment.currency.trim(),
+                        )
+                      : undefined
+                  }
                   value={formatCurrency(
                     Number(appointment.price_amount),
                     locale,
                     appointment.currency.trim(),
                   )}
                 />
+                {discount ? (
+                  <DetailRow
+                    label={t("mobile.appointmentDiscount")}
+                    value={formatDiscountPercent(discount.percent, locale)}
+                  />
+                ) : null}
               </View>
             </InfoCard>
 
@@ -653,15 +673,23 @@ export function AppointmentDetailsModal({
 
 function DetailRow({
   label,
+  original,
   value,
 }: {
   readonly label: string;
+  /** Price before a discount, shown struck through next to the value. */
+  readonly original?: string;
   readonly value: string;
 }) {
   return (
     <View style={styles.detailRow}>
       <Text style={styles.detailLabel}>{label}</Text>
-      <Text style={styles.detailValue}>{value}</Text>
+      <Text style={styles.detailValue}>
+        {value}
+        {original ? (
+          <Text style={styles.detailOriginal}>{` ${original}`}</Text>
+        ) : null}
+      </Text>
     </View>
   );
 }
@@ -718,6 +746,11 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: 4,
     paddingVertical: 10,
+  },
+  detailOriginal: {
+    ...typography.caption,
+    color: colors.secondaryText,
+    textDecorationLine: "line-through",
   },
   detailValue: { ...typography.body, color: colors.primaryText },
   futureSeriesList: { gap: 8, marginTop: 12 },

@@ -15,6 +15,7 @@ import {
 import { addCalendarDays, getCalendarDateRange } from "./calendar";
 import { calculateCalendarWorkload } from "./calendarWorkload";
 import { getDayTimelineSlotStart, timeToMinutes } from "./dayTimeline";
+import { isCancelledAppointmentStatus } from "./visibleAppointments";
 
 export type WeekCalendarEvent = {
   readonly appointment?: MasterAppointment;
@@ -105,11 +106,7 @@ export function buildWeekCalendar({
   const daysByDate = new Map(days.map((day) => [day.date, day]));
 
   for (const appointment of appointments) {
-    if (
-      appointment.status === "cancelled_by_master" ||
-      appointment.status === "cancelled_by_customer"
-    )
-      continue;
+    if (isCancelledAppointmentStatus(appointment.status)) continue;
     const date = formatDateInTimeZone(
       new Date(appointment.starts_at),
       timezone,

@@ -67,6 +67,12 @@ export const slovakMessages: Messages = {
   "auth.passwordSaved": "Heslo je uložené. Môžete pokračovať do aplikácie.",
   "auth.emailNotConfirmed":
     "E-mail ešte nie je potvrdený. Otvorte odkaz v e-maile a skúste sa znova prihlásiť.",
+  "crash.appTitle": "Niečo sa pokazilo",
+  "crash.appDescription":
+    "Aplikácia sa neočakávane zastavila. Klepnutím na „Skúsiť znova“ ju spustíte znova. Vaše údaje sú v bezpečí.",
+  "crash.tabTitle": "Túto sekciu sa nepodarilo zobraziť",
+  "crash.tabDescription":
+    "Ostatné sekcie fungujú. Skúste to znova alebo prejdite inam.",
   "workspace.loadFailedTitle": "Pracovný priestor sa nepodarilo načítať",
   "workspace.loadFailedDescription":
     "Skontrolujte internetové pripojenie a skúste to znova.",
@@ -80,6 +86,10 @@ export const slovakMessages: Messages = {
   "workspace.pricePlaceholder": "Cena v CZK",
   "workspace.durationPlaceholder": "Trvanie v minútach",
   "workspace.bookingIntervalLabel": "Rozostup začiatkov online rezervácií",
+  "workspace.bookingAutoConfirmLabel":
+    "Potvrdzovať online rezervácie automaticky",
+  "workspace.bookingAutoConfirmHint":
+    "Klient dostane potvrdenú rezerváciu hneď. Keď je vypnuté, každá žiadosť čaká na vaše potvrdenie.",
   "workspace.bookingIntervalHelp":
     "Určuje časy začiatku online rezervácií. Pri vytváraní rezervácie najprv uvidíte rovnaké časy, akýkoľvek čas po 15 minútach nájdete pod tlačidlom „Iný čas“. Dĺžka sa nastavuje zvlášť pri každej službe.",
   "workspace.bookingInterval15": "Každých 15 min",
@@ -273,6 +283,8 @@ export const slovakMessages: Messages = {
   "mobile.bookingRequestActionFailed":
     "Žiadosť sa nepodarilo aktualizovať. Jej stav sa mohol zmeniť. Obnovte zoznam.",
   "mobile.bookingRequestUpdated": "Vaše rozhodnutie bolo uložené.",
+  "mobile.bookingRequestConfirmed": "Rezervácia potvrdená.",
+  "mobile.bookingRequestDeclined": "Žiadosť zamietnutá.",
   "mobile.emailState.pending": "Vo fronte",
   "mobile.emailState.not_configured": "Odosielanie nie je nastavené",
   "mobile.emailState.processing": "Odosiela sa",
@@ -347,6 +359,8 @@ export const slovakMessages: Messages = {
   "mobile.appointmentTime": "Čas",
   "mobile.appointmentService": "Služba",
   "mobile.appointmentPrice": "Cena",
+  "mobile.appointmentOriginalPrice": "Cena pred zľavou",
+  "mobile.appointmentDiscount": "Zľava",
   "mobile.appointmentContact": "Kontaktovať klienta",
   "mobile.customerContactLoading": "Načítava sa telefónne číslo…",
   "mobile.customerContactLoadFailed": "Kontakt klienta sa nepodarilo načítať.",
@@ -386,6 +400,8 @@ export const slovakMessages: Messages = {
   "mobile.calendarMoreBelow": "Nižšie ďalšie: {count}",
   "mobile.calendarOpenDay": "Otvoriť deň",
   "mobile.calendarMoreBookings": "Ďalšie rezervácie: {count}",
+  "mobile.calendarCancelledRow": "Zrušené · {count}",
+  "mobile.calendarCancelledTitle": "Zrušené rezervácie",
   "mobile.calendarDayBookingsCount": "Rezervácií: {count}",
   "mobile.calendarSelectDate": "Vyberte dátum",
   "mobile.calendarSelectDays": "Nastaviť viac dní",
@@ -393,6 +409,8 @@ export const slovakMessages: Messages = {
     "Vyberte dátumy a potom zvoľte, či zmeniť iba tieto dátumy, alebo opakovať rozvrh pre tieto dni v týždni.",
   "mobile.calendarCancelSelection": "Zrušiť výber",
   "mobile.calendarSelectedDatesCount": "Vybrané dátumy: {count}",
+  "mobile.calendarSelectionPrompt": "Označte dni v kalendári",
+  "mobile.calendarSelectionActions": "Akcie",
   "mobile.calendarOpenClosedDays": "Otvoriť voľné dni: {count}",
   "mobile.calendarCloseOpenDays": "Zatvoriť pracovné dni: {count}",
   "mobile.calendarWeeklyAction": "Opakovať pre tieto dni v týždni",
@@ -431,6 +449,7 @@ export const slovakMessages: Messages = {
   "mobile.calendarBulkAppliedDates": "Spracované dátumy: {dates}",
   "mobile.customers": "Klienti",
   "mobile.customerSearch": "Meno, telefón alebo e-mail",
+  "mobile.customerRecent": "Nedávne návštevy",
   "mobile.openCustomerDetails": "Otvoriť profil klienta",
   "mobile.customerEmpty":
     "Zatiaľ nemáte žiadnych klientov. Zobrazia sa tu po vytvorení rezervácie.",
@@ -452,6 +471,12 @@ export const slovakMessages: Messages = {
   "mobile.customerNoteShowMore": "Zobraziť celú poznámku",
   "mobile.customerNoteShowLess": "Skryť poznámku",
   "mobile.customerNote": "Poznámka majstra",
+  "mobile.customerRegularDiscount": "Stála zľava, %",
+  "mobile.customerRegularDiscountHint":
+    "Predvyplní sa ako zľava pri rezervácii tohto klienta. V rezervácii ju môžete zmeniť.",
+  "mobile.customerRegularDiscountSave": "Uložiť zľavu",
+  "mobile.customerRegularDiscountFailed":
+    "Zľavu sa nepodarilo uložiť. Skúste to znova.",
   "mobile.customerDelete": "Odstrániť klienta",
   "mobile.customerDeleteConfirm":
     "Kontaktné údaje a poznámky klienta sa odstránia. História rezervácií a finančné súčty zostanú anonymizované.",
@@ -553,6 +578,14 @@ export const slovakMessages: Messages = {
   "mobile.manualBookingCurrencyMismatch":
     "V jednej rezervácii možno kombinovať len služby v rovnakej mene.",
   "mobile.manualBookingTotal": "spolu",
+  "mobile.manualBookingServicePrice": "Cena pre túto rezerváciu",
+  "mobile.manualBookingEditPriceHint": "Zmeniť cenu len pre túto rezerváciu",
+  "mobile.manualBookingDiscount": "Zľava, %",
+  "mobile.manualBookingDiscountInvalid":
+    "Zľava musí byť celé číslo od 0 do 100.",
+  "mobile.manualBookingListTotal": "Cena pred zľavou",
+  "mobile.manualBookingDiscountAmount": "Zľava",
+  "mobile.manualBookingFinalTotal": "Konečná cena",
   "mobile.manualBookingDate": "Dátum *",
   "mobile.manualBookingTime": "Voľný čas *",
   "mobile.manualBookingNoSlots": "V tento deň nie sú voľné termíny.",
@@ -569,6 +602,11 @@ export const slovakMessages: Messages = {
   "mobile.manualBookingCreate": "Vytvoriť rezerváciu",
   "mobile.manualBookingCreated": "Rezervácia bola vytvorená",
   "mobile.manualBookingNameRequired": "Zadajte meno klienta.",
+  "mobile.manualBookingPopularCustomers": "Častí klienti",
+  "mobile.manualBookingChooseCustomer":
+    "Vyberte klienta: nájdite ho cez vyhľadávanie.",
+  "mobile.manualBookingEditInCustomers":
+    "Kontakty klienta upravíte v sekcii Klienti.",
   "mobile.manualBookingEmailInvalid": "Zadajte platný e-mail.",
   "mobile.manualBookingDateInvalid": "Vyberte platný dátum.",
   "mobile.manualBookingTimeRequired": "Vyberte voľný čas.",
@@ -619,6 +657,23 @@ export const slovakMessages: Messages = {
   "mobile.profileShareFailed":
     "Zdieľanie sa nepodarilo otvoriť. Skopírujte odkaz vyššie.",
   "mobile.profileWorkingHours": "Pracovný čas: {hours}",
+  "mobile.profileGroupBusiness": "Môj biznis",
+  "workspace.publicPageGroup": "Verejná stránka",
+  "workspace.publicPageHint":
+    "Zobrazí sa na vašej rezervačnej stránke. Všetky polia sú nepovinné.",
+  "workspace.publicAddress": "Adresa",
+  "workspace.publicAbout": "O mne",
+  "workspace.publicInstagram": "Instagram",
+  "workspace.publicInstagramHint":
+    "Vaše meno na Instagrame, napríklad anna.nails",
+  "workspace.publicCancellationPolicy": "Storno podmienky",
+  "workspace.publicNotSet": "Nenastavené",
+  "workspace.publicInstagramInvalid":
+    "Zadajte platné meno na Instagrame: písmená, čísla, bodky a podčiarkovníky.",
+  "workspace.publicPageTooLong":
+    "Adresa: najviac 200 znakov na jednom riadku. O mne a storno podmienky: najviac 300.",
+  "mobile.profileGroupApp": "Aplikácia",
+  "mobile.profileBookingIntervalRow": "Interval online rezervácií",
   "booking.chooseServiceFirst":
     "Najprv vyberte službu, potom ukážeme voľné časy.",
   "booking.otherDate": "Iný dátum",
@@ -633,6 +688,12 @@ export const slovakMessages: Messages = {
   "mobile.notificationsOpenSettings": "Otvoriť Nastavenia",
   "mobile.notificationsDeniedHint":
     "Upozornenia sú vypnuté. Zapnite ich v Nastaveniach iOS, aby vám nové žiadosti neunikli.",
+  "mobile.notificationsMorningSummary": "Ranný prehľad",
+  "mobile.notificationsMorningSummaryHint":
+    "Počet dnešných rezervácií a prvý začiatok, o 7:30",
+  "mobile.notificationsCloseDay": "Uzavrite deň",
+  "mobile.notificationsCloseDayHint":
+    "Večerná pripomienka návštev bez označenia",
   "mobile.paymentReceived": "Prijatá suma za rezerváciu",
   "mobile.paymentAmountHint": "Cena služby",
   "mobile.paymentAmountInvalid":
@@ -798,10 +859,32 @@ export const slovakMessages: Messages = {
   "booking.confirm": "Potvrdiť rezerváciu",
   "booking.confirmed": "Rezervácia potvrdená",
   "booking.requestReceived": "Žiadosť o rezerváciu odoslaná",
+  "booking.autoConfirmedNotice":
+    "Vaša rezervácia je potvrdená. Podrobnosti sme vám poslali e-mailom.",
   "booking.pendingConfirmation":
     "Majster termín potvrdí a ozve sa vám. S otázkami sa obráťte priamo na majstra.",
   "booking.close": "Zavrieť",
+  "booking.autoConfirmedNoticeNoEmail":
+    "Vaša rezervácia je potvrdená. Tešíme sa na vás!",
+  "booking.whatNext": "Čo bude ďalej",
+  "booking.nextPending":
+    "Majster žiadosť skontroluje a termín potvrdí, v prípade potreby vám zavolá.",
+  "booking.nextConfirmed":
+    "Termín je pre vás rezervovaný. Pridajte si návštevu do kalendára, aby ste nezabudli.",
+  "booking.nextChange":
+    "Ak potrebujete termín zmeniť alebo zrušiť, kontaktujte majstra.",
+  "booking.addToCalendar": "Pridať do kalendára",
+  "booking.openMap": "Otvoriť v mape",
+  "booking.bookAnother": "Rezervovať ďalšiu",
+  "booking.timeZoneNotice": "Časy sú uvedené v časovom pásme majstra: {zone}.",
   "booking.privacyPolicy": "Zásady ochrany osobných údajov",
+  "booking.metaTitle": "{name} — online rezervácia",
+  "booking.metaDescription": "Online rezervácia: {services}.",
+  "booking.metaDescriptionGeneric": "Objednajte sa online u {name}.",
+  "booking.ogBookOnline": "Rezervácia online",
+  "booking.openInMaps": "Otvoriť v mapách",
+  "booking.openInstagram": "Otvoriť profil na Instagrame",
+  "booking.cancellationPolicy": "Storno podmienky",
   "booking.noSlots": "V tento deň nie sú voľné termíny.",
   "booking.selectService": "Vyberte službu a zobrazia sa voľné termíny.",
   "booking.selectTime": "Vyberte voľný čas.",
@@ -813,6 +896,36 @@ export const slovakMessages: Messages = {
   "booking.noSlotsForDate": "Na deň {date} nie sú voľné termíny.",
   "booking.requiredHint": "Polia označené * sú povinné.",
   "booking.optional": "nepovinné",
+  "booking.nearestFree": "Najbližší voľný termín",
+  "booking.pick": "Vybrať",
+  "booking.dayFull": "bez voľných termínov",
+  "booking.nextFreeDay": "Ďalší deň s voľným termínom",
+  "booking.noFreeTimeSoon":
+    "V najbližších troch týždňoch nie je voľný termín. Skúste iný dátum.",
+  "booking.chooseSlot": "Vyberte termín",
+  "booking.stepOf": "Krok {current} z {total}",
+  "booking.back": "Späť",
+  "booking.change": "Zmeniť",
+  "booking.continue": "Pokračovať",
+  "booking.toTime": "Vybrať termín",
+  "booking.recommended": "Odporúčané",
+  "booking.allCategories": "Všetky kategórie",
+  "booking.priceFrom": "od {price}",
+  "booking.selectedCount": "Vybraté: {count}",
+  "booking.showSelected": "Zobraziť vybrané služby",
+  "booking.morning": "Dopoludnie",
+  "booking.afternoon": "Popoludnie",
+  "booking.evening": "Večer",
+  "booking.addNote": "Pridať poznámku",
+  "booking.where": "Kde",
+  "booking.searchResults": "Nájdené: {count}",
+  "booking.descriptionNoEmail":
+    "Majster rezerváciu potvrdí a v prípade potreby vám zavolá.",
+  "booking.emailNoticeNoEmail":
+    "Použijeme ho len na túto rezerváciu. Marketingové e-maily neposielame.",
+  "booking.phoneRequired":
+    "Zadajte telefón, aby vás majster mohol kontaktovať.",
+  "booking.phoneInvalid": "Zadajte platné telefónne číslo.",
   "booking.manageUnavailableTitle": "Tento odkaz nie je dostupný",
   "booking.manageUnavailable":
     "Platnosť odkazu vypršala alebo rezervácia už nie je dostupná. Požiadajte majstra o nový odkaz.",

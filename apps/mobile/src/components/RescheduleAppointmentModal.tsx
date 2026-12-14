@@ -98,7 +98,8 @@ export function RescheduleAppointmentModal({
   return (
     <FullscreenModal
       closeDisabled={isSaving}
-      closeLabel={t("common.cancel")}
+      closeIcon="chevron-left"
+      closeLabel={t("common.back")}
       footer={
         <View style={styles.actions}>
           {hasError ? (

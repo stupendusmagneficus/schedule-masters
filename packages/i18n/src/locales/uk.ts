@@ -68,6 +68,12 @@ export const ukrainianMessages: Messages = {
     "Пароль збережено. Можна продовжити роботу в застосунку.",
   "auth.emailNotConfirmed":
     "Електронну пошту ще не підтверджено. Відкрийте посилання з листа та спробуйте увійти знову.",
+  "crash.appTitle": "Щось пішло не так",
+  "crash.appDescription":
+    "Застосунок несподівано зупинився. Натисніть «Спробувати ще раз», щоб перезапустити його. Ваші дані в безпеці.",
+  "crash.tabTitle": "Цей розділ не вдалося показати",
+  "crash.tabDescription":
+    "Інші розділи працюють. Спробуйте ще раз або відкрийте інший розділ.",
   "workspace.loadFailedTitle": "Не вдалося завантажити робочий простір",
   "workspace.loadFailedDescription":
     "Перевірте з’єднання з інтернетом і спробуйте ще раз.",
@@ -81,6 +87,10 @@ export const ukrainianMessages: Messages = {
   "workspace.pricePlaceholder": "Ціна в CZK",
   "workspace.durationPlaceholder": "Тривалість у хвилинах",
   "workspace.bookingIntervalLabel": "Інтервал між початками онлайн-запису",
+  "workspace.bookingAutoConfirmLabel":
+    "Підтверджувати онлайн-записи автоматично",
+  "workspace.bookingAutoConfirmHint":
+    "Клієнт одразу отримує підтверджений запис. Якщо вимкнено, кожна заявка чекає на ваше підтвердження.",
   "workspace.bookingIntervalHelp":
     "Крок задає час початку онлайн-запису. Під час створення запису ви спершу бачите той самий час, а будь-який час із кроком 15 хвилин доступний за кнопкою «Інший час». Тривалість задається окремо для кожної послуги.",
   "workspace.bookingInterval15": "Кожні 15 хв",
@@ -273,6 +283,8 @@ export const ukrainianMessages: Messages = {
   "mobile.bookingRequestActionFailed":
     "Не вдалося оновити заявку. Її стан міг змінитися. Оновіть список.",
   "mobile.bookingRequestUpdated": "Ваше рішення збережено.",
+  "mobile.bookingRequestConfirmed": "Запис підтверджено.",
+  "mobile.bookingRequestDeclined": "Заявку відхилено.",
   "mobile.emailState.pending": "У черзі",
   "mobile.emailState.not_configured": "Надсилання не налаштовано",
   "mobile.emailState.processing": "Надсилається",
@@ -346,6 +358,8 @@ export const ukrainianMessages: Messages = {
   "mobile.appointmentTime": "Час",
   "mobile.appointmentService": "Послуга",
   "mobile.appointmentPrice": "Ціна",
+  "mobile.appointmentOriginalPrice": "Ціна до знижки",
+  "mobile.appointmentDiscount": "Знижка",
   "mobile.appointmentContact": "Зв’язатися з клієнтом",
   "mobile.customerContactLoading": "Завантаження номера телефону…",
   "mobile.customerContactLoadFailed": "Не вдалося завантажити контакт клієнта.",
@@ -385,6 +399,8 @@ export const ukrainianMessages: Messages = {
   "mobile.calendarMoreBelow": "Ще нижче: {count}",
   "mobile.calendarOpenDay": "Відкрити день",
   "mobile.calendarMoreBookings": "Ще записів: {count}",
+  "mobile.calendarCancelledRow": "Скасовані · {count}",
+  "mobile.calendarCancelledTitle": "Скасовані записи",
   "mobile.calendarDayBookingsCount": "Записів: {count}",
   "mobile.calendarSelectDate": "Виберіть дату",
   "mobile.calendarSelectDays": "Налаштувати кілька днів",
@@ -392,6 +408,8 @@ export const ukrainianMessages: Messages = {
     "Виберіть дати, а потім вирішіть: змінити лише їх або повторювати розклад для цих днів тижня.",
   "mobile.calendarCancelSelection": "Скасувати вибір",
   "mobile.calendarSelectedDatesCount": "Вибрано дат: {count}",
+  "mobile.calendarSelectionPrompt": "Позначте дні в календарі",
+  "mobile.calendarSelectionActions": "Дії",
   "mobile.calendarOpenClosedDays": "Відкрити вихідні: {count}",
   "mobile.calendarCloseOpenDays": "Закрити робочі дні: {count}",
   "mobile.calendarWeeklyAction": "Повторювати для цих днів тижня",
@@ -430,6 +448,7 @@ export const ukrainianMessages: Messages = {
   "mobile.calendarBulkAppliedDates": "Оброблено дати: {dates}",
   "mobile.customers": "Клієнти",
   "mobile.customerSearch": "Ім’я, телефон або електронна пошта",
+  "mobile.customerRecent": "Нещодавні візити",
   "mobile.openCustomerDetails": "Відкрити профіль клієнта",
   "mobile.customerEmpty":
     "Клієнтів поки немає. Вони з’являться тут після створення запису.",
@@ -450,6 +469,12 @@ export const ukrainianMessages: Messages = {
   "mobile.customerNoteShowMore": "Показати повністю",
   "mobile.customerNoteShowLess": "Згорнути примітку",
   "mobile.customerNote": "Примітка майстра",
+  "mobile.customerRegularDiscount": "Постійна знижка, %",
+  "mobile.customerRegularDiscountHint":
+    "Підставляється як знижка під час запису цього клієнта. У записі її можна змінити.",
+  "mobile.customerRegularDiscountSave": "Зберегти знижку",
+  "mobile.customerRegularDiscountFailed":
+    "Не вдалося зберегти знижку. Спробуйте ще раз.",
   "mobile.customerDelete": "Видалити клієнта",
   "mobile.customerDeleteConfirm":
     "Контактні дані та примітки клієнта буде видалено. Історія записів і фінансові підсумки залишаться знеособленими.",
@@ -551,6 +576,14 @@ export const ukrainianMessages: Messages = {
   "mobile.manualBookingCurrencyMismatch":
     "В одному записі можна поєднувати послуги лише в одній валюті.",
   "mobile.manualBookingTotal": "разом",
+  "mobile.manualBookingServicePrice": "Ціна для цього запису",
+  "mobile.manualBookingEditPriceHint": "Змінити ціну лише для цього запису",
+  "mobile.manualBookingDiscount": "Знижка, %",
+  "mobile.manualBookingDiscountInvalid":
+    "Знижка має бути цілим числом від 0 до 100.",
+  "mobile.manualBookingListTotal": "Ціна до знижки",
+  "mobile.manualBookingDiscountAmount": "Знижка",
+  "mobile.manualBookingFinalTotal": "Підсумкова ціна",
   "mobile.manualBookingDate": "Дата *",
   "mobile.manualBookingTime": "Вільний час *",
   "mobile.manualBookingNoSlots": "На цю дату немає вільного часу.",
@@ -567,6 +600,11 @@ export const ukrainianMessages: Messages = {
   "mobile.manualBookingCreate": "Створити запис",
   "mobile.manualBookingCreated": "Запис створено",
   "mobile.manualBookingNameRequired": "Введіть ім’я клієнта.",
+  "mobile.manualBookingPopularCustomers": "Часті клієнти",
+  "mobile.manualBookingChooseCustomer":
+    "Виберіть клієнта: знайдіть його через пошук.",
+  "mobile.manualBookingEditInCustomers":
+    "Змінити контакти клієнта можна в розділі «Клієнти».",
   "mobile.manualBookingEmailInvalid":
     "Введіть коректну адресу електронної пошти.",
   "mobile.manualBookingDateInvalid": "Виберіть коректну дату.",
@@ -618,6 +656,22 @@ export const ukrainianMessages: Messages = {
   "mobile.profileShareFailed":
     "Не вдалося відкрити меню «Поділитися». Скопіюйте посилання вище.",
   "mobile.profileWorkingHours": "Години роботи: {hours}",
+  "mobile.profileGroupBusiness": "Мій бізнес",
+  "workspace.publicPageGroup": "Публічна сторінка",
+  "workspace.publicPageHint":
+    "Показується на вашій сторінці запису. Усі поля необов’язкові.",
+  "workspace.publicAddress": "Адреса",
+  "workspace.publicAbout": "Про майстра",
+  "workspace.publicInstagram": "Instagram",
+  "workspace.publicInstagramHint": "Ваш нік, наприклад anna.nails",
+  "workspace.publicCancellationPolicy": "Умови скасування",
+  "workspace.publicNotSet": "Не вказано",
+  "workspace.publicInstagramInvalid":
+    "Введіть коректний нік Instagram: літери, цифри, крапки та підкреслення.",
+  "workspace.publicPageTooLong":
+    "Адреса: до 200 символів в один рядок. Про майстра й умови скасування: до 300.",
+  "mobile.profileGroupApp": "Застосунок",
+  "mobile.profileBookingIntervalRow": "Інтервал онлайн-запису",
   "booking.chooseServiceFirst":
     "Спершу оберіть послугу — тоді покажемо вільний час.",
   "booking.otherDate": "Інша дата",
@@ -632,6 +686,12 @@ export const ukrainianMessages: Messages = {
   "mobile.notificationsOpenSettings": "Відкрити налаштування",
   "mobile.notificationsDeniedHint":
     "Сповіщення вимкнені. Увімкніть їх у налаштуваннях iOS, щоб не пропускати нові заявки.",
+  "mobile.notificationsMorningSummary": "Ранкове зведення",
+  "mobile.notificationsMorningSummaryHint":
+    "Кількість записів на сьогодні й час першого, о 7:30",
+  "mobile.notificationsCloseDay": "Закрийте день",
+  "mobile.notificationsCloseDayHint":
+    "Вечірнє нагадування про візити без позначки",
   "mobile.paymentReceived": "Отримано за запис",
   "mobile.paymentAmountHint": "Ціна послуги",
   "mobile.paymentAmountInvalid":
@@ -796,10 +856,32 @@ export const ukrainianMessages: Messages = {
   "booking.confirm": "Підтвердити запис",
   "booking.confirmed": "Запис підтверджено",
   "booking.requestReceived": "Заявку на запис надіслано",
+  "booking.autoConfirmedNotice":
+    "Ваш запис підтверджено. Ми надіслали деталі на вашу пошту.",
   "booking.pendingConfirmation":
     "Майстер підтвердить час і зв'яжеться з вами. З питаннями звертайтеся напряму до майстра.",
   "booking.close": "Закрити",
+  "booking.autoConfirmedNoticeNoEmail":
+    "Ваш запис підтверджено. Чекаємо на вас!",
+  "booking.whatNext": "Що далі",
+  "booking.nextPending":
+    "Майстер перегляне заявку й підтвердить час, за потреби зателефонує вам.",
+  "booking.nextConfirmed":
+    "Час закріплено за вами. Додайте візит у календар, щоб не забути.",
+  "booking.nextChange":
+    "Щоб перенести або скасувати візит, зв'яжіться з майстром.",
+  "booking.addToCalendar": "Додати в календар",
+  "booking.openMap": "Відкрити на мапі",
+  "booking.bookAnother": "Записатися ще",
+  "booking.timeZoneNotice": "Час указано за часовим поясом майстра: {zone}.",
   "booking.privacyPolicy": "Політика конфіденційності",
+  "booking.metaTitle": "{name} — онлайн-запис",
+  "booking.metaDescription": "Онлайн-запис: {services}.",
+  "booking.metaDescriptionGeneric": "Запишіться онлайн: {name}.",
+  "booking.ogBookOnline": "Онлайн-запис",
+  "booking.openInMaps": "Відкрити на мапі",
+  "booking.openInstagram": "Відкрити профіль в Instagram",
+  "booking.cancellationPolicy": "Умови скасування",
   "booking.noSlots": "На цю дату немає вільного часу.",
   "booking.selectService": "Виберіть послугу, щоб побачити вільний час.",
   "booking.selectTime": "Виберіть вільний час.",
@@ -811,6 +893,36 @@ export const ukrainianMessages: Messages = {
   "booking.noSlotsForDate": "На {date} немає вільного часу.",
   "booking.requiredHint": "Поля, позначені *, обов’язкові.",
   "booking.optional": "необов’язково",
+  "booking.nearestFree": "Найближчий вільний час",
+  "booking.pick": "Обрати",
+  "booking.dayFull": "немає вільного часу",
+  "booking.nextFreeDay": "Наступний день з вільним часом",
+  "booking.noFreeTimeSoon":
+    "Найближчі три тижні вільного часу немає. Оберіть іншу дату.",
+  "booking.chooseSlot": "Оберіть дату й час",
+  "booking.stepOf": "Крок {current} з {total}",
+  "booking.back": "Назад",
+  "booking.change": "Змінити",
+  "booking.continue": "Продовжити",
+  "booking.toTime": "Обрати час",
+  "booking.recommended": "Рекомендовані",
+  "booking.allCategories": "Усі категорії",
+  "booking.priceFrom": "від {price}",
+  "booking.selectedCount": "Обрано: {count}",
+  "booking.showSelected": "Показати обрані послуги",
+  "booking.morning": "Ранок",
+  "booking.afternoon": "День",
+  "booking.evening": "Вечір",
+  "booking.addNote": "Додати коментар",
+  "booking.where": "Де",
+  "booking.searchResults": "Знайдено: {count}",
+  "booking.descriptionNoEmail":
+    "Майстер підтвердить запис і за потреби зателефонує.",
+  "booking.emailNoticeNoEmail":
+    "Використаємо лише для цього запису. Рекламних листів не буде.",
+  "booking.phoneRequired":
+    "Вкажіть телефон, щоб майстер міг з вами зв’язатися.",
+  "booking.phoneInvalid": "Введіть коректний номер телефону.",
   "booking.manageUnavailableTitle": "Це посилання недоступне",
   "booking.manageUnavailable":
     "Термін дії посилання минув або запис більше недоступний. Попросіть майстра надіслати нове посилання.",

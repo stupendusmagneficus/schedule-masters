@@ -1,0 +1,70 @@
+name: Database backup
+
+# Daily encrypted logical backup of the hosted pilot database, a stopgap while
+# the Supabase organization is on the Free plan (no automatic backups). A failed
+# run is the alert: GitHub emails the account that last changed the schedule.
+# See docs/operations/db-backups.md.
+
+on:
+  schedule:
+    - cron: "40 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: pilot
+    env:
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      DB_BACKUP_PASSPHRASE: ${{ secrets.DB_BACKUP_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require backup credentials
+        shell: bash
+        run: |
+          for name in SUPABASE_PROJECT_REF SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD DB_BACKUP_PASSPHRASE; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing pilot environment value: $name. The backup is encrypted and never uploaded in plaintext."
+              exit 1
+            fi
+          done
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+      - name: Link selected database
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Dump roles, schema and data
+        run: |
+          umask 077
+          # Stay in the repository root: the link state lives in supabase/.temp.
+          out="$RUNNER_TEMP/db-backup"
+          mkdir -p "$out"
+          supabase db dump --linked --role-only -f "$out/roles.sql"
+          supabase db dump --linked -f "$out/schema.sql"
+          supabase db dump --linked --use-copy --data-only -f "$out/data.sql"
+      - name: Encrypt backup and remove plaintext
+        run: |
+          umask 077
+          cd "$RUNNER_TEMP/db-backup"
+          tar -cf backup.tar roles.sql schema.sql data.sql
+          printf '%s' "$DB_BACKUP_PASSPHRASE" | gpg --batch --symmetric --cipher-algo AES256 --pinentry-mode loopback --passphrase-fd 0 --output "backup-$(date -u +%Y-%m-%d).tar.gpg" backup.tar
+          rm -f roles.sql schema.sql data.sql backup.tar
+          ls -l
+      - name: Upload encrypted backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ github.run_id }}
+          path: ${{ runner.temp }}/db-backup/*.tar.gpg
+          if-no-files-found: error
+          retention-days: 14

@@ -7,12 +7,20 @@ import {
   getIntlLocale,
 } from "@schedule-app/i18n";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useState } from "react";
+import {
+  type ComponentProps,
+  memo,
+  useCallback,
+  useMemo,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
   Alert,
   Linking,
   Pressable,
+  ScrollView,
+  SectionList,
   StyleSheet,
   Text,
   TextInput,
@@ -24,17 +32,27 @@ import {
   getAppointmentStatusLabel,
 } from "../../components/AppointmentStatusBadge";
 import { CustomerListRow } from "../../components/CustomerListRow";
+import { CustomerRegularDiscountField } from "../../components/CustomerRegularDiscountField";
 import { DashboardPageHeader } from "../../components/DashboardPageHeader";
 import { InfoCard } from "../../components/InfoCard";
+import {
+  formatDiscountPercent,
+  getAppointmentDiscount,
+} from "../../features/appointments/bookingPrice";
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
 import { buildCustomerPhoneUrl } from "../../features/customers/customerContact";
 import type { CustomerProfile } from "../../features/customers/customerDirectory";
-import { anonymizeCustomer } from "../../features/customers/customerDirectory";
+import {
+  anonymizeCustomer,
+  setCustomerRegularDiscount,
+} from "../../features/customers/customerDirectory";
+import { buildCustomerSections } from "../../features/customers/customerSections";
 import { useCustomerDirectory } from "../../features/customers/useCustomerDirectory";
 import { spacing } from "../../theme/spacing";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
 import type { Workspace } from "../../types";
+import { memoWhileHidden } from "./memoWhileHidden";
 import type { DashboardTabProps } from "./types";
 
 type CustomersTabProps = DashboardTabProps & {
@@ -44,10 +62,11 @@ type CustomersTabProps = DashboardTabProps & {
   readonly onCreateBooking: (customer: CustomerProfile) => void;
   readonly onSelectAppointment: (appointment: MasterAppointment) => void;
   readonly workspace: Workspace;
+  /** Hidden tabs skip re-renders (see memoWhileHidden). */
   readonly visible: boolean;
 };
 
-export function CustomersTab({
+function CustomersTabView({
   client,
   directoryRefreshVersion,
   historyRefreshVersion,
@@ -56,7 +75,6 @@ export function CustomersTab({
   onSelectAppointment,
   t,
   workspace,
-  visible,
 }: CustomersTabProps) {
   const [search, setSearch] = useState("");
   const directory = useCustomerDirectory({
@@ -67,6 +85,21 @@ export function CustomersTab({
     workspaceId: workspace.id,
   });
   const selected = directory.selectedCustomer;
+  const isSearching = search.trim().length > 0;
+  const sections = useMemo(
+    () =>
+      buildCustomerSections(
+        directory.customers,
+        getIntlLocale(locale),
+        t("mobile.customerRecent"),
+        { includeRecent: !isSearching },
+      ).map((section) => ({
+        data: section.customers,
+        key: section.key,
+        title: section.title,
+      })),
+    [directory.customers, isSearching, locale, t],
+  );
   const customerSmsUrl = selected?.phone
     ? buildCustomerPhoneUrl(selected.phone, "sms")
     : null;
@@ -98,7 +131,11 @@ export function CustomersTab({
 
   if (selected) {
     return (
-      <View style={[styles.content, !visible && styles.hidden]}>
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.pageContent}
+        keyboardDismissMode="interactive"
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${t("common.back")}: ${t("mobile.customers")}`}
@@ -183,7 +220,7 @@ export function CustomersTab({
             {t("mobile.customerBooking")}
           </Text>
         </Pressable>
-        <InfoCard>
+        <View style={styles.contactSection}>
           <Text style={styles.sectionTitle}>{t("mobile.customerContact")}</Text>
           {selected.phone ? (
             <Text style={styles.body}>{selected.phone}</Text>
@@ -196,13 +233,27 @@ export function CustomersTab({
           {!selected.phone && !selected.email ? (
             <Text style={styles.helper}>{t("mobile.customerNoContact")}</Text>
           ) : null}
+          <CustomerRegularDiscountField
+            onSave={async (percent) => {
+              if (!client) return;
+              await setCustomerRegularDiscount(
+                client,
+                workspace.id,
+                selected.id,
+                percent,
+              );
+              await directory.reloadProfile();
+            }}
+            t={t}
+            value={selected.regular_discount_percent}
+          />
           {selected.notes ? (
             <View style={styles.note}>
               <Text style={styles.label}>{t("mobile.customerNote")}</Text>
               <Text style={styles.body}>{selected.notes}</Text>
             </View>
           ) : null}
-        </InfoCard>
+        </View>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>{t("mobile.customerHistory")}</Text>
           {directory.isHistoryLoading ? (
@@ -226,8 +277,9 @@ export function CustomersTab({
           </InfoCard>
         ) : null}
         {directory.history.length > 0 ? (
-          <InfoCard style={styles.historyCard}>
+          <View style={styles.historyList}>
             {directory.history.map((visit, index) => {
+              const discount = getAppointmentDiscount(visit);
               const noteExpanded = expandedVisitNotes.has(visit.id);
               const noteCanCollapse = (visit.master_note?.length ?? 0) > 80;
 
@@ -260,13 +312,23 @@ export function CustomersTab({
                       />
                     </View>
                     <View style={styles.visitServiceRow}>
-                      <Text style={styles.body}>{visit.service_name}</Text>
-                      <Text style={styles.helper}>
+                      <Text style={[styles.body, styles.visitService]}>
+                        {visit.service_name}
+                      </Text>
+                      <Text style={[styles.helper, styles.visitPrice]}>
                         {formatCurrency(
                           visit.price_amount,
                           visit.currency,
                           locale,
                         )}
+                        {discount ? (
+                          <>
+                            <Text style={styles.visitOriginalPrice}>
+                              {` ${formatCurrency(discount.originalAmount, visit.currency, locale)}`}
+                            </Text>
+                            {` ${formatDiscountPercent(discount.percent, locale)}`}
+                          </>
+                        ) : null}
                       </Text>
                     </View>
                   </Pressable>
@@ -310,7 +372,7 @@ export function CustomersTab({
                 </View>
               );
             })}
-          </InfoCard>
+          </View>
         ) : null}
         {showDeleteConfirmation ? (
           <InfoCard style={styles.deleteConfirmation}>
@@ -347,12 +409,12 @@ export function CustomersTab({
             variant="destructive"
           />
         )}
-      </View>
+      </ScrollView>
     );
   }
 
-  return (
-    <View style={[styles.content, !visible && styles.hidden]}>
+  const listHeader = (
+    <View style={styles.listHeader}>
       <DashboardPageHeader title={t("mobile.customers")} />
       <TextInput
         accessibilityLabel={t("mobile.customerSearch")}
@@ -388,23 +450,61 @@ export function CustomersTab({
         </InfoCard>
       ) : null}
       {directory.customers.length > 0 ? (
-        <InfoCard style={styles.customerList}>
-          {directory.customers.map((customer, index) => (
-            <CustomerListRow
-              customer={customer}
-              key={customer.id}
-              locale={locale}
-              onOpen={() => directory.selectCustomer(customer)}
-              separated={index > 0}
-              t={t}
-              timeZone={workspace.timezone}
-            />
-          ))}
-        </InfoCard>
+        <View style={styles.listTopBorder} />
       ) : null}
     </View>
   );
+
+  // Full-width list like iOS Contacts: recent visits on top, then A–Z under
+  // letter headers, so the order never looks random. Rows are virtualized.
+  return (
+    <SectionList
+      automaticallyAdjustKeyboardInsets
+      contentContainerStyle={styles.listContent}
+      keyboardDismissMode="interactive"
+      keyExtractor={(customer) => customer.id}
+      ListHeaderComponent={listHeader}
+      renderItem={({ index, item }) => (
+        <CustomerRow
+          customer={item}
+          locale={locale}
+          onOpen={directory.selectCustomer}
+          separated={index > 0}
+          t={t}
+          timeZone={workspace.timezone}
+        />
+      )}
+      renderSectionHeader={({ section }) => (
+        <Text
+          accessibilityRole="header"
+          style={[
+            styles.listSectionTitle,
+            section.key === "recent" && styles.listSectionTitleRecent,
+          ]}
+        >
+          {section.title}
+        </Text>
+      )}
+      sections={sections}
+      stickySectionHeadersEnabled={false}
+    />
+  );
 }
+
+const CustomerRow = memo(function CustomerRow({
+  customer,
+  onOpen,
+  ...rest
+}: Omit<ComponentProps<typeof CustomerListRow>, "onOpen"> & {
+  readonly onOpen: (customer: CustomerProfile) => void;
+}) {
+  const open = useCallback(() => onOpen(customer), [customer, onOpen]);
+  return (
+    <View style={styles.listRow}>
+      <CustomerListRow customer={customer} onOpen={open} {...rest} />
+    </View>
+  );
+});
 
 function ErrorState({
   message,
@@ -458,12 +558,12 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   body: { ...typography.body, color: colors.primaryText },
-  content: { gap: spacing.section },
   customerHeading: {
     alignItems: "center",
     flexDirection: "row",
     gap: spacing.control,
   },
+  contactSection: { gap: 4 },
   contactActions: { flexDirection: "row", gap: 4 },
   deleteActions: {
     flexDirection: "row",
@@ -480,7 +580,28 @@ const styles = StyleSheet.create({
     minHeight: 44,
     minWidth: 44,
   },
-  customerList: { gap: 0, padding: 0 },
+  listRow: { paddingHorizontal: spacing.page - 12 },
+  listContent: { paddingBottom: 144 },
+  listHeader: { gap: spacing.section, padding: spacing.page, paddingBottom: 0 },
+  listTopBorder: {
+    borderTopColor: colors.borderSubtle,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginHorizontal: -spacing.page,
+  },
+  pageContent: {
+    gap: spacing.section,
+    padding: spacing.page,
+    paddingBottom: 144,
+  },
+  listSectionTitle: {
+    ...typography.label,
+    color: colors.secondaryText,
+    fontWeight: "700",
+    paddingBottom: 4,
+    paddingHorizontal: spacing.page,
+    paddingTop: 16,
+  },
+  listSectionTitleRecent: { color: colors.accent },
   error: { ...typography.body, color: colors.danger, marginBottom: 8 },
   eyebrow: {
     color: colors.accent,
@@ -490,7 +611,6 @@ const styles = StyleSheet.create({
   },
   helper: { ...typography.body, color: colors.secondaryText },
   header: { flex: 1, gap: 2, minWidth: 0 },
-  hidden: { display: "none" },
   label: { ...typography.label, color: colors.secondaryText, marginBottom: 4 },
   note: {
     borderTopColor: colors.borderSubtle,
@@ -538,7 +658,14 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   title: { ...typography.heading, color: colors.primaryText },
-  historyCard: { gap: 0, paddingVertical: 4 },
+  historyList: {
+    borderBottomColor: colors.borderSubtle,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.borderSubtle,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginHorizontal: -spacing.page,
+    paddingHorizontal: spacing.page,
+  },
   noteToggle: {
     alignSelf: "flex-start",
     justifyContent: "center",
@@ -551,6 +678,7 @@ const styles = StyleSheet.create({
   },
   visitDate: { ...typography.label, color: colors.primaryText, flexShrink: 1 },
   visitNote: { gap: 2, paddingTop: 4 },
+  visitService: { flex: 1, flexShrink: 1 },
   visitHeading: {
     alignItems: "center",
     flexDirection: "row",
@@ -558,6 +686,8 @@ const styles = StyleSheet.create({
     gap: 8,
     justifyContent: "space-between",
   },
+  visitOriginalPrice: { textDecorationLine: "line-through" },
+  visitPrice: { flexShrink: 0 },
   visitRow: { gap: 4, paddingVertical: 8 },
   visitRowSeparated: {
     borderTopColor: colors.borderSubtle,
@@ -571,3 +701,5 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
 });
+
+export const CustomersTab = memoWhileHidden(CustomersTabView);

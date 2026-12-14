@@ -1,12 +1,32 @@
 // biome-ignore-all lint/suspicious/noUndeclaredEnvVars: standalone opt-in test, not a Turbo task.
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { createSupabaseClient } from "../../packages/api/src/supabase/client";
 import {
   createAuthenticatedTestUser,
   createSupabaseAdminTestClient,
 } from "../../packages/api/src/supabase.integration.helpers";
 import { formatCurrency } from "../../packages/i18n/src/index";
+
+// Tapping a calendar slot opens the "Choose a start time" sheet, which has its
+// own "New booking" button. The calendar also has a floating "New booking"
+// button, and `.last()` only picks the sheet's button once the sheet is mounted.
+// On a slow runner the click used to bind to the floating button just before
+// the sheet covered it, so wait for the sheet and click inside it.
+async function openNewBookingFromSlot(masterPage: Page, time: string) {
+  await masterPage
+    .getByRole("button", {
+      name: new RegExp(`${time}, Tap to create a booking`),
+    })
+    .click();
+  await expect(
+    masterPage.getByRole("heading", { name: "Choose a start time" }),
+  ).toBeVisible();
+  await masterPage
+    .getByRole("button", { name: "New booking", exact: true })
+    .last()
+    .click();
+}
 
 test("master manages bookings and a working day with a real backend", async ({
   page,
@@ -89,13 +109,14 @@ test("master manages bookings and a working day with a real backend", async ({
     await expect(
       page.getByRole("heading", { name: "Browser Test Studio" }),
     ).toBeVisible();
-    await page
-      .locator(".service-option")
-      .filter({ hasText: "Pedicure" })
-      .click();
-    await expect(page.locator(".selected-services-summary")).toContainText(
-      "1 h",
-    );
+    for (const serviceName of ["Manicure", "Pedicure"]) {
+      await page
+        .locator(".service-option")
+        .filter({ hasText: serviceName })
+        .click();
+    }
+    await expect(page.locator(".booking-action-bar")).toContainText("1 h");
+    await page.getByRole("button", { name: "Choose a time" }).click();
     await page.getByLabel("Choose a date").fill(today);
     const slotsResponse = page.waitForResponse((response) => {
       if (
@@ -111,7 +132,9 @@ test("master manages bookings and a working day with a real backend", async ({
     await expect(slot).toBeVisible();
     await slot.click();
     await expect(slot).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Continue" }).click();
     await page.getByLabel("Name").fill("Test customer");
+    await page.getByLabel("Phone").fill("+420 777 123 456");
     await page
       .getByRole("textbox", { name: /Email/ })
       .fill(`${slug}-customer@example.test`);
@@ -161,9 +184,8 @@ test("master manages bookings and a working day with a real backend", async ({
       .getByRole("button", { name: "Confirm", exact: true })
       .click();
     expect((await decisionResponse).status()).toBe(200);
-    await expect(
-      masterPage.getByText("There are no new requests yet."),
-    ).toBeVisible();
+    // The last request is decided, so the list closes by itself.
+    await expect(masterPage.getByRole("dialog")).toHaveCount(0);
     const confirmed = await admin
       .from("appointments")
       .select("status")
@@ -182,9 +204,6 @@ test("master manages bookings and a working day with a real backend", async ({
           Date.parse(item.starts_at) === Date.parse(appointment.starts_at),
       ),
     ).toBe(false);
-    await masterPage
-      .getByRole("button", { name: "Close", exact: true })
-      .click();
     await masterPage
       .getByRole("tab", { name: "Calendar", exact: true })
       .click();
@@ -225,19 +244,12 @@ test("master manages bookings and a working day with a real backend", async ({
       ),
     ).toBe(true);
 
+    // Nobody on the waiting list matches, so no empty matches screen opens.
     await expect(
-      masterPage.getByText("No clients match this time."),
+      masterPage.getByText("Booking status updated", { exact: true }),
     ).toBeVisible();
-    await masterPage
-      .getByRole("button", { name: "Close", exact: true })
-      .click();
-    await masterPage
-      .getByRole("button", { name: /08:00, Tap to create a booking/ })
-      .click();
-    await masterPage
-      .getByRole("button", { name: "New booking", exact: true })
-      .last()
-      .click();
+    await expect(masterPage.getByRole("dialog")).toHaveCount(0);
+    await openNewBookingFromSlot(masterPage, "08:00");
     // No service is preselected; the master picks both.
     await masterPage.getByRole("button", { name: /Add service/ }).click();
     await masterPage
@@ -445,13 +457,7 @@ test("master manages bookings and a working day with a real backend", async ({
         (item) => localTime(item.starts_at) === "14:00",
       ),
     ).toBe(true);
-    await masterPage
-      .getByRole("button", { name: /10:00, Tap to create a booking/ })
-      .click();
-    await masterPage
-      .getByRole("button", { name: "New booking", exact: true })
-      .last()
-      .click();
+    await openNewBookingFromSlot(masterPage, "10:00");
     await masterPage.getByRole("button", { name: /Add service/ }).click();
     await masterPage
       .getByRole("button", { name: /Manicure/ })
@@ -599,6 +605,9 @@ test("master manages bookings and a working day with a real backend", async ({
       }
       await day.click();
     }
+    await masterPage
+      .getByRole("button", { name: "Actions", exact: true })
+      .click();
     await masterPage
       .getByRole("button", { name: "Close working days: 2", exact: true })
       .click();

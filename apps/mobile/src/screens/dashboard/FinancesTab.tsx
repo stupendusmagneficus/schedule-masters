@@ -33,6 +33,7 @@ import { spacing } from "../../theme/spacing";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
 import type { Workspace } from "../../types";
+import { memoWhileHidden } from "./memoWhileHidden";
 import type { DashboardTabProps } from "./types";
 
 type FinancesTabProps = DashboardTabProps & {
@@ -44,7 +45,7 @@ type FinancesTabProps = DashboardTabProps & {
   readonly workspace: Workspace;
 };
 
-export function FinancesTab({
+function FinancesTabView({
   client,
   defaultCurrency,
   demoData,
@@ -613,3 +614,5 @@ const styles = StyleSheet.create({
   },
   chartWeek: { ...typography.caption, color: colors.secondaryText },
 });
+
+export const FinancesTab = memoWhileHidden(FinancesTabView);

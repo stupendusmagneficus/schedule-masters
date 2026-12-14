@@ -37,6 +37,9 @@ export default defineConfig({
     // Bound each action and response wait so a stuck step fails with its own
     // line in the CI log instead of only "Test timeout exceeded".
     actionTimeout: 20_000,
+    // CI uploads test-results/ when this suite fails, so a red run can be
+    // replayed instead of guessed at.
+    trace: "retain-on-failure",
   },
   webServer: [
     {

@@ -4,10 +4,13 @@ export type ApiBoundary = {
 
 export type {
   MasterPushPlatform,
+  MasterPushPreferences,
   RegisterMasterPushDeviceInput,
 } from "./masterPush";
 export {
+  getMasterPushPreferences,
   registerMasterPushDevice,
+  setMasterPushPreferences,
   unregisterMasterPushDevice,
 } from "./masterPush";
 export type {
@@ -46,6 +49,12 @@ export type PublicBookingContext = {
     readonly name: string;
     readonly slug: string;
     readonly timezone: string;
+    /** Optional public page details, plain text; null when not set. */
+    readonly about: string | null;
+    readonly address: string | null;
+    readonly cancellationPolicy: string | null;
+    /** Instagram handle without "@". */
+    readonly instagram: string | null;
   };
   readonly services: PublicBookingService[];
 };
@@ -93,6 +102,10 @@ export function parsePublicBookingContext(
       name: workspace.name,
       slug: workspace.slug,
       timezone: workspace.timezone,
+      about: optionalText(workspace.about),
+      address: optionalText(workspace.address),
+      cancellationPolicy: optionalText(workspace.cancellationPolicy),
+      instagram: optionalText(workspace.instagram),
     },
     services: services.map((service) => {
       const item = service as Record<string, unknown>;
@@ -122,6 +135,10 @@ export function parsePublicBookingContext(
       };
     }),
   };
+}
+
+function optionalText(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value : null;
 }
 
 export function parseServiceTranslations(value: unknown): ServiceTranslations {
