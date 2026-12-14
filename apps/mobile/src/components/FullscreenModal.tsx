@@ -1,10 +1,19 @@
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import type { ReactNode } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "../theme/tokens";
 import { typography } from "../theme/typography";
+import { KeyboardDismissBar, useKeyboardVisible } from "./KeyboardDismissBar";
 import { useModalDismissed } from "./useModalDismissed";
 
 type FullscreenModalProps = {
@@ -35,6 +44,7 @@ export function FullscreenModal({
 }: FullscreenModalProps) {
   const handleDismiss = useModalDismissed(visible, onDismissed);
   const isBackNavigation = closeIcon === "chevron-left";
+  const keyboardVisible = useKeyboardVisible();
 
   return (
     <Modal
@@ -79,8 +89,22 @@ export function FullscreenModal({
               ) : null}
             </View>
           </View>
-          <View style={styles.content}>{children}</View>
-          {footer ? <View style={styles.footer}>{footer}</View> : null}
+          {/* The footer (Continue, Save) rides above the keyboard, so a
+              master can tap it without closing the keyboard first. */}
+          <KeyboardAvoidingView
+            behavior={Platform.OS === "ios" ? "padding" : undefined}
+            style={styles.content}
+          >
+            <View style={styles.content}>{children}</View>
+            {keyboardVisible ? <KeyboardDismissBar /> : null}
+            {footer ? (
+              <View
+                style={[styles.footer, keyboardVisible && styles.footerCompact]}
+              >
+                {footer}
+              </View>
+            ) : null}
+          </KeyboardAvoidingView>
         </SafeAreaView>
       </SafeAreaProvider>
     </Modal>
@@ -132,6 +156,8 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     padding: 16,
   },
+  // The bottom safe area is under the keyboard while it is open.
+  footerCompact: { paddingBottom: 8, paddingTop: 8 },
   header: {
     alignItems: "center",
     backgroundColor: colors.surface,
