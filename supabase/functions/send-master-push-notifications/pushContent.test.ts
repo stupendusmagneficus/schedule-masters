@@ -44,7 +44,13 @@ Deno.test("falls back to UTC for an unknown timezone", () => {
 Deno.test("has a title for every locale and event, and a compact body", () => {
   for (const locale of pushLocales) {
     for (const event of pushEvents) {
-      if (event === "morning_summary" || event === "close_day") continue;
+      if (
+        event === "morning_summary" ||
+        event === "close_day" ||
+        event === "unclosed_reminder"
+      ) {
+        continue;
+      }
       const content = createPushContent({
         customerName: "Anna",
         event,
@@ -215,4 +221,34 @@ Deno.test("says an automatically confirmed booking is confirmed, not a request",
     createPushContent({ ...input, event: "new_request" }).title,
     "New booking request",
   );
+});
+
+Deno.test("unclosed reminder: count of past visits and the oldest date", () => {
+  const bodies = {
+    en: "4 visits from past days without a status · since 9.12",
+    cz: "4 návštěvy z minulých dnů bez označení · od 9.12",
+    sk: "4 návštevy z minulých dní bez označenia · od 9.12",
+    ru: "4 визита с прошлых дней без отметки · с 9.12",
+    uk: "4 візити з минулих днів без позначки · з 9.12",
+  } as const;
+  for (const locale of pushLocales) {
+    const content = createPushContent({
+      ...day,
+      event: "unclosed_reminder",
+      locale,
+      oldestDate: "2026-12-09",
+      unclosedCount: 4,
+    });
+    assert.equal(content.body, bodies[locale]);
+    assert.ok(!content.body.includes("Anna"));
+  }
+  const ru = createPushContent({
+    ...day,
+    event: "unclosed_reminder",
+    locale: "ru",
+    oldestDate: null,
+    unclosedCount: 1,
+  });
+  assert.equal(ru.title, "Незакрытые визиты");
+  assert.equal(ru.body, "1 визит с прошлых дней без отметки");
 });

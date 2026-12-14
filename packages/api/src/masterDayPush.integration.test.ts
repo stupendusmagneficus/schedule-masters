@@ -436,6 +436,127 @@ describe("master day pushes", () => {
     },
   );
 
+  contract(
+    "reminds about past unclosed visits from day 3, at most every 3 days",
+    async () => {
+      const f = await fixture();
+      try {
+        await f.register();
+        // Thu 2030-01-10 and Sat 2030-01-12 left 'confirmed'; one completed.
+        const oldest = await f.appointment(
+          "2030-01-10T08:00:00Z",
+          "2030-01-10T08:30:00Z",
+          "confirmed",
+        );
+        const newer = await f.appointment(
+          "2030-01-12T08:00:00Z",
+          "2030-01-12T08:30:00Z",
+          "confirmed",
+        );
+        await f.appointment(
+          "2030-01-11T08:00:00Z",
+          "2030-01-11T08:30:00Z",
+          "completed",
+        );
+        // Older than 30 days: ignored.
+        await f.appointment(
+          "2029-12-01T08:00:00Z",
+          "2029-12-01T08:30:00Z",
+          "confirmed",
+        );
+        const before = await f.statuses();
+        const reminders = async () =>
+          (await f.rows()).filter((r) => r.event === "unclosed_reminder");
+
+        // Sun 01-12: the oldest visit is only 2 days old.
+        await f.enqueue("2030-01-12T09:00:00Z");
+        expect(await reminders()).toHaveLength(0);
+
+        // Mon 01-13: 3 days old, but before 10:00 local (09:00Z).
+        await f.enqueue("2030-01-13T08:45:00Z");
+        expect(await reminders()).toHaveLength(0);
+        await f.enqueue("2030-01-13T09:00:00Z");
+        await f.enqueue("2030-01-13T09:15:00Z");
+        expect(await reminders()).toHaveLength(1);
+
+        const [prepared] = await f.prepareAll("2030-01-13T09:01:00Z");
+        expect(prepared).toMatchObject({
+          deliver: true,
+          event: "unclosed_reminder",
+          localDate: "2030-01-13",
+          oldestDate: "2030-01-10",
+          unclosedCount: 2,
+        });
+        expect(JSON.stringify(prepared)).not.toContain("Secret Client");
+        await f.admin
+          .from("master_push_outbox")
+          .update({ status: "sent", finalized_at: new Date().toISOString() })
+          .eq("workspace_id", f.workspaceId);
+
+        // Next two days: still unclosed, but within the 3-day interval.
+        await f.enqueue("2030-01-14T09:00:00Z");
+        await f.enqueue("2030-01-15T09:00:00Z");
+        expect(await reminders()).toHaveLength(1);
+        // Thu 01-16: reminded again.
+        await f.enqueue("2030-01-16T09:00:00Z");
+        expect(await reminders()).toHaveLength(2);
+
+        // The master closes both visits before delivery: superseded.
+        await f.admin
+          .from("appointments")
+          .update({ status: "completed" })
+          .in("id", [oldest, newer]);
+        const [late] = await f.prepareAll("2030-01-16T09:01:00Z");
+        expect(late).toEqual({ deliver: false });
+        await f.enqueue("2030-01-19T09:00:00Z");
+        expect(await reminders()).toHaveLength(2);
+        expect(
+          (await f.statuses()).filter(
+            (row) => row.id !== oldest && row.id !== newer,
+          ),
+        ).toEqual(
+          before.filter((row) => row.id !== oldest && row.id !== newer),
+        );
+      } finally {
+        await f.cleanup();
+      }
+    },
+  );
+
+  contract(
+    "the unclosed reminder follows the close-day switch and is never late",
+    async () => {
+      const f = await fixture();
+      try {
+        await f.register();
+        await f.appointment(
+          "2030-01-10T08:00:00Z",
+          "2030-01-10T08:30:00Z",
+          "confirmed",
+        );
+        // After 20:00 local nothing new is queued.
+        await f.enqueue("2030-01-14T19:15:00Z");
+        expect(
+          (await f.rows()).filter((r) => r.event === "unclosed_reminder"),
+        ).toHaveLength(0);
+        // Queued in time, delivered after 21:00 local: superseded.
+        await f.enqueue("2030-01-14T09:00:00Z");
+        const [late] = await f.prepareAll("2030-01-14T20:05:00Z");
+        expect(late).toEqual({ deliver: false });
+
+        await setMasterPushPreferences(f.owner.client, f.workspaceId, {
+          closeDay: false,
+        });
+        await f.enqueue("2030-01-17T09:00:00Z");
+        expect(
+          (await f.rows()).filter((r) => r.event === "unclosed_reminder"),
+        ).toHaveLength(1);
+      } finally {
+        await f.cleanup();
+      }
+    },
+  );
+
   contract("respects the per-master switches (default on)", async () => {
     const f = await fixture();
     try {

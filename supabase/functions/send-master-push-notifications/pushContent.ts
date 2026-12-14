@@ -5,7 +5,8 @@ export type PushEvent =
   | "customer_cancelled"
   | "customer_confirmed"
   | "morning_summary"
-  | "close_day";
+  | "close_day"
+  | "unclosed_reminder";
 
 export type PushContentInput = {
   readonly confirmedCount?: number;
@@ -13,6 +14,8 @@ export type PushContentInput = {
   readonly event: PushEvent;
   readonly firstStartsAt?: string | null;
   readonly locale: PushLocale;
+  /** Oldest local date (YYYY-MM-DD) with an unclosed visit. */
+  readonly oldestDate?: string | null;
   readonly pendingCount?: number;
   readonly serviceName: string | null;
   readonly startsAt: string;
@@ -36,6 +39,7 @@ export const pushEvents: readonly PushEvent[] = [
   "customer_confirmed",
   "morning_summary",
   "close_day",
+  "unclosed_reminder",
 ];
 
 const titles: Record<PushLocale, Record<PushEvent, string>> = {
@@ -46,6 +50,7 @@ const titles: Record<PushLocale, Record<PushEvent, string>> = {
     customer_confirmed: "Client confirmed a booking",
     morning_summary: "Morning summary",
     close_day: "Close the day",
+    unclosed_reminder: "Unclosed visits",
   },
   cz: {
     new_request: "Nová žádost o rezervaci",
@@ -54,6 +59,7 @@ const titles: Record<PushLocale, Record<PushEvent, string>> = {
     customer_confirmed: "Klient potvrdil rezervaci",
     morning_summary: "Ranní přehled",
     close_day: "Uzavřete den",
+    unclosed_reminder: "Neuzavřené návštěvy",
   },
   sk: {
     new_request: "Nová žiadosť o rezerváciu",
@@ -62,6 +68,7 @@ const titles: Record<PushLocale, Record<PushEvent, string>> = {
     customer_confirmed: "Klient potvrdil rezerváciu",
     morning_summary: "Ranný prehľad",
     close_day: "Uzavrite deň",
+    unclosed_reminder: "Neuzavreté návštevy",
   },
   ru: {
     new_request: "Новая заявка",
@@ -70,6 +77,7 @@ const titles: Record<PushLocale, Record<PushEvent, string>> = {
     customer_confirmed: "Клиент подтвердил запись",
     morning_summary: "Утренняя сводка",
     close_day: "Закройте день",
+    unclosed_reminder: "Незакрытые визиты",
   },
   uk: {
     new_request: "Нова заявка",
@@ -78,6 +86,7 @@ const titles: Record<PushLocale, Record<PushEvent, string>> = {
     customer_confirmed: "Клієнт підтвердив запис",
     morning_summary: "Ранкове зведення",
     close_day: "Закрийте день",
+    unclosed_reminder: "Незакриті візити",
   },
 };
 
@@ -186,6 +195,21 @@ const withoutMark: Record<PushLocale, string> = {
   uk: "без позначки",
 };
 
+const fromPastDays: Record<PushLocale, string> = {
+  en: "from past days without a status",
+  cz: "z minulých dnů bez označení",
+  sk: "z minulých dní bez označenia",
+  ru: "с прошлых дней без отметки",
+  uk: "з минулих днів без позначки",
+};
+const since: Record<PushLocale, string> = {
+  en: "since",
+  cz: "od",
+  sk: "od",
+  ru: "с",
+  uk: "з",
+};
+
 function plural(count: number, locale: PushLocale, forms: PluralForms) {
   if (locale === "en") return count === 1 ? forms[0] : forms[2];
   const tens = count % 100;
@@ -231,6 +255,23 @@ function closeDayBody(input: PushContentInput): string {
   return `${count} ${plural(count, input.locale, visitForms[input.locale])} ${withoutMark[input.locale]}`;
 }
 
+/** "2026-12-11" -> "11.12"; anything else -> "". */
+function formatLocalDate(value: string | null | undefined): string {
+  const match = /^\d{4}-(\d{2})-(\d{2})$/u.exec(value ?? "");
+  return match ? `${Number(match[2])}.${Number(match[1])}` : "";
+}
+
+function unclosedReminderBody(input: PushContentInput): string {
+  const { locale } = input;
+  const count = Math.max(0, Math.floor(input.unclosedCount ?? 0));
+  const parts = [
+    `${count} ${plural(count, locale, visitForms[locale])} ${fromPastDays[locale]}`,
+  ];
+  const oldest = formatLocalDate(input.oldestDate);
+  if (oldest) parts.push(`${since[locale]} ${oldest}`);
+  return parts.join(" · ");
+}
+
 function clean(value: string | null): string {
   const text = (value ?? "").replace(/\s+/g, " ").trim();
   return text.length > maxPartLength
@@ -249,6 +290,12 @@ export function createPushContent(input: PushContentInput): PushContent {
   if (input.event === "close_day") {
     return {
       body: closeDayBody(input),
+      title: titles[input.locale][input.event],
+    };
+  }
+  if (input.event === "unclosed_reminder") {
+    return {
+      body: unclosedReminderBody(input),
       title: titles[input.locale][input.event],
     };
   }
