@@ -32,7 +32,10 @@ import {
   isCancelledAppointmentStatus,
 } from "../../features/calendar/visibleAppointments";
 import { formatAmountsByCurrency } from "../../features/finance/formatAmountsByCurrency";
-import { sumReceivedRevenueByCurrency } from "../../features/finance/todayRevenue";
+import {
+  sumExpectedRevenueByCurrency,
+  sumReceivedRevenueByCurrency,
+} from "../../features/finance/todayRevenue";
 import { spacing } from "../../theme/spacing";
 import { colors } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
@@ -124,6 +127,20 @@ function TodayTabView({
     : sumReceivedRevenueByCurrency(masterAppointments);
   const receivedRevenue = formatAmountsByCurrency(
     receivedRevenueByCurrency,
+    locale,
+    defaultCurrency,
+  );
+  // The morning reads "0 received" otherwise; the expected total tells the
+  // master what the day should bring.
+  const expectedRevenue = formatAmountsByCurrency(
+    demoData
+      ? {
+          [defaultCurrency]: demoAppointments.reduce(
+            (sum, appointment) => sum + appointment.priceAmount,
+            0,
+          ),
+        }
+      : sumExpectedRevenueByCurrency(masterAppointments),
     locale,
     defaultCurrency,
   );
@@ -233,6 +250,12 @@ function TodayTabView({
               label: t("mobile.receivedRevenue"),
               tone: "accent",
               value: summaryLoading ? "—" : receivedRevenue,
+              caption: summaryLoading
+                ? undefined
+                : t("mobile.todayExpectedRevenue").replace(
+                    "{amount}",
+                    expectedRevenue,
+                  ),
             },
           ]}
         />

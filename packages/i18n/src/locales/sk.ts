@@ -619,6 +619,7 @@ export const slovakMessages: Messages = {
   "mobile.bookings": "Rezervácie",
   "mobile.expectedRevenue": "Očakávaný príjem",
   "mobile.receivedRevenue": "Prijaté",
+  "mobile.todayExpectedRevenue": "Očakávané {amount}",
   "mobile.finances": "Financie",
   "mobile.financeSummaryTitle": "Finančný prehľad",
   "mobile.financeMonthlyRange": "Mesiac",

@@ -619,6 +619,7 @@ export const ukrainianMessages: Messages = {
   "mobile.bookings": "Записи",
   "mobile.expectedRevenue": "Очікуваний дохід",
   "mobile.receivedRevenue": "Отримано",
+  "mobile.todayExpectedRevenue": "Очікується {amount}",
   "mobile.finances": "Фінанси",
   "mobile.financeSummaryTitle": "Фінансовий огляд",
   "mobile.financeMonthlyRange": "Місяць",

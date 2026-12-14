@@ -519,6 +519,7 @@ export type MessageKey =
   | "mobile.bookings"
   | "mobile.expectedRevenue"
   | "mobile.receivedRevenue"
+  | "mobile.todayExpectedRevenue"
   | "mobile.finances"
   | "mobile.financeSummaryTitle"
   | "mobile.financeIncome"
@@ -1415,6 +1416,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.bookings": "Записи",
     "mobile.expectedRevenue": "Ожидаемая выручка",
     "mobile.receivedRevenue": "Получено",
+    "mobile.todayExpectedRevenue": "Ожидается {amount}",
     "mobile.finances": "Финансы",
     "mobile.financeSummaryTitle": "Финансовая сводка",
     "mobile.financeMonthlyRange": "Месяц",
@@ -2358,6 +2360,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.bookings": "Rezervace",
     "mobile.expectedRevenue": "Očekávané tržby",
     "mobile.receivedRevenue": "Přijato",
+    "mobile.todayExpectedRevenue": "Očekáváno {amount}",
     "mobile.finances": "Finance",
     "mobile.financeSummaryTitle": "Finanční přehled",
     "mobile.financeMonthlyRange": "Měsíc",
@@ -3301,6 +3304,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.bookings": "Bookings",
     "mobile.expectedRevenue": "Expected revenue",
     "mobile.receivedRevenue": "Received",
+    "mobile.todayExpectedRevenue": "Expected {amount}",
     "mobile.finances": "Finances",
     "mobile.financeSummaryTitle": "Financial overview",
     "mobile.financeMonthlyRange": "Month",
