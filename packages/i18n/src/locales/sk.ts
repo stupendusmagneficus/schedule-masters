@@ -775,12 +775,20 @@ export const slovakMessages: Messages = {
   "mobile.serviceAllCategories": "Všetky",
   "mobile.serviceUncategorized": "Bez kategórie",
   "mobile.serviceDescription": "Popis",
-  "mobile.serviceDuration": "Trvanie v minútach *",
+  "mobile.serviceDuration": "Trvanie *",
   "mobile.servicePrice": "Cena *",
   "mobile.serviceCurrency": "Mena *",
   "mobile.serviceBufferBefore": "Prestávka pred, minúty",
   "mobile.serviceBufferAfter": "Prestávka po, minúty",
-  "mobile.serviceSortOrder": "Poradie",
+  "mobile.serviceSortOrder": "Poradie v zozname",
+  "mobile.serviceSectionMain": "Základné údaje",
+  "mobile.serviceSectionTimePrice": "Čas a cena",
+  "mobile.serviceSectionMore": "Ďalšie",
+  "mobile.serviceSortOrderHint":
+    "Čím menšie číslo, tým vyššie je služba v zozname pre klientov.",
+  "mobile.serviceBufferHint":
+    "Prestávka pred a po zaberá čas v kalendári, ale klient ju nevidí a neplatí za ňu.",
+  "mobile.serviceCategoryNewPlaceholder": "Alebo zadajte novú kategóriu",
   "mobile.serviceSourceLanguage": "Jazyk pôvodného názvu",
   "mobile.serviceTranslationReviewHint":
     "AI sa môže mýliť alebo zmeniť význam. Každý preklad pred uložením skontrolujte a podľa potreby upravte. Názov, popis a kategória sa odosielajú službe OpenAI; používanie API môže byť účtované samostatne.",

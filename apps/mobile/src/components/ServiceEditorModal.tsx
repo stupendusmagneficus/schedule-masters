@@ -1,6 +1,6 @@
 import type { ServiceLocale } from "@schedule-app/api";
 import type { MessageKey, SupportedLocale } from "@schedule-app/i18n";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -211,28 +211,17 @@ export function ServiceEditorModal({
           keyboardShouldPersistTaps="handled"
           pointerEvents={isTranslating ? "none" : "auto"}
         >
-          <Text style={styles.description}>
-            {t("mobile.servicesDescription")}
-          </Text>
-          <Field
-            error={validationError === "name"}
-            label={t("mobile.serviceName")}
-            onChangeText={(name) => updateDraft({ name })}
-            value={draft.name}
-          />
-          <View style={styles.categoryField}>
-            <Text style={styles.label}>{t("mobile.serviceCategory")}</Text>
-            {categories.length > 0 ? (
-              <>
-                <Text style={styles.categoryHint}>
-                  {t("mobile.serviceCategoryHint")}
-                </Text>
-                <ScrollView
-                  contentContainerStyle={styles.categoryOptions}
-                  horizontal
-                  keyboardShouldPersistTaps="handled"
-                  showsHorizontalScrollIndicator={false}
-                >
+          <Section title={t("mobile.serviceSectionMain")}>
+            <Field
+              error={validationError === "name"}
+              label={t("mobile.serviceName")}
+              onChangeText={(name) => updateDraft({ name })}
+              value={draft.name}
+            />
+            <View style={styles.field}>
+              <Text style={styles.label}>{t("mobile.serviceCategory")}</Text>
+              {categories.length > 0 ? (
+                <View style={styles.chips}>
                   {categories.map((category) => {
                     const selected =
                       draft.category.trim().toLocaleLowerCase() ===
@@ -243,15 +232,12 @@ export function ServiceEditorModal({
                         accessibilityState={{ selected }}
                         key={category}
                         onPress={() => updateDraft({ category })}
-                        style={[
-                          styles.categoryOption,
-                          selected && styles.categoryOptionSelected,
-                        ]}
+                        style={[styles.chip, selected && styles.chipSelected]}
                       >
                         <Text
                           style={[
-                            styles.categoryOptionText,
-                            selected && styles.categoryOptionTextSelected,
+                            styles.chipText,
+                            selected && styles.chipTextSelected,
                           ]}
                         >
                           {category}
@@ -259,83 +245,112 @@ export function ServiceEditorModal({
                       </Pressable>
                     );
                   })}
-                </ScrollView>
-              </>
-            ) : null}
-            <TextInput
-              accessibilityLabel={t("mobile.serviceCategory")}
-              autoCapitalize="sentences"
-              onChangeText={(category) => updateDraft({ category })}
-              placeholder={t("mobile.serviceCategoryPlaceholder")}
-              placeholderTextColor={colors.secondaryText}
-              style={styles.input}
-              value={draft.category}
-            />
-          </View>
-          <Field
-            error={validationError === "description"}
-            label={t("mobile.serviceDescription")}
-            multiline
-            onChangeText={(description) => updateDraft({ description })}
-            value={draft.description}
-          />
-          <View style={styles.translationSection}>
-            <Text style={styles.label}>
-              {t("mobile.serviceTranslationsTitle")}
-            </Text>
-            <Text style={styles.categoryHint}>
-              {t("mobile.serviceTranslationReviewHint")}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: showTranslations }}
-              onPress={() => setShowTranslations((current) => !current)}
-              style={styles.translationToggle}
-            >
-              <Text style={styles.categoryOptionText}>
-                {t(
-                  showTranslations
-                    ? "mobile.serviceTranslationsHide"
-                    : "mobile.serviceTranslationsShow",
+                </View>
+              ) : null}
+              <TextInput
+                accessibilityLabel={t("mobile.serviceCategory")}
+                autoCapitalize="sentences"
+                onChangeText={(category) => updateDraft({ category })}
+                placeholder={t(
+                  categories.length > 0
+                    ? "mobile.serviceCategoryNewPlaceholder"
+                    : "mobile.serviceCategoryPlaceholder",
                 )}
-              </Text>
-            </Pressable>
-            {showTranslations ? (
-              <>
-                <Text style={styles.categoryHint}>
-                  {t("mobile.serviceSourceLanguage")}
-                </Text>
-                <View style={styles.localeOptions}>
-                  {serviceLocales.map((option) => (
+                placeholderTextColor={colors.secondaryText}
+                style={styles.input}
+                value={draft.category}
+              />
+            </View>
+            <Field
+              error={validationError === "description"}
+              label={t("mobile.serviceDescription")}
+              multiline
+              onChangeText={(description) => updateDraft({ description })}
+              value={draft.description}
+            />
+          </Section>
+          <Section title={t("mobile.serviceSectionTimePrice")}>
+            <View style={styles.row}>
+              <View style={styles.rowField}>
+                <DurationPickerField
+                  error={validationError === "durationMinutes"}
+                  label={t("mobile.serviceDuration")}
+                  locale={locale}
+                  onChange={(durationMinutes) =>
+                    updateDraft({ durationMinutes })
+                  }
+                  t={t}
+                  value={draft.durationMinutes}
+                />
+              </View>
+              <View style={styles.rowField}>
+                <Field
+                  error={validationError === "priceAmount"}
+                  keyboardType="decimal-pad"
+                  label={t("mobile.servicePrice")}
+                  onChangeText={(priceAmount) => updateDraft({ priceAmount })}
+                  value={draft.priceAmount}
+                />
+              </View>
+            </View>
+            <View style={styles.field}>
+              <Text style={styles.label}>{t("mobile.serviceCurrency")}</Text>
+              <View accessibilityRole="radiogroup" style={styles.chips}>
+                {serviceCurrencies.map((currency) => {
+                  const selected =
+                    draft.currency.trim().toUpperCase() === currency;
+                  return (
                     <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{
-                        selected: draft.sourceLocale === option.locale,
-                      }}
-                      key={option.locale}
-                      onPress={() =>
-                        updateDraft({ sourceLocale: option.locale })
-                      }
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      key={currency}
+                      onPress={() => updateDraft({ currency })}
                       style={[
-                        styles.categoryOption,
-                        draft.sourceLocale === option.locale &&
-                          styles.categoryOptionSelected,
+                        styles.chip,
+                        selected && styles.chipSelected,
+                        validationError === "currency" && styles.inputError,
                       ]}
                     >
                       <Text
                         style={[
-                          styles.categoryOptionText,
-                          draft.sourceLocale === option.locale &&
-                            styles.categoryOptionTextSelected,
+                          styles.chipText,
+                          selected && styles.chipTextSelected,
                         ]}
                       >
-                        {option.label}
+                        {currency}
                       </Text>
                     </Pressable>
-                  ))}
-                </View>
-              </>
-            ) : null}
+                  );
+                })}
+              </View>
+            </View>
+            <View style={styles.row}>
+              <View style={styles.rowField}>
+                <Field
+                  error={validationError === "bufferBeforeMinutes"}
+                  keyboardType="number-pad"
+                  label={t("mobile.serviceBufferBefore")}
+                  onChangeText={(bufferBeforeMinutes) =>
+                    updateDraft({ bufferBeforeMinutes })
+                  }
+                  value={draft.bufferBeforeMinutes}
+                />
+              </View>
+              <View style={styles.rowField}>
+                <Field
+                  error={validationError === "bufferAfterMinutes"}
+                  keyboardType="number-pad"
+                  label={t("mobile.serviceBufferAfter")}
+                  onChangeText={(bufferAfterMinutes) =>
+                    updateDraft({ bufferAfterMinutes })
+                  }
+                  value={draft.bufferAfterMinutes}
+                />
+              </View>
+            </View>
+            <Text style={styles.hint}>{t("mobile.serviceBufferHint")}</Text>
+          </Section>
+          <Section title={t("mobile.serviceTranslationsTitle")}>
             <ActionButton
               disabled={isTranslating || isSaving}
               label={t("mobile.serviceTranslateWithAi")}
@@ -344,6 +359,9 @@ export function ServiceEditorModal({
               onPress={() => void handleTranslate()}
               variant="secondary"
             />
+            <Text style={styles.hint}>
+              {t("mobile.serviceTranslationReviewHint")}
+            </Text>
             {quotaNotice ? (
               <Text
                 accessibilityRole="alert"
@@ -360,12 +378,62 @@ export function ServiceEditorModal({
                 {translationError}
               </Text>
             ) : null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showTranslations }}
+              onPress={() => setShowTranslations((current) => !current)}
+              style={styles.translationToggle}
+            >
+              <Text style={styles.toggleText}>
+                {t(
+                  showTranslations
+                    ? "mobile.serviceTranslationsHide"
+                    : "mobile.serviceTranslationsShow",
+                )}
+              </Text>
+            </Pressable>
+            {showTranslations ? (
+              <View style={styles.field}>
+                <Text style={styles.label}>
+                  {t("mobile.serviceSourceLanguage")}
+                </Text>
+                <View style={styles.chips}>
+                  {serviceLocales.map((option) => (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{
+                        selected: draft.sourceLocale === option.locale,
+                      }}
+                      key={option.locale}
+                      onPress={() =>
+                        updateDraft({ sourceLocale: option.locale })
+                      }
+                      style={[
+                        styles.chip,
+                        draft.sourceLocale === option.locale &&
+                          styles.chipSelected,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          draft.sourceLocale === option.locale &&
+                            styles.chipTextSelected,
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : null}
             {showTranslations &&
               serviceLocales
                 .filter((option) => option.locale !== draft.sourceLocale)
                 .map(({ label, locale: targetLocale }) => (
                   <View key={targetLocale} style={styles.translationFields}>
-                    <Text style={styles.label}>{label}</Text>
+                    <Text style={styles.translationTitle}>{label}</Text>
                     <Field
                       label={`${t("mobile.serviceName").replace(" *", "")} · ${label}`}
                       onChangeText={(name) =>
@@ -396,99 +464,17 @@ export function ServiceEditorModal({
                     ) : null}
                   </View>
                 ))}
-          </View>
-          <View style={styles.row}>
-            <View style={styles.rowField}>
-              <DurationPickerField
-                error={validationError === "durationMinutes"}
-                label={t("mobile.serviceDuration")}
-                locale={locale}
-                onChange={(durationMinutes) => updateDraft({ durationMinutes })}
-                t={t}
-                value={draft.durationMinutes}
-              />
-            </View>
-            <View style={styles.rowField}>
-              <Field
-                error={validationError === "priceAmount"}
-                keyboardType="decimal-pad"
-                label={t("mobile.servicePrice")}
-                onChangeText={(priceAmount) => updateDraft({ priceAmount })}
-                value={draft.priceAmount}
-              />
-            </View>
-          </View>
-          <View style={styles.row}>
-            <View style={styles.rowField}>
-              <View style={styles.field}>
-                <Text style={styles.label}>{t("mobile.serviceCurrency")}</Text>
-                <View
-                  accessibilityRole="radiogroup"
-                  style={styles.categoryOptions}
-                >
-                  {serviceCurrencies.map((currency) => {
-                    const selected =
-                      draft.currency.trim().toUpperCase() === currency;
-                    return (
-                      <Pressable
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: selected }}
-                        key={currency}
-                        onPress={() => updateDraft({ currency })}
-                        style={[
-                          styles.categoryOption,
-                          selected && styles.categoryOptionSelected,
-                          validationError === "currency" && styles.inputError,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.categoryOptionText,
-                            selected && styles.categoryOptionTextSelected,
-                          ]}
-                        >
-                          {currency}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            </View>
-            <View style={styles.rowField}>
-              <Field
-                error={validationError === "sortOrder"}
-                keyboardType="number-pad"
-                label={t("mobile.serviceSortOrder")}
-                onChangeText={(sortOrder) => updateDraft({ sortOrder })}
-                value={draft.sortOrder}
-              />
-            </View>
-          </View>
-          <View style={styles.row}>
-            <View style={styles.rowField}>
-              <Field
-                error={validationError === "bufferBeforeMinutes"}
-                keyboardType="number-pad"
-                label={t("mobile.serviceBufferBefore")}
-                onChangeText={(bufferBeforeMinutes) =>
-                  updateDraft({ bufferBeforeMinutes })
-                }
-                value={draft.bufferBeforeMinutes}
-              />
-            </View>
-            <View style={styles.rowField}>
-              <Field
-                error={validationError === "bufferAfterMinutes"}
-                keyboardType="number-pad"
-                label={t("mobile.serviceBufferAfter")}
-                onChangeText={(bufferAfterMinutes) =>
-                  updateDraft({ bufferAfterMinutes })
-                }
-                value={draft.bufferAfterMinutes}
-              />
-            </View>
-          </View>
+          </Section>
+          <Section title={t("mobile.serviceSectionMore")}>
+            <Field
+              error={validationError === "sortOrder"}
+              keyboardType="number-pad"
+              label={t("mobile.serviceSortOrder")}
+              onChangeText={(sortOrder) => updateDraft({ sortOrder })}
+              value={draft.sortOrder}
+            />
+            <Text style={styles.hint}>{t("mobile.serviceSortOrderHint")}</Text>
+          </Section>
         </ScrollView>
       </View>
     </FullscreenModal>
@@ -521,6 +507,10 @@ function Field({
         keyboardType={keyboardType}
         multiline={multiline}
         onChangeText={onChangeText}
+        // A multiline field that scrolls on its own makes iOS scroll the
+        // page back to its caret while the master scrolls the form; let it
+        // grow with the text instead.
+        scrollEnabled={!multiline}
         placeholderTextColor={colors.secondaryText}
         style={[
           styles.input,
@@ -529,6 +519,23 @@ function Field({
         ]}
         value={value}
       />
+    </View>
+  );
+}
+
+function Section({
+  children,
+  title,
+}: {
+  readonly children: ReactNode;
+  readonly title: string;
+}) {
+  return (
+    <View style={styles.section}>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>
+        {title}
+      </Text>
+      <View style={styles.sectionCard}>{children}</View>
     </View>
   );
 }
@@ -559,24 +566,11 @@ const serviceLocales: readonly { label: string; locale: ServiceLocale }[] = [
 ];
 
 const styles = StyleSheet.create({
+  actionButton: { flex: 1 },
   actionRow: { flexDirection: "row", gap: 12 },
   actions: { gap: 12 },
   body: { flex: 1 },
-  categoryField: { gap: 8, marginTop: 16 },
-  categoryHint: { ...typography.caption, color: colors.secondaryText },
-  quotaNotice: {
-    ...typography.caption,
-    backgroundColor: colors.pendingSoft,
-    borderRadius: radii.surface,
-    color: colors.pendingText,
-    padding: 12,
-  },
-  quotaExhausted: {
-    backgroundColor: colors.dangerSoft,
-    color: colors.danger,
-  },
-  categoryOptions: { flexDirection: "row", gap: 8 },
-  categoryOption: {
+  chip: {
     alignItems: "center",
     borderColor: colors.border,
     borderRadius: 999,
@@ -585,22 +579,20 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 14,
   },
-  categoryOptionSelected: {
+  chipSelected: {
     backgroundColor: colors.accentSoft,
     borderColor: colors.accent,
   },
-  categoryOptionText: { ...typography.label, color: colors.primaryText },
-  categoryOptionTextSelected: { color: colors.accent, fontWeight: "700" },
-  description: {
-    ...typography.body,
-    color: colors.secondaryText,
-    marginBottom: 8,
-  },
+  chipText: { ...typography.label, color: colors.primaryText },
+  chipTextSelected: { color: colors.accent, fontWeight: "700" },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   error: { ...typography.caption, color: colors.danger },
-  field: { gap: 8, marginTop: 16 },
-  form: { padding: 20, paddingBottom: 40 },
+  field: { gap: 8 },
+  form: { gap: 24, padding: 16, paddingBottom: 40 },
+  hint: { ...typography.caption, color: colors.secondaryText },
   input: {
     ...typography.input,
+    backgroundColor: colors.surface,
     borderColor: colors.border,
     borderRadius: radii.control,
     borderWidth: StyleSheet.hairlineWidth,
@@ -617,30 +609,54 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   multilineInput: {
-    lineHeight: typography.body.lineHeight,
     borderRadius: radii.surface,
-    height: 96,
+    height: undefined,
+    lineHeight: typography.body.lineHeight,
     minHeight: 96,
+    paddingBottom: 14,
     paddingTop: 14,
     textAlignVertical: "top",
   },
-  actionButton: { flex: 1 },
+  quotaExhausted: {
+    backgroundColor: colors.dangerSoft,
+    color: colors.danger,
+  },
+  quotaNotice: {
+    ...typography.caption,
+    backgroundColor: colors.pendingSoft,
+    borderRadius: radii.surface,
+    color: colors.pendingText,
+    padding: 12,
+  },
   row: { flexDirection: "row", gap: 12 },
   rowField: { flex: 1, minWidth: 0 },
-  title: { ...typography.section, color: colors.primaryText },
-  localeOptions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  section: { gap: 8 },
+  sectionCard: {
+    backgroundColor: colors.surface,
+    borderColor: colors.borderSubtle,
+    borderRadius: radii.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: 16,
+    padding: 16,
+  },
+  sectionTitle: {
+    ...typography.caption,
+    color: colors.secondaryText,
+    fontWeight: "600",
+    paddingHorizontal: 4,
+  },
+  toggleText: { ...typography.label, color: colors.accent },
   translationFields: {
     borderColor: colors.border,
     borderRadius: radii.surface,
     borderWidth: StyleSheet.hairlineWidth,
-    gap: 4,
-    marginTop: 8,
+    gap: 12,
     padding: 12,
   },
-  translationSection: { gap: 12, marginTop: 20 },
+  translationTitle: { ...typography.label, color: colors.primaryText },
   translationToggle: {
     alignSelf: "flex-start",
-    minHeight: 44,
     justifyContent: "center",
+    minHeight: 44,
   },
 });
