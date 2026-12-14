@@ -31,6 +31,7 @@ import {
   AppointmentStatusBadge,
   getAppointmentStatusLabel,
 } from "../../components/AppointmentStatusBadge";
+import { CustomerEditModal } from "../../components/CustomerEditModal";
 import { CustomerListRow } from "../../components/CustomerListRow";
 import { CustomerRegularDiscountField } from "../../components/CustomerRegularDiscountField";
 import { DashboardPageHeader } from "../../components/DashboardPageHeader";
@@ -46,6 +47,7 @@ import {
   anonymizeCustomer,
   setCustomerRegularDiscount,
 } from "../../features/customers/customerDirectory";
+import { updateCustomerDetails } from "../../features/customers/customerEdit";
 import { buildCustomerSections } from "../../features/customers/customerSections";
 import { useCustomerDirectory } from "../../features/customers/useCustomerDirectory";
 import { spacing } from "../../theme/spacing";
@@ -106,6 +108,7 @@ function CustomersTabView({
   const customerCallUrl = selected?.phone
     ? buildCustomerPhoneUrl(selected.phone, "call")
     : null;
+  const [isEditingCustomer, setEditingCustomer] = useState(false);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [isDeletingCustomer, setDeletingCustomer] = useState(false);
   const [deleteCustomerError, setDeleteCustomerError] = useState(false);
@@ -221,7 +224,32 @@ function CustomersTabView({
           </Text>
         </Pressable>
         <View style={styles.contactSection}>
-          <Text style={styles.sectionTitle}>{t("mobile.customerContact")}</Text>
+          <View style={styles.contactHeading}>
+            <Text style={styles.sectionTitle}>
+              {t("mobile.customerContact")}
+            </Text>
+            {client ? (
+              <Pressable
+                accessibilityLabel={t("mobile.customerEdit")}
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => setEditingCustomer(true)}
+                style={({ pressed }) => [
+                  styles.editButton,
+                  pressed && styles.editButtonPressed,
+                ]}
+              >
+                <MaterialCommunityIcons
+                  color={colors.accent}
+                  name="pencil-outline"
+                  size={18}
+                />
+                <Text style={styles.editButtonText}>
+                  {t("mobile.customerEditAction")}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
           {selected.phone ? (
             <Text style={styles.body}>{selected.phone}</Text>
           ) : null}
@@ -409,6 +437,27 @@ function CustomersTabView({
             variant="destructive"
           />
         )}
+        <CustomerEditModal
+          customer={{
+            email: selected.email ?? "",
+            name: selected.name,
+            phone: selected.phone ?? "",
+          }}
+          onClose={() => setEditingCustomer(false)}
+          onSave={async (draft) => {
+            if (!client) return;
+            await updateCustomerDetails(
+              client,
+              workspace.id,
+              selected.id,
+              draft,
+            );
+            setEditingCustomer(false);
+            await Promise.all([directory.reloadProfile(), directory.reload()]);
+          }}
+          t={t}
+          visible={isEditingCustomer}
+        />
       </ScrollView>
     );
   }
@@ -544,6 +593,19 @@ function formatCurrency(
 }
 
 const styles = StyleSheet.create({
+  contactHeading: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  editButton: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 4,
+    minHeight: 44,
+  },
+  editButtonPressed: { opacity: 0.6 },
+  editButtonText: { ...typography.label, color: colors.accent },
   backButton: {
     alignItems: "center",
     alignSelf: "flex-start",
