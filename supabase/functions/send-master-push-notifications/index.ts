@@ -19,6 +19,7 @@ type PreparedPush = {
   readonly confirmedCount: number;
   readonly firstStartsAt: string | null;
   readonly localDate: string | null;
+  readonly oldestDate: string | null;
   readonly pendingCount: number;
   readonly unclosedCount: number;
   readonly customerName: string | null;
@@ -52,16 +53,45 @@ function jsonResponse(body: Record<string, unknown>, status = 200): Response {
   });
 }
 
+function isLocalDate(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/u.test(value);
+}
+
+/**
+ * The reminder about past unclosed visits is a "close the day" push for the
+ * app: installed builds already open the day in `date` for that type.
+ */
+function pushData(prepared: PreparedPush): Record<string, string> {
+  if (prepared.event === "unclosed_reminder") {
+    return {
+      date: prepared.oldestDate ?? prepared.localDate ?? "",
+      reminder: "unclosed_reminder",
+      type: "close_day",
+      workspaceId: prepared.workspaceId,
+    };
+  }
+  return {
+    // Day pushes carry the local date (YYYY-MM-DD) the app opens on tap.
+    ...(prepared.appointmentId
+      ? { appointmentId: prepared.appointmentId }
+      : {}),
+    ...(prepared.localDate ? { date: prepared.localDate } : {}),
+    type: prepared.event,
+    workspaceId: prepared.workspaceId,
+  };
+}
+
 function parsePrepared(value: unknown): PreparedPush | null {
   if (!value || typeof value !== "object") return null;
   const data = value as Record<string, unknown>;
   const isDayEvent =
-    data.event === "morning_summary" || data.event === "close_day";
+    data.event === "morning_summary" ||
+    data.event === "close_day" ||
+    data.event === "unclosed_reminder";
   if (
     (!isDayEvent && typeof data.appointmentId !== "string") ||
     (isDayEvent &&
-      (typeof data.localDate !== "string" ||
-        !/^\d{4}-\d{2}-\d{2}$/u.test(data.localDate))) ||
+      (typeof data.localDate !== "string" || !isLocalDate(data.localDate))) ||
     typeof data.workspaceId !== "string" ||
     (!isDayEvent && typeof data.startsAt !== "string") ||
     typeof data.timezone !== "string" ||
@@ -82,6 +112,10 @@ function parsePrepared(value: unknown): PreparedPush | null {
     firstStartsAt:
       typeof data.firstStartsAt === "string" ? data.firstStartsAt : null,
     localDate: typeof data.localDate === "string" ? data.localDate : null,
+    oldestDate:
+      typeof data.oldestDate === "string" && isLocalDate(data.oldestDate)
+        ? data.oldestDate
+        : null,
     pendingCount: count(data.pendingCount),
     unclosedCount: count(data.unclosedCount),
     badge:
@@ -121,15 +155,7 @@ async function sendToExpo(
     const messages = tokens.map((to) => ({
       badge: prepared.badge,
       body: content.body,
-      data: {
-        // Day pushes carry the local date (YYYY-MM-DD) the app opens on tap.
-        ...(prepared.appointmentId
-          ? { appointmentId: prepared.appointmentId }
-          : {}),
-        ...(prepared.localDate ? { date: prepared.localDate } : {}),
-        type: prepared.event,
-        workspaceId: prepared.workspaceId,
-      },
+      data: pushData(prepared),
       priority: "high",
       sound: "default",
       title: content.title,

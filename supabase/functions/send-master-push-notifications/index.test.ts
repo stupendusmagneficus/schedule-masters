@@ -392,6 +392,43 @@ Deno.test("sends a day push with the local date, a type and no client data", asy
   assert.equal(day.finishBody()?.p_success, true);
 });
 
+Deno.test("sends the unclosed reminder as a close-day push for the oldest day", async () => {
+  const day = scenario({
+    expo: () => Response.json({ data: [{ id: "t1", status: "ok" }] }),
+    prepare: {
+      badge: 0,
+      deliver: true,
+      event: "unclosed_reminder",
+      localDate: "2026-12-14",
+      locale: "ru",
+      oldestDate: "2026-12-09",
+      timezone: "Europe/Prague",
+      tokens: ["ExponentPushToken[aaaaaaaaaa]"],
+      unclosedCount: 5,
+      workspaceId: "workspace-1",
+    },
+  });
+  const response = await createHandler({
+    env: environment(baseEnvironment),
+    fetcher: day.fetcher,
+  })(authorizedRequest());
+  assert.equal(response.status, 200);
+  const [message] = day.expoCalls()[0].body as {
+    body: string;
+    data: Record<string, unknown>;
+    title: string;
+  }[];
+  assert.equal(message.title, "Незакрытые визиты");
+  assert.equal(message.body, "5 визитов с прошлых дней без отметки · с 9.12");
+  assert.deepEqual(message.data, {
+    date: "2026-12-09",
+    reminder: "unclosed_reminder",
+    type: "close_day",
+    workspaceId: "workspace-1",
+  });
+  assert.equal(day.finishBody()?.p_success, true);
+});
+
 Deno.test("rejects a day push without a valid local date", async () => {
   const day = scenario({
     expo: () => Response.json({ data: [] }),
