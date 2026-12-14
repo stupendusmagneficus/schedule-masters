@@ -510,7 +510,9 @@ test.describe("mobile web smoke", () => {
     await page.getByRole("tab", { name: "Kalendář" }).click();
     await page.getByRole("tab", { name: "Měsíc" }).click();
     const fourteenth = new Date(monthStart(0));
-    fourteenth.setDate(14);
+    // Today is preselected and a second tap on the selected day opens it, so
+    // pick another day when the test runs on the 14th.
+    fourteenth.setDate(new Date().getDate() === 14 ? 15 : 14);
     const fourteenthLabel = czechDate(fourteenth);
     await page
       .getByRole("button", { name: new RegExp(escapeRegExp(fourteenthLabel)) })
