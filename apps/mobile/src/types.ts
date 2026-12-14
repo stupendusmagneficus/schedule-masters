@@ -22,6 +22,8 @@ export type WorkspaceAvailabilityRule = {
 
 export type Service = {
   readonly archived_at: string | null;
+  /** Online booking step for this service; null uses the workspace step. */
+  readonly booking_interval_minutes?: number | null;
   readonly buffer_after_minutes: number;
   readonly buffer_before_minutes: number;
   readonly category?: string | null;

@@ -1127,6 +1127,7 @@ export type Database = {
       services: {
         Row: {
           archived_at: string | null
+          booking_interval_minutes: number | null
           buffer_after_minutes: number
           buffer_before_minutes: number
           category: string | null
@@ -1146,6 +1147,7 @@ export type Database = {
         }
         Insert: {
           archived_at?: string | null
+          booking_interval_minutes?: number | null
           buffer_after_minutes?: number
           buffer_before_minutes?: number
           category?: string | null
@@ -1165,6 +1167,7 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          booking_interval_minutes?: number | null
           buffer_after_minutes?: number
           buffer_before_minutes?: number
           category?: string | null

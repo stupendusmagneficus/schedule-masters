@@ -789,6 +789,12 @@ export const slovakMessages: Messages = {
     "Čím menšie číslo, tým vyššie je služba v zozname pre klientov.",
   "mobile.serviceBufferHint":
     "Prestávka pred a po zaberá čas v kalendári, ale klient ju nevidí a neplatí za ňu.",
+  "mobile.serviceBookingStep": "Krok online rezervácie",
+  "mobile.serviceBookingStepDefault": "Všeobecný · {duration}",
+  "mobile.serviceBookingStepHint":
+    "Ako často klientom ponúkať voľné časy pre túto službu. Napríklad pre službu na 1 hodinu sa hodí krok 1 hodina. „Všeobecný“ použije krok z nastavení rezervácií.",
+  "mobile.serviceBookingStepInvalid":
+    "Krok rezervácie musí byť 5 minút až 7 hodín, po 5 minútach.",
   "mobile.serviceCategoryNewPlaceholder": "Alebo zadajte novú kategóriu",
   "mobile.serviceSourceLanguage": "Jazyk pôvodného názvu",
   "mobile.serviceTranslationReviewHint":
