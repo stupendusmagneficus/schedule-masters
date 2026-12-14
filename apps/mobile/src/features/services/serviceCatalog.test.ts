@@ -4,9 +4,9 @@ import {
   capitalizeFirstLetter,
   createServiceDraft,
   filterServices,
+  getServiceCategories,
   groupServicesByCategory,
   planCategoryOrder,
-  getServiceCategories,
   type ServiceDraft,
   validateServiceDraft,
 } from "./serviceCatalog";
