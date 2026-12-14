@@ -1656,7 +1656,10 @@ export type Database = {
         Args: { p_workspace_id: string }
         Returns: undefined
       }
-      enqueue_master_day_pushes: { Args: { p_now?: string }; Returns: number }
+      enqueue_master_day_pushes: {
+        Args: { p_now?: string; p_workspace_id?: string }
+        Returns: number
+      }
       finish_booking_decision_email: {
         Args: {
           p_error?: string
