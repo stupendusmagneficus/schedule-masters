@@ -786,6 +786,13 @@ export const slovakMessages: Messages = {
     "Vyberte existujúcu kategóriu alebo zadajte novú.",
   "mobile.serviceCategoryPlaceholder": "Napríklad manikúra",
   "mobile.serviceAllCategories": "Všetky",
+  "mobile.serviceActions": "Akcie so službou",
+  "mobile.serviceCategoryOrder": "Poradie kategórií",
+  "mobile.serviceCategoryOrderHint":
+    "V tomto poradí sa kategórie zobrazujú v aplikácii aj na rezervačnej stránke.",
+  "mobile.serviceCategoryMoveUp": "Vyššie",
+  "mobile.serviceCategoryMoveDown": "Nižšie",
+  "mobile.serviceCategoryOrderSave": "Uložiť poradie",
   "mobile.serviceUncategorized": "Bez kategórie",
   "mobile.serviceDescription": "Popis",
   "mobile.serviceDuration": "Trvanie *",

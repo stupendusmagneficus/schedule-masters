@@ -661,6 +661,12 @@ export type MessageKey =
   | "mobile.serviceCategoryPlaceholder"
   | "mobile.serviceAllCategories"
   | "mobile.serviceUncategorized"
+  | "mobile.serviceActions"
+  | "mobile.serviceCategoryOrder"
+  | "mobile.serviceCategoryOrderHint"
+  | "mobile.serviceCategoryMoveUp"
+  | "mobile.serviceCategoryMoveDown"
+  | "mobile.serviceCategoryOrderSave"
   | "mobile.serviceArchiveEmpty"
   | "mobile.serviceDescription"
   | "mobile.serviceDuration"
@@ -1599,6 +1605,13 @@ const messages: Record<SupportedLocale, Messages> = {
       "Выберите существующую или введите новую категорию.",
     "mobile.serviceCategoryPlaceholder": "Например, Маникюр",
     "mobile.serviceAllCategories": "Все",
+    "mobile.serviceActions": "Действия с услугой",
+    "mobile.serviceCategoryOrder": "Порядок категорий",
+    "mobile.serviceCategoryOrderHint":
+      "В таком порядке категории идут в приложении и на странице записи.",
+    "mobile.serviceCategoryMoveUp": "Выше",
+    "mobile.serviceCategoryMoveDown": "Ниже",
+    "mobile.serviceCategoryOrderSave": "Сохранить порядок",
     "mobile.serviceUncategorized": "Без категории",
     "mobile.serviceDescription": "Описание",
     "mobile.serviceDuration": "Длительность *",
@@ -2562,6 +2575,13 @@ const messages: Record<SupportedLocale, Messages> = {
       "Vyberte existující kategorii nebo zadejte novou.",
     "mobile.serviceCategoryPlaceholder": "Například manikúra",
     "mobile.serviceAllCategories": "Vše",
+    "mobile.serviceActions": "Akce se službou",
+    "mobile.serviceCategoryOrder": "Pořadí kategorií",
+    "mobile.serviceCategoryOrderHint":
+      "V tomto pořadí se kategorie zobrazují v aplikaci i na rezervační stránce.",
+    "mobile.serviceCategoryMoveUp": "Výš",
+    "mobile.serviceCategoryMoveDown": "Níž",
+    "mobile.serviceCategoryOrderSave": "Uložit pořadí",
     "mobile.serviceUncategorized": "Bez kategorie",
     "mobile.serviceDescription": "Popis",
     "mobile.serviceDuration": "Délka *",
@@ -3527,6 +3547,13 @@ const messages: Record<SupportedLocale, Messages> = {
       "Choose an existing category or enter a new one.",
     "mobile.serviceCategoryPlaceholder": "For example, Manicure",
     "mobile.serviceAllCategories": "All",
+    "mobile.serviceActions": "Service actions",
+    "mobile.serviceCategoryOrder": "Category order",
+    "mobile.serviceCategoryOrderHint":
+      "Categories appear in this order in the app and on your booking page.",
+    "mobile.serviceCategoryMoveUp": "Move up",
+    "mobile.serviceCategoryMoveDown": "Move down",
+    "mobile.serviceCategoryOrderSave": "Save order",
     "mobile.serviceUncategorized": "Uncategorized",
     "mobile.serviceDescription": "Description",
     "mobile.serviceDuration": "Duration *",
