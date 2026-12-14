@@ -464,6 +464,18 @@ export const ukrainianMessages: Messages = {
   "mobile.customerReturningRule":
     "Два або більше завершених візитів; останній був протягом останніх 90 днів.",
   "mobile.customerContact": "Контакт",
+  "mobile.customerEdit": "Дані клієнта",
+  "mobile.customerEditAction": "Змінити",
+  "mobile.customerEditName": "Імʼя та прізвище",
+  "mobile.customerEditPhone": "Телефон",
+  "mobile.customerEditEmail": "Email",
+  "mobile.customerEditHint":
+    "Нове імʼя та контакти одразу зʼявляться в календарі та історії візитів.",
+  "mobile.customerEditContactRequired": "Вкажіть телефон або email.",
+  "mobile.customerEditEmailInvalid": "Перевірте email.",
+  "mobile.customerEditNameInvalid": "Вкажіть імʼя.",
+  "mobile.customerEditPhoneInvalid": "Перевірте номер телефону.",
+  "mobile.customerEditSaveFailed": "Не вдалося зберегти. Спробуйте ще раз.",
   "mobile.customerHistory": "Історія записів",
   "mobile.customerHistoryEmpty": "Записів поки немає.",
   "mobile.customerNoteShowMore": "Показати повністю",

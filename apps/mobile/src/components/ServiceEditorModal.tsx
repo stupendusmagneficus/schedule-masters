@@ -508,7 +508,7 @@ export function ServiceEditorModal({
 }
 
 function Field({
-  autoCapitalize = "none",
+  autoCapitalize,
   error = false,
   keyboardType,
   label,
@@ -516,7 +516,7 @@ function Field({
   onChangeText,
   value,
 }: {
-  readonly autoCapitalize?: "none" | "characters";
+  readonly autoCapitalize?: "none" | "sentences";
   readonly error?: boolean;
   readonly keyboardType?: "decimal-pad" | "number-pad";
   readonly label: string;
@@ -529,7 +529,8 @@ function Field({
       <Text style={styles.label}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        autoCapitalize={autoCapitalize}
+        // Names and descriptions start with a capital; numbers need none.
+        autoCapitalize={autoCapitalize ?? (keyboardType ? "none" : "sentences")}
         keyboardType={keyboardType}
         multiline={multiline}
         onChangeText={onChangeText}
