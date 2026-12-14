@@ -772,12 +772,20 @@ export const ukrainianMessages: Messages = {
   "mobile.serviceAllCategories": "Усі",
   "mobile.serviceUncategorized": "Без категорії",
   "mobile.serviceDescription": "Опис",
-  "mobile.serviceDuration": "Тривалість у хвилинах *",
+  "mobile.serviceDuration": "Тривалість *",
   "mobile.servicePrice": "Ціна *",
   "mobile.serviceCurrency": "Валюта *",
   "mobile.serviceBufferBefore": "Перерва до, хвилин",
   "mobile.serviceBufferAfter": "Перерва після, хвилин",
-  "mobile.serviceSortOrder": "Порядок сортування",
+  "mobile.serviceSortOrder": "Порядок у списку",
+  "mobile.serviceSectionMain": "Основне",
+  "mobile.serviceSectionTimePrice": "Час і ціна",
+  "mobile.serviceSectionMore": "Додатково",
+  "mobile.serviceSortOrderHint":
+    "Що менше число, то вище послуга у списку для клієнта.",
+  "mobile.serviceBufferHint":
+    "Перерва до і після займає час у календарі, але клієнт її не бачить і не платить за неї.",
+  "mobile.serviceCategoryNewPlaceholder": "Або введіть нову категорію",
   "mobile.serviceSourceLanguage": "Мова вихідної назви",
   "mobile.serviceTranslationReviewHint":
     "ШІ може помилитися або змінити зміст. Перевірте кожен переклад і за потреби відредагуйте його перед збереженням. Назва, опис і категорія надсилаються до OpenAI; використання API може оплачуватися окремо.",

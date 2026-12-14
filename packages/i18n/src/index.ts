@@ -658,6 +658,12 @@ export type MessageKey =
   | "mobile.serviceBufferBefore"
   | "mobile.serviceBufferAfter"
   | "mobile.serviceSortOrder"
+  | "mobile.serviceSectionMain"
+  | "mobile.serviceSectionTimePrice"
+  | "mobile.serviceSectionMore"
+  | "mobile.serviceSortOrderHint"
+  | "mobile.serviceBufferHint"
+  | "mobile.serviceCategoryNewPlaceholder"
   | "mobile.serviceSourceLanguage"
   | "mobile.serviceTranslationReviewHint"
   | "mobile.serviceTranslationQuotaWarning"
@@ -1571,12 +1577,20 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.serviceAllCategories": "Все",
     "mobile.serviceUncategorized": "Без категории",
     "mobile.serviceDescription": "Описание",
-    "mobile.serviceDuration": "Длительность, минут *",
+    "mobile.serviceDuration": "Длительность *",
     "mobile.servicePrice": "Цена *",
     "mobile.serviceCurrency": "Валюта *",
     "mobile.serviceBufferBefore": "Перерыв до, минут",
     "mobile.serviceBufferAfter": "Перерыв после, минут",
-    "mobile.serviceSortOrder": "Порядок",
+    "mobile.serviceSortOrder": "Порядок в списке",
+    "mobile.serviceSectionMain": "Основное",
+    "mobile.serviceSectionTimePrice": "Время и цена",
+    "mobile.serviceSectionMore": "Дополнительно",
+    "mobile.serviceSortOrderHint":
+      "Чем меньше число, тем выше услуга в списке у клиента.",
+    "mobile.serviceBufferHint":
+      "Перерыв до и после занимает время в календаре, но клиент его не видит и за него не платит.",
+    "mobile.serviceCategoryNewPlaceholder": "Или введите новую категорию",
     "mobile.serviceSourceLanguage": "Язык исходного названия",
     "mobile.serviceTranslationReviewHint":
       "ИИ может ошибиться или неверно передать смысл. Проверьте каждый перевод и при необходимости исправьте его перед сохранением. Название, описание и категория отправляются в OpenAI; использование API может оплачиваться отдельно.",
@@ -2514,12 +2528,20 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.serviceAllCategories": "Vše",
     "mobile.serviceUncategorized": "Bez kategorie",
     "mobile.serviceDescription": "Popis",
-    "mobile.serviceDuration": "Délka v minutách *",
+    "mobile.serviceDuration": "Délka *",
     "mobile.servicePrice": "Cena *",
     "mobile.serviceCurrency": "Měna *",
     "mobile.serviceBufferBefore": "Pauza před, minuty",
     "mobile.serviceBufferAfter": "Pauza po, minuty",
-    "mobile.serviceSortOrder": "Pořadí",
+    "mobile.serviceSortOrder": "Pořadí v seznamu",
+    "mobile.serviceSectionMain": "Základní údaje",
+    "mobile.serviceSectionTimePrice": "Čas a cena",
+    "mobile.serviceSectionMore": "Další",
+    "mobile.serviceSortOrderHint":
+      "Čím menší číslo, tím výš je služba v seznamu pro klienty.",
+    "mobile.serviceBufferHint":
+      "Pauza před a po zabírá čas v kalendáři, ale klient ji nevidí a neplatí za ni.",
+    "mobile.serviceCategoryNewPlaceholder": "Nebo zadejte novou kategorii",
     "mobile.serviceSourceLanguage": "Jazyk původního názvu",
     "mobile.serviceTranslationReviewHint":
       "AI se může mýlit nebo změnit význam. Každý překlad před uložením zkontrolujte a případně upravte. Název, popis a kategorie se odesílají službě OpenAI; používání API může být zpoplatněno zvlášť.",
@@ -3459,12 +3481,20 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.serviceAllCategories": "All",
     "mobile.serviceUncategorized": "Uncategorized",
     "mobile.serviceDescription": "Description",
-    "mobile.serviceDuration": "Duration in minutes *",
+    "mobile.serviceDuration": "Duration *",
     "mobile.servicePrice": "Price *",
     "mobile.serviceCurrency": "Currency *",
     "mobile.serviceBufferBefore": "Buffer before, minutes",
     "mobile.serviceBufferAfter": "Buffer after, minutes",
-    "mobile.serviceSortOrder": "Sort order",
+    "mobile.serviceSortOrder": "Position in list",
+    "mobile.serviceSectionMain": "Basics",
+    "mobile.serviceSectionTimePrice": "Time and price",
+    "mobile.serviceSectionMore": "More",
+    "mobile.serviceSortOrderHint":
+      "A smaller number puts the service higher in the client list.",
+    "mobile.serviceBufferHint":
+      "Buffers block time in your calendar; clients do not see them or pay for them.",
+    "mobile.serviceCategoryNewPlaceholder": "Or type a new category",
     "mobile.serviceSourceLanguage": "Source name language",
     "mobile.serviceTranslationReviewHint":
       "AI can make mistakes or change the meaning. Review each translation and edit it before saving if needed. The name, description, and category are sent to OpenAI; API usage may be billed separately.",

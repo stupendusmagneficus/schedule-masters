@@ -889,7 +889,7 @@ test.describe("mobile web smoke", () => {
       const durationLabel = Array.from(document.querySelectorAll("*")).find(
         (element) =>
           element.childElementCount === 0 &&
-          element.textContent?.trim() === "Délka v minutách *",
+          element.textContent?.trim() === "Délka *",
       );
       if (!durationLabel) return null;
 
