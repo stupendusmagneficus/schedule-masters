@@ -89,8 +89,10 @@ async function fixture(timezone = "Europe/Prague") {
     return result.data?.id ?? "";
   }
   async function enqueue(now: string) {
+    // Scoped to this fixture: parallel test files keep their own workspaces.
     const result = await admin.rpc("enqueue_master_day_pushes", {
       p_now: now,
+      p_workspace_id: workspaceId,
     });
     expect(result.error).toBeNull();
   }
