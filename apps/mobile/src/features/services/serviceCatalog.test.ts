@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Service } from "../../types";
 import {
+  capitalizeFirstLetter,
   createServiceDraft,
   filterServices,
   getServiceCategories,
@@ -185,5 +186,17 @@ describe("service catalog filtering", () => {
         status: "active",
       }),
     ).toHaveLength(50);
+  });
+});
+
+describe("capitalizeFirstLetter", () => {
+  it("capitalizes only the first letter, in any alphabet", () => {
+    expect(capitalizeFirstLetter("gel manicure")).toBe("Gel manicure");
+    expect(capitalizeFirstLetter("педикюр без покрытия")).toBe(
+      "Педикюр без покрытия",
+    );
+    expect(capitalizeFirstLetter("úprava obočí")).toBe("Úprava obočí");
+    expect(capitalizeFirstLetter("SPA")).toBe("SPA");
+    expect(capitalizeFirstLetter("")).toBe("");
   });
 });
