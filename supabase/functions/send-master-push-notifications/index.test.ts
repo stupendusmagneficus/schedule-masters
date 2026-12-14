@@ -419,7 +419,7 @@ Deno.test("sends the unclosed reminder as a close-day push for the oldest day", 
     title: string;
   }[];
   assert.equal(message.title, "Незакрытые визиты");
-  assert.equal(message.body, "5 визитов с прошлых дней без отметки · с 9.12");
+  assert.equal(message.body, "5 визитов без итога, самый ранний ср 9.12");
   assert.deepEqual(message.data, {
     date: "2026-12-09",
     reminder: "unclosed_reminder",
