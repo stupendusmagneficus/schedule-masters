@@ -690,7 +690,16 @@ export const DashboardModals = forwardRef<
         onLoadFutureSeriesAppointments={loadFutureSeriesAppointments}
         onReschedule={
           client && selectedAppointment
-            ? () => setRescheduleTarget(selectedAppointment)
+            ? () => {
+                // iOS cannot present the reschedule screen while the details
+                // sheet is still up: close it first, then open the screen
+                // once it is gone (pilot feedback 14.12: nothing happened).
+                const target = selectedAppointment;
+                afterDetailsDismissed.current = () =>
+                  setRescheduleTarget(target);
+                setSelectedAppointment(null);
+                setAppointmentActionError(false);
+              }
             : undefined
         }
         customerPhone={customerPhone.phone}
