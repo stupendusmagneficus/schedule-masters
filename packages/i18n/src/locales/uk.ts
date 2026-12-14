@@ -408,6 +408,8 @@ export const ukrainianMessages: Messages = {
     "Виберіть дати, а потім вирішіть: змінити лише їх або повторювати розклад для цих днів тижня.",
   "mobile.calendarCancelSelection": "Скасувати вибір",
   "mobile.calendarSelectedDatesCount": "Вибрано дат: {count}",
+  "mobile.calendarSelectionPrompt": "Позначте дні в календарі",
+  "mobile.calendarSelectionActions": "Дії",
   "mobile.calendarOpenClosedDays": "Відкрити вихідні: {count}",
   "mobile.calendarCloseOpenDays": "Закрити робочі дні: {count}",
   "mobile.calendarWeeklyAction": "Повторювати для цих днів тижня",

@@ -19,6 +19,7 @@ import {
   View,
 } from "react-native";
 import { ActionButton } from "../../components/ActionButton";
+import { BottomSheet } from "../../components/BottomSheet";
 import { getCalendarWorkloadLevel } from "../../features/calendar/calendarWorkload";
 import type { MonthCalendarDay } from "../../features/calendar/monthCalendar";
 import {
@@ -70,7 +71,8 @@ type MonthCalendarProps = {
 /**
  * One month per screen: arrows or a horizontal swipe turn the month, a tap
  * selects a day and shows its summary card, and "Configure several days"
- * switches the same grid to multi-select with actions at the bottom.
+ * switches the same grid to multi-select: a compact bar at the bottom shows
+ * the count and opens the actions in a sheet.
  */
 export function MonthCalendar({
   months,
@@ -138,6 +140,19 @@ export function MonthCalendar({
       }),
     [],
   );
+  const [actionsVisible, setActionsVisible] = useState(false);
+  // The chosen action opens its own native modal. iOS cannot present it
+  // while the actions sheet is still being dismissed, so run it afterwards.
+  const pendingAction = useRef<(() => void) | null>(null);
+  const chooseAction = (action: () => void) => {
+    pendingAction.current = action;
+    setActionsVisible(false);
+  };
+  const runPendingAction = () => {
+    const action = pendingAction.current;
+    pendingAction.current = null;
+    action?.();
+  };
   const selectedDateSet = useMemo(
     () => new Set(selectedDates),
     [selectedDates],
@@ -198,30 +213,67 @@ export function MonthCalendar({
   );
 
   if (selectionMode) {
+    const hasSelection = selectedDates.length > 0;
     return (
       <View style={styles.root}>
         <ScrollView contentContainerStyle={styles.scrollContent}>
-          <Text style={styles.selectionHint}>
-            {t("mobile.calendarSelectionHint")}
-          </Text>
           {grid}
         </ScrollView>
-        <View style={styles.selectionPanel}>
-          <Text accessibilityLiveRegion="polite" style={styles.selectionCount}>
-            {t("mobile.calendarSelectedDatesCount").replace(
-              "{count}",
-              String(selectedDates.length),
-            )}
-          </Text>
-          {processedDates.length ? (
-            <Text style={styles.processedDates}>
-              {t("mobile.calendarBulkAppliedDates").replace(
-                "{dates}",
-                formatDates(processedDates, locale),
-              )}
+        {/* One compact row, so the grid keeps the screen on small phones; the
+            actions open in a sheet. */}
+        <View style={styles.selectionBar} testID="calendar-selection-bar">
+          <View style={styles.selectionSummary}>
+            <Text
+              accessibilityLiveRegion="polite"
+              numberOfLines={2}
+              style={styles.selectionCount}
+            >
+              {hasSelection
+                ? t("mobile.calendarSelectedDatesCount").replace(
+                    "{count}",
+                    String(selectedDates.length),
+                  )
+                : t("mobile.calendarSelectionPrompt")}
             </Text>
-          ) : null}
-          {selectedDates.length > 0 ? (
+            {processedDates.length ? (
+              <Text numberOfLines={2} style={styles.processedDates}>
+                {t("mobile.calendarBulkAppliedDates").replace(
+                  "{dates}",
+                  formatDates(processedDates, locale),
+                )}
+              </Text>
+            ) : null}
+          </View>
+          <ActionButton
+            disabled={isBulkSaving}
+            label={t("common.cancel")}
+            accessibilityLabel={t("mobile.calendarCancelSelection")}
+            onPress={onCancelSelection}
+            size="compact"
+            variant="neutral"
+          />
+          <ActionButton
+            disabled={!hasSelection || isBulkSaving}
+            label={t("mobile.calendarSelectionActions")}
+            onPress={() => setActionsVisible(true)}
+            size="compact"
+            variant="primary"
+          />
+        </View>
+        <BottomSheet
+          closeLabel={t("common.cancel")}
+          onClose={() => setActionsVisible(false)}
+          onDismissed={runPendingAction}
+          title={t("mobile.calendarSelectedDatesCount").replace(
+            "{count}",
+            String(selectedDates.length),
+          )}
+          visible={actionsVisible && hasSelection}
+        >
+          <View style={styles.actionsSheet}>
+            <Text style={styles.selectionHint}>
+              {t("mobile.calendarSelectionHint")}
+            </Text>
             <ActionButton
               disabled={isBulkSaving}
               label={t(
@@ -231,36 +283,28 @@ export function MonthCalendar({
                     ? "mobile.calendarChangeSelectedDateHours"
                     : "mobile.calendarSetSelectedDatesHours",
               ).replace("{count}", String(selectedDates.length))}
-              onPress={onConfigureSelectedDates}
+              onPress={() => chooseAction(onConfigureSelectedDates)}
               variant="primary"
             />
-          ) : null}
-          {openDateCount > 0 ? (
-            <ActionButton
-              disabled={isBulkSaving}
-              label={t("mobile.calendarCloseOpenDays").replace(
-                "{count}",
-                String(openDateCount),
-              )}
-              onPress={onCloseOpenDates}
-              variant="destructive"
-            />
-          ) : null}
-          {selectedDates.length > 0 ? (
+            {openDateCount > 0 ? (
+              <ActionButton
+                disabled={isBulkSaving}
+                label={t("mobile.calendarCloseOpenDays").replace(
+                  "{count}",
+                  String(openDateCount),
+                )}
+                onPress={() => chooseAction(onCloseOpenDates)}
+                variant="destructive"
+              />
+            ) : null}
             <ActionButton
               disabled={isBulkSaving}
               label={t("mobile.calendarWeeklyAction")}
-              onPress={onRepeatWeekly}
+              onPress={() => chooseAction(onRepeatWeekly)}
               variant="secondary"
             />
-          ) : null}
-          <ActionButton
-            disabled={isBulkSaving}
-            label={t("mobile.calendarCancelSelection")}
-            onPress={onCancelSelection}
-            variant="neutral"
-          />
-        </View>
+          </View>
+        </BottomSheet>
       </View>
     );
   }
@@ -496,6 +540,7 @@ function formatDates(dates: readonly string[], locale: SupportedLocale) {
 }
 
 const styles = StyleSheet.create({
+  actionsSheet: { gap: 12, padding: 20 },
   closedDay: { backgroundColor: colors.subtleSurface },
   closedIndicator: {
     color: colors.secondaryText,
@@ -582,19 +627,17 @@ const styles = StyleSheet.create({
   selectedDayText: { color: colors.actionText, fontWeight: "700" },
   selectedIndicator: { color: colors.actionText },
   selectionCount: { ...typography.label, color: colors.primaryText },
-  selectionHint: {
-    ...typography.caption,
-    color: colors.secondaryText,
-    marginBottom: 4,
-  },
-  selectionPanel: {
-    backgroundColor: colors.surface,
+  selectionHint: { ...typography.caption, color: colors.secondaryText },
+  selectionBar: {
+    alignItems: "center",
     borderColor: colors.borderSubtle,
     borderTopWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row",
     gap: 8,
-    paddingBottom: 8,
-    paddingTop: 12,
+    paddingBottom: 4,
+    paddingTop: 8,
   },
+  selectionSummary: { flex: 1, gap: 2, minWidth: 0 },
   todayDay: { borderColor: colors.accent },
   todayDayText: { color: colors.accent, fontWeight: "700" },
   weekday: {

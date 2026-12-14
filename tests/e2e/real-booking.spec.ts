@@ -606,6 +606,9 @@ test("master manages bookings and a working day with a real backend", async ({
       await day.click();
     }
     await masterPage
+      .getByRole("button", { name: "Actions", exact: true })
+      .click();
+    await masterPage
       .getByRole("button", { name: "Close working days: 2", exact: true })
       .click();
     const bulkResponse = masterPage.waitForResponse((response) =>
