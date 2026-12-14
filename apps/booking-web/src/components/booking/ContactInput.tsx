@@ -50,6 +50,7 @@ export function ContactInput({
         aria-describedby={describedBy}
         aria-invalid={error ? true : undefined}
         aria-required={optionalLabel ? undefined : true}
+        autoCapitalize={field === "name" ? "words" : "off"}
         autoComplete={autoComplete}
         inputMode={inputMode}
         onChange={(event) => onChange(event.target.value)}

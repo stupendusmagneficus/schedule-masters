@@ -319,15 +319,21 @@ function toServiceInput(draft: ServiceDraft) {
     buffer_after_minutes: Number(draft.bufferAfterMinutes),
     buffer_before_minutes: Number(draft.bufferBeforeMinutes),
     currency: draft.currency.trim().toUpperCase(),
-    category: draft.category.trim() || null,
+    category: capitalizeFirstLetter(draft.category.trim()) || null,
     description: draft.description.trim() || null,
     duration_minutes: Number(draft.durationMinutes),
-    name: draft.name.trim(),
+    name: capitalizeFirstLetter(draft.name.trim()),
     price_amount: Number(draft.priceAmount),
     sort_order: Number(draft.sortOrder),
     source_locale: draft.sourceLocale ?? "cz",
     translations: draft.translations ?? {},
   };
+}
+
+/** "gel manicure" → "Gel manicure"; the rest of the text stays as typed. */
+export function capitalizeFirstLetter(value: string): string {
+  const first = value.charAt(0);
+  return first ? first.toLocaleUpperCase() + value.slice(1) : value;
 }
 
 function isIntegerInRange(value: string, min: number, max: number): boolean {
