@@ -8,6 +8,8 @@ export type SummaryMetric = {
   readonly label: string;
   readonly tone?: "accent" | "neutral";
   readonly value: string;
+  /** A short line under the value, such as the day's expected total. */
+  readonly caption?: string;
 };
 
 type SummaryMetricsProps = {
@@ -35,6 +37,9 @@ export function SummaryMetrics({ metrics }: SummaryMetricsProps) {
           >
             {metric.value}
           </Text>
+          {metric.caption ? (
+            <Text style={styles.caption}>{metric.caption}</Text>
+          ) : null}
         </View>
       ))}
     </View>
@@ -49,6 +54,7 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   accentValue: { color: colors.accentPressed },
+  caption: { ...typography.caption, color: colors.secondaryText, marginTop: 2 },
   container: {
     backgroundColor: colors.surface,
     borderColor: colors.border,

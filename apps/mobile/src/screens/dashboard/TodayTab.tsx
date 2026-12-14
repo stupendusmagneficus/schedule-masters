@@ -27,7 +27,10 @@ import type { DemoAppointment, DemoData } from "../../demo/types";
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
 import { getTodayCalendarDate } from "../../features/calendar/calendar";
 import { formatAmountsByCurrency } from "../../features/finance/formatAmountsByCurrency";
-import { sumReceivedRevenueByCurrency } from "../../features/finance/todayRevenue";
+import {
+  sumExpectedRevenueByCurrency,
+  sumReceivedRevenueByCurrency,
+} from "../../features/finance/todayRevenue";
 import { spacing } from "../../theme/spacing";
 import { colors } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
@@ -114,6 +117,20 @@ export function TodayTab({
     : sumReceivedRevenueByCurrency(masterAppointments);
   const receivedRevenue = formatAmountsByCurrency(
     receivedRevenueByCurrency,
+    locale,
+    defaultCurrency,
+  );
+  // The morning reads "0 received" otherwise; the expected total tells the
+  // master what the day should bring.
+  const expectedRevenue = formatAmountsByCurrency(
+    demoData
+      ? {
+          [defaultCurrency]: demoAppointments.reduce(
+            (sum, appointment) => sum + appointment.priceAmount,
+            0,
+          ),
+        }
+      : sumExpectedRevenueByCurrency(masterAppointments),
     locale,
     defaultCurrency,
   );
@@ -223,6 +240,12 @@ export function TodayTab({
               label: t("mobile.receivedRevenue"),
               tone: "accent",
               value: summaryLoading ? "—" : receivedRevenue,
+              caption: summaryLoading
+                ? undefined
+                : t("mobile.todayExpectedRevenue").replace(
+                    "{amount}",
+                    expectedRevenue,
+                  ),
             },
           ]}
         />
