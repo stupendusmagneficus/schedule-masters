@@ -466,6 +466,18 @@ export const slovakMessages: Messages = {
   "mobile.customerReturningRule":
     "Dve alebo viac dokončených návštev; posledná bola za posledných 90 dní.",
   "mobile.customerContact": "Kontakt",
+  "mobile.customerEdit": "Údaje klienta",
+  "mobile.customerEditAction": "Upraviť",
+  "mobile.customerEditName": "Meno a priezvisko",
+  "mobile.customerEditPhone": "Telefón",
+  "mobile.customerEditEmail": "E-mail",
+  "mobile.customerEditHint":
+    "Nové meno a kontakty sa hneď prejavia v kalendári aj histórii návštev.",
+  "mobile.customerEditContactRequired": "Zadajte telefón alebo e-mail.",
+  "mobile.customerEditEmailInvalid": "Skontrolujte e-mail.",
+  "mobile.customerEditNameInvalid": "Zadajte meno.",
+  "mobile.customerEditPhoneInvalid": "Skontrolujte telefónne číslo.",
+  "mobile.customerEditSaveFailed": "Uloženie sa nepodarilo. Skúste to znova.",
   "mobile.customerHistory": "História rezervácií",
   "mobile.customerHistoryEmpty": "Zatiaľ nemá žiadne rezervácie.",
   "mobile.customerNoteShowMore": "Zobraziť celú poznámku",

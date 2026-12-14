@@ -390,6 +390,17 @@ export type MessageKey =
   | "mobile.customerNewRule"
   | "mobile.customerReturningRule"
   | "mobile.customerContact"
+  | "mobile.customerEdit"
+  | "mobile.customerEditAction"
+  | "mobile.customerEditName"
+  | "mobile.customerEditPhone"
+  | "mobile.customerEditEmail"
+  | "mobile.customerEditHint"
+  | "mobile.customerEditContactRequired"
+  | "mobile.customerEditEmailInvalid"
+  | "mobile.customerEditNameInvalid"
+  | "mobile.customerEditPhoneInvalid"
+  | "mobile.customerEditSaveFailed"
   | "mobile.customerHistory"
   | "mobile.customerHistoryEmpty"
   | "mobile.customerNoteShowMore"
@@ -1266,6 +1277,19 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.customerReturningRule":
       "Два или больше завершённых визита; последний был не более 90 дней назад.",
     "mobile.customerContact": "Контакты",
+    "mobile.customerEdit": "Данные клиента",
+    "mobile.customerEditAction": "Изменить",
+    "mobile.customerEditName": "Имя и фамилия",
+    "mobile.customerEditPhone": "Телефон",
+    "mobile.customerEditEmail": "Email",
+    "mobile.customerEditHint":
+      "Новое имя и контакты сразу появятся в календаре и истории визитов.",
+    "mobile.customerEditContactRequired": "Укажите телефон или email.",
+    "mobile.customerEditEmailInvalid": "Проверьте email.",
+    "mobile.customerEditNameInvalid": "Укажите имя.",
+    "mobile.customerEditPhoneInvalid": "Проверьте номер телефона.",
+    "mobile.customerEditSaveFailed":
+      "Не удалось сохранить. Попробуйте ещё раз.",
     "mobile.customerHistory": "История записей",
     "mobile.customerHistoryEmpty": "Записей пока нет.",
     "mobile.customerNoteShowMore": "Показать полностью",
@@ -2220,6 +2244,18 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.customerReturningRule":
       "Alespoň dvě dokončené návštěvy; poslední proběhla před nejvýše 90 dny.",
     "mobile.customerContact": "Kontakty",
+    "mobile.customerEdit": "Údaje klienta",
+    "mobile.customerEditAction": "Upravit",
+    "mobile.customerEditName": "Jméno a příjmení",
+    "mobile.customerEditPhone": "Telefon",
+    "mobile.customerEditEmail": "E-mail",
+    "mobile.customerEditHint":
+      "Nové jméno a kontakty se hned projeví v kalendáři i historii návštěv.",
+    "mobile.customerEditContactRequired": "Zadejte telefon nebo e-mail.",
+    "mobile.customerEditEmailInvalid": "Zkontrolujte e-mail.",
+    "mobile.customerEditNameInvalid": "Zadejte jméno.",
+    "mobile.customerEditPhoneInvalid": "Zkontrolujte telefonní číslo.",
+    "mobile.customerEditSaveFailed": "Uložení se nepovedlo. Zkuste to znovu.",
     "mobile.customerHistory": "Historie rezervací",
     "mobile.customerHistoryEmpty": "Zatím nemá žádné rezervace.",
     "mobile.customerNoteShowMore": "Zobrazit celé",
@@ -3171,6 +3207,18 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.customerReturningRule":
       "Two or more completed visits; the latest was within the last 90 days.",
     "mobile.customerContact": "Contact",
+    "mobile.customerEdit": "Client details",
+    "mobile.customerEditAction": "Edit",
+    "mobile.customerEditName": "Full name",
+    "mobile.customerEditPhone": "Phone",
+    "mobile.customerEditEmail": "Email",
+    "mobile.customerEditHint":
+      "The new name and contacts show up in the calendar and visit history right away.",
+    "mobile.customerEditContactRequired": "Enter a phone or an email.",
+    "mobile.customerEditEmailInvalid": "Check the email.",
+    "mobile.customerEditNameInvalid": "Enter a name.",
+    "mobile.customerEditPhoneInvalid": "Check the phone number.",
+    "mobile.customerEditSaveFailed": "Could not save. Please try again.",
     "mobile.customerHistory": "Booking history",
     "mobile.customerHistoryEmpty": "There are no bookings yet.",
     "mobile.customerNoteShowMore": "Show full note",
