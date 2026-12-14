@@ -468,8 +468,9 @@ describe("master day pushes", () => {
         const reminders = async () =>
           (await f.rows()).filter((r) => r.event === "unclosed_reminder");
 
-        // Sun 01-12: the oldest visit is only 2 days old.
-        await f.enqueue("2030-01-12T09:00:00Z");
+        // Sat 01-12, 11:30 local (after the morning-summary window): the
+        // oldest visit is only 2 days old.
+        await f.enqueue("2030-01-12T10:30:00Z");
         expect(await reminders()).toHaveLength(0);
 
         // Mon 01-13: 3 days old, but before 10:00 local (09:00Z).
