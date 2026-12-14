@@ -152,7 +152,7 @@ Deno.test("morning summary: plural forms, pending requests, no confirmed", () =>
       locale: "en",
       pendingCount: 2,
     }).body,
-    "No appointments today · requests waiting: 2",
+    "No appointments today · 2 requests await a reply",
   );
   assert.equal(
     createPushContent({
@@ -163,17 +163,17 @@ Deno.test("morning summary: plural forms, pending requests, no confirmed", () =>
       locale: "en",
       pendingCount: 1,
     }).body,
-    "Today 2 appointments · first at 9:00 · requests waiting: 1",
+    "Today 2 appointments · first at 9:00 · plus 1 request awaits a reply",
   );
 });
 
 Deno.test("close-day: unclosed visit count in every locale", () => {
   const bodies = {
-    en: "3 visits without a status",
-    cz: "3 návštěvy bez označení",
-    sk: "3 návštevy bez označenia",
-    ru: "3 визита без отметки",
-    uk: "3 візити без позначки",
+    en: "Mark how 3 visits went",
+    cz: "Označte, jak proběhly 3 návštěvy",
+    sk: "Označte, ako prebehli 3 návštevy",
+    ru: "Отметьте, как прошли 3 визита",
+    uk: "Позначте, як пройшли 3 візити",
   } as const;
   for (const locale of pushLocales) {
     const content = createPushContent({
@@ -201,7 +201,7 @@ Deno.test("close-day: unclosed visit count in every locale", () => {
       locale: "ru",
       unclosedCount: 5,
     }).body,
-    "5 визитов без отметки",
+    "Отметьте, как прошли 5 визитов",
   );
 });
 
@@ -225,11 +225,11 @@ Deno.test("says an automatically confirmed booking is confirmed, not a request",
 
 Deno.test("unclosed reminder: count of past visits and the oldest date", () => {
   const bodies = {
-    en: "4 visits from past days without a status · since 9.12",
-    cz: "4 návštěvy z minulých dnů bez označení · od 9.12",
-    sk: "4 návštevy z minulých dní bez označenia · od 9.12",
-    ru: "4 визита с прошлых дней без отметки · с 9.12",
-    uk: "4 візити з минулих днів без позначки · з 9.12",
+    en: "4 visits without an outcome, earliest Wed 9.12",
+    cz: "4 návštěvy bez výsledku, nejstarší st 9.12",
+    sk: "4 návštevy bez výsledku, najstaršia st 9.12",
+    ru: "4 визита без итога, самый ранний ср 9.12",
+    uk: "4 візити без підсумку, найраніший ср 9.12",
   } as const;
   for (const locale of pushLocales) {
     const content = createPushContent({
@@ -250,5 +250,31 @@ Deno.test("unclosed reminder: count of past visits and the oldest date", () => {
     unclosedCount: 1,
   });
   assert.equal(ru.title, "Незакрытые визиты");
-  assert.equal(ru.body, "1 визит с прошлых дней без отметки");
+  assert.equal(ru.body, "1 визит без итога");
+});
+
+Deno.test("pending requests and close-day agree in number", () => {
+  const morning = (pendingCount: number, confirmedCount = 0) =>
+    createPushContent({
+      ...day,
+      confirmedCount,
+      event: "morning_summary",
+      firstStartsAt: "2026-12-14T08:00:00Z",
+      locale: "ru",
+      pendingCount,
+    }).body;
+  assert.equal(morning(1), "Сегодня нет записей · 1 заявка ждёт ответа");
+  assert.equal(morning(5), "Сегодня нет записей · 5 заявок ждут ответа");
+  assert.equal(
+    morning(2, 4),
+    "Сегодня 4 записи · первая в 9:00 · ещё 2 заявки ждут ответа",
+  );
+  const close = (unclosedCount: number, locale: "ru" | "cz" | "en") =>
+    createPushContent({ ...day, event: "close_day", locale, unclosedCount })
+      .body;
+  assert.equal(close(1, "ru"), "Отметьте, как прошёл 1 визит");
+  assert.equal(close(21, "ru"), "Отметьте, как прошёл 21 визит");
+  assert.equal(close(1, "cz"), "Označte, jak proběhla 1 návštěva");
+  assert.equal(close(5, "cz"), "Označte, jak proběhlo 5 návštěv");
+  assert.equal(close(1, "en"), "Mark how 1 visit went");
 });

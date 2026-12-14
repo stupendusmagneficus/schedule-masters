@@ -180,34 +180,77 @@ const firstAt: Record<PushLocale, string> = {
   ru: "первая в",
   uk: "перший о",
 };
-const requestsWaiting: Record<PushLocale, string> = {
-  en: "requests waiting",
-  cz: "čeká žádostí",
-  sk: "čaká žiadostí",
-  ru: "заявок ждут",
-  uk: "заявок чекають",
+const requestsWaiting: Record<PushLocale, PluralForms> = {
+  en: [
+    "request awaits a reply",
+    "requests await a reply",
+    "requests await a reply",
+  ],
+  cz: [
+    "žádost čeká na odpověď",
+    "žádosti čekají na odpověď",
+    "žádostí čeká na odpověď",
+  ],
+  sk: [
+    "žiadosť čaká na odpoveď",
+    "žiadosti čakajú na odpoveď",
+    "žiadostí čaká na odpoveď",
+  ],
+  ru: ["заявка ждёт ответа", "заявки ждут ответа", "заявок ждут ответа"],
+  uk: [
+    "заявка чекає відповіді",
+    "заявки чекають відповіді",
+    "заявок чекають відповіді",
+  ],
 };
-const withoutMark: Record<PushLocale, string> = {
-  en: "without a status",
-  cz: "bez označení",
-  sk: "bez označenia",
-  ru: "без отметки",
-  uk: "без позначки",
+const more: Record<PushLocale, string> = {
+  en: "plus",
+  cz: "ještě",
+  sk: "ešte",
+  ru: "ещё",
+  uk: "ще",
 };
-
-const fromPastDays: Record<PushLocale, string> = {
-  en: "from past days without a status",
-  cz: "z minulých dnů bez označení",
-  sk: "z minulých dní bez označenia",
-  ru: "с прошлых дней без отметки",
-  uk: "з минулих днів без позначки",
+// "{n}" is replaced with the count.
+const markHowVisitsWent: Record<PushLocale, PluralForms> = {
+  en: [
+    "Mark how {n} visit went",
+    "Mark how {n} visits went",
+    "Mark how {n} visits went",
+  ],
+  cz: [
+    "Označte, jak proběhla {n} návštěva",
+    "Označte, jak proběhly {n} návštěvy",
+    "Označte, jak proběhlo {n} návštěv",
+  ],
+  sk: [
+    "Označte, ako prebehla {n} návšteva",
+    "Označte, ako prebehli {n} návštevy",
+    "Označte, ako prebehlo {n} návštev",
+  ],
+  ru: [
+    "Отметьте, как прошёл {n} визит",
+    "Отметьте, как прошли {n} визита",
+    "Отметьте, как прошли {n} визитов",
+  ],
+  uk: [
+    "Позначте, як пройшов {n} візит",
+    "Позначте, як пройшли {n} візити",
+    "Позначте, як пройшли {n} візитів",
+  ],
 };
-const since: Record<PushLocale, string> = {
-  en: "since",
-  cz: "od",
-  sk: "od",
-  ru: "с",
-  uk: "з",
+const withoutOutcome: Record<PushLocale, string> = {
+  en: "without an outcome",
+  cz: "bez výsledku",
+  sk: "bez výsledku",
+  ru: "без итога",
+  uk: "без підсумку",
+};
+const earliest: Record<PushLocale, string> = {
+  en: "earliest",
+  cz: "nejstarší",
+  sk: "najstaršia",
+  ru: "самый ранний",
+  uk: "найраніший",
 };
 
 function plural(count: number, locale: PushLocale, forms: PluralForms) {
@@ -246,30 +289,42 @@ function morningBody(input: PushContentInput): string {
   } else {
     parts.push(noAppointmentsToday[locale]);
   }
-  if (pending > 0) parts.push(`${requestsWaiting[locale]}: ${pending}`);
+  if (pending > 0) {
+    const waiting = `${pending} ${plural(pending, locale, requestsWaiting[locale])}`;
+    parts.push(confirmed > 0 ? `${more[locale]} ${waiting}` : waiting);
+  }
   return parts.join(" · ");
 }
 
 function closeDayBody(input: PushContentInput): string {
   const count = Math.max(0, Math.floor(input.unclosedCount ?? 0));
-  return `${count} ${plural(count, input.locale, visitForms[input.locale])} ${withoutMark[input.locale]}`;
+  return plural(count, input.locale, markHowVisitsWent[input.locale]).replace(
+    "{n}",
+    String(count),
+  );
 }
 
-/** "2026-12-11" -> "11.12"; anything else -> "". */
-function formatLocalDate(value: string | null | undefined): string {
-  const match = /^\d{4}-(\d{2})-(\d{2})$/u.exec(value ?? "");
-  return match ? `${Number(match[2])}.${Number(match[1])}` : "";
+/** "2026-12-11" -> "пт 11.12" (weekday in the locale); anything else -> "". */
+function formatLocalDate(
+  value: string | null | undefined,
+  locale: PushLocale,
+): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(value ?? "");
+  if (!match) return "";
+  const date = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
+  );
+  if (Number.isNaN(date.getTime())) return "";
+  const weekday = weekdays[locale][date.getUTCDay()] ?? "";
+  return `${weekday} ${Number(match[3])}.${Number(match[2])}`.trim();
 }
 
 function unclosedReminderBody(input: PushContentInput): string {
   const { locale } = input;
   const count = Math.max(0, Math.floor(input.unclosedCount ?? 0));
-  const parts = [
-    `${count} ${plural(count, locale, visitForms[locale])} ${fromPastDays[locale]}`,
-  ];
-  const oldest = formatLocalDate(input.oldestDate);
-  if (oldest) parts.push(`${since[locale]} ${oldest}`);
-  return parts.join(" · ");
+  const head = `${count} ${plural(count, locale, visitForms[locale])} ${withoutOutcome[locale]}`;
+  const oldest = formatLocalDate(input.oldestDate, locale);
+  return oldest ? `${head}, ${earliest[locale]} ${oldest}` : head;
 }
 
 function clean(value: string | null): string {
