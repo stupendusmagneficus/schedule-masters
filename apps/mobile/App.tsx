@@ -28,6 +28,7 @@ import {
   saveLocalePreference,
 } from "./src/features/locale/localePreference";
 import { unregisterThisDevice } from "./src/features/notifications/masterPush";
+import { syncPushLocale } from "./src/features/notifications/pushLocale";
 import { useMasterWorkspace } from "./src/features/workspace/useMasterWorkspace";
 import { analytics, analyticsEvents } from "./src/lib/analytics";
 import { supabase } from "./src/lib/supabase";
@@ -51,6 +52,7 @@ function AppContent() {
   const demoMode = isDemoMode();
   const [locale, setLocale] = useState<SupportedLocale>(defaultLocale);
   const localeWasChanged = useRef(false);
+  const [localeLoaded, setLocaleLoaded] = useState(false);
   const auth = useAuthSession(
     supabase,
     demoMode,
@@ -79,7 +81,9 @@ function AppContent() {
   useEffect(() => {
     let active = true;
     void loadLocalePreference().then((savedLocale) => {
-      if (active && !localeWasChanged.current) setLocale(savedLocale);
+      if (!active) return;
+      if (!localeWasChanged.current) setLocale(savedLocale);
+      setLocaleLoaded(true);
     });
     return () => {
       active = false;
@@ -95,9 +99,26 @@ function AppContent() {
     }
   }, [locale]);
 
+  // Pushes are written in the account language: keep it equal to the app's.
+  const sessionUser = session?.user ?? null;
+  const accountLocale = sessionUser?.user_metadata?.locale;
+  useEffect(() => {
+    if (demoMode || !supabase || !sessionUser || !localeLoaded) return;
+    if (isPasswordRecovery || accountLocale === locale) return;
+    void syncPushLocale(supabase, sessionUser, locale);
+  }, [
+    accountLocale,
+    demoMode,
+    isPasswordRecovery,
+    locale,
+    localeLoaded,
+    sessionUser,
+  ]);
+
   function handleLocaleChange(nextLocale: SupportedLocale) {
     localeWasChanged.current = true;
     setLocale(nextLocale);
+    setLocaleLoaded(true);
     void saveLocalePreference(nextLocale);
   }
 
