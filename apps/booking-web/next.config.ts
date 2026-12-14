@@ -2,6 +2,14 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
+  experimental: {
+    // Vercel restores .next/cache from the previous deployment. Since Next 16.3
+    // Turbopack also persists its task graph there for `next build`, and the
+    // restored graph made every production build panic inside Turbopack
+    // ("Strongly consistent read of non-root task"). Builds take ~15 s cold,
+    // so the warm cache is not worth a broken deploy.
+    turbopackFileSystemCacheForBuild: false,
+  },
   async redirects() {
     return [
       {
