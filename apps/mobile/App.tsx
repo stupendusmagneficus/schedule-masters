@@ -11,6 +11,7 @@ import { Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AppErrorBoundary } from "./src/components/AppErrorBoundary";
+import { setKeyboardDismissLabel } from "./src/components/KeyboardDismissBar";
 import {
   ConfigurationState,
   RecoverableErrorState,
@@ -77,6 +78,7 @@ function AppContent() {
     },
   );
   const t = useMemo(() => createTranslator(locale), [locale]);
+  setKeyboardDismissLabel(t("common.done"));
 
   useEffect(() => {
     let active = true;
