@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
-    "test:integration": "vitest run src/*.integration.test.ts --passWithNoTests"
+    "test:integration": "vitest run src/*.integration.test.ts --exclude 'src/master*Push.integration.test.ts' --passWithNoTests && vitest run src/masterPush.integration.test.ts src/masterDayPush.integration.test.ts --no-file-parallelism"
   },
   "dependencies": {
     "@schedule-app/domain": "workspace:*",
