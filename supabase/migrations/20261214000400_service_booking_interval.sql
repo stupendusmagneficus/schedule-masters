@@ -199,3 +199,13 @@ $$;
 revoke all on function private.calculate_available_slots_for_services(
   uuid, uuid[], date, integer
 ) from public, anon, authenticated;
+
+-- Owner decision (15.12.2026): existing services start with a step equal to
+-- their duration, so a one-hour service is offered every hour. Durations that
+-- are not a valid step (not a multiple of 5 or over 7 hours) keep the
+-- workspace step.
+update public.services
+   set booking_interval_minutes = duration_minutes
+ where booking_interval_minutes is null
+   and duration_minutes between 5 and 420
+   and duration_minutes % 5 = 0;
