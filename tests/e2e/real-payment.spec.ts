@@ -111,26 +111,35 @@ test("master records a payment and sees it in Finances", async ({
       .click();
     const paymentAmount = 375;
     await masterPage
-      .getByRole("textbox", { name: "Received for appointment", exact: true })
+      .getByRole("textbox", { name: "Amount", exact: true })
       .fill(String(paymentAmount));
+    await masterPage.getByRole("radio", { name: "Cash", exact: true }).click();
     const [payment] = await Promise.all([
       masterPage.waitForResponse(
         (response) =>
           new URL(response.url()).pathname ===
-          "/rest/v1/rpc/set_master_appointment_paid_amount",
+          "/rest/v1/rpc/record_master_appointment_payment",
       ),
       masterPage
-        .getByRole("button", { name: "Save payment", exact: true })
+        .getByRole("button", { name: "Accept payment", exact: true })
         .click(),
     ]);
     expect(payment.ok()).toBe(true);
-    // The details modal slides away first; then only the toast remains.
-    await expect(masterPage.getByRole("dialog")).toHaveCount(0);
+    expect(await payment.json()).toMatchObject({
+      paidAmount: paymentAmount,
+      payment: { amount: paymentAmount, method: "cash" },
+    });
+    // The details stay open and list the payment with its method.
+    const paidAmount = formatCurrency(paymentAmount, "en", "CZK");
     await expect(
       masterPage
-        .getByText("Payment saved", { exact: true })
+        .getByText(`${paidAmount} · Cash`, { exact: true })
         .filter({ visible: true }),
     ).toBeVisible();
+    await masterPage
+      .getByRole("button", { name: "Cancel", exact: true })
+      .click();
+    await expect(masterPage.getByRole("dialog")).toHaveCount(0);
 
     const [updatedFinance] = await Promise.all([
       masterPage.waitForResponse(
@@ -145,7 +154,6 @@ test("master records a payment and sees it in Finances", async ({
       completedCount: 1,
       paidByCurrency: { CZK: paymentAmount },
     });
-    const paidAmount = formatCurrency(paymentAmount, "en", "CZK");
     await expect(
       masterPage
         .getByText(paidAmount, { exact: true })

@@ -2493,6 +2493,96 @@ describe("Supabase public booking contract", () => {
       );
       expect(overPrecision.error?.message).toContain("payment amount");
 
+      // Payments ledger: each accepted amount keeps its method; older builds
+      // still sending a total add an 'unspecified' difference row.
+      const cashPayment = await user.client.rpc(
+        "record_master_appointment_payment",
+        { p_amount: 50, p_appointment_id: appointmentId, p_method: "cash" },
+      );
+      expect(cashPayment.error).toBeNull();
+      expect(cashPayment.data).toMatchObject({
+        paidAmount: 751,
+        payment: { amount: 50, appointmentId, method: "cash" },
+      });
+      const cashPaymentId = (
+        cashPayment.data as { payment: { id: string } } | null
+      )?.payment.id;
+      if (!cashPaymentId) throw new Error("Cash payment was not recorded");
+      const withoutMethod = await user.client.rpc(
+        "record_master_appointment_payment",
+        {
+          p_amount: 10,
+          p_appointment_id: appointmentId,
+          p_method: "unspecified",
+        },
+      );
+      expect(withoutMethod.error?.message).toContain("method is required");
+      const zeroPayment = await user.client.rpc(
+        "record_master_appointment_payment",
+        { p_amount: 0, p_appointment_id: appointmentId, p_method: "card" },
+      );
+      expect(zeroPayment.error?.message).toContain("payment amount");
+
+      const ledgerList = await user.client.rpc(
+        "list_master_appointment_payments",
+        { p_appointment_id: appointmentId },
+      );
+      expect(ledgerList.error).toBeNull();
+      expect(ledgerList.data).toEqual([
+        expect.objectContaining({ amount: 350, method: "unspecified" }),
+        expect.objectContaining({ amount: 351, method: "unspecified" }),
+        expect.objectContaining({ amount: 50, method: "cash" }),
+      ]);
+
+      const voided = await user.client.rpc("void_master_appointment_payment", {
+        p_payment_id: cashPaymentId,
+      });
+      expect(voided.error).toBeNull();
+      expect(voided.data).toMatchObject({
+        paidAmount: 701,
+        payment: { amount: -50, method: "cash", voidsPaymentId: cashPaymentId },
+      });
+      const voidedTwice = await user.client.rpc(
+        "void_master_appointment_payment",
+        { p_payment_id: cashPaymentId },
+      );
+      expect(voidedTwice.error?.message).toContain("already cancelled");
+      const voidId = (voided.data as { payment: { id: string } } | null)
+        ?.payment.id;
+      if (!voidId) throw new Error("Payment cancellation was not recorded");
+      const voidOfVoid = await user.client.rpc(
+        "void_master_appointment_payment",
+        { p_payment_id: voidId },
+      );
+      expect(voidOfVoid.error?.message).toContain("cannot be cancelled");
+
+      const legacyLower = await user.client.rpc(
+        "set_master_appointment_paid_amount",
+        { p_appointment_id: appointmentId, p_paid_amount: 600 },
+      );
+      expect(legacyLower.error).toBeNull();
+      const ledger = await admin
+        .from("appointment_payments")
+        .select("amount")
+        .eq("appointment_id", appointmentId);
+      expect(ledger.error).toBeNull();
+      const ledgerTotal = (ledger.data ?? []).reduce(
+        (sum, row) => sum + Number(row.amount),
+        0,
+      );
+      const storedTotal = await admin
+        .from("appointments")
+        .select("paid_amount")
+        .eq("id", appointmentId)
+        .single();
+      expect(ledgerTotal).toBe(600);
+      expect(Number(storedTotal.data?.paid_amount)).toBe(600);
+      const legacyRestore = await user.client.rpc(
+        "set_master_appointment_paid_amount",
+        { p_appointment_id: appointmentId, p_paid_amount: 701 },
+      );
+      expect(legacyRestore.error).toBeNull();
+
       const outsider = await createAuthenticatedTestUser({
         admin,
         email: `status-outsider-${suffix}@example.test`,
@@ -2505,6 +2595,26 @@ describe("Supabase public booking contract", () => {
         { p_appointment_id: appointmentId, p_paid_amount: 350 },
       );
       expect(crossWorkspacePayment.error?.code).toBe("42501");
+      const crossWorkspaceRecord = await outsider.client.rpc(
+        "record_master_appointment_payment",
+        { p_amount: 10, p_appointment_id: appointmentId, p_method: "cash" },
+      );
+      expect(crossWorkspaceRecord.error?.code).toBe("42501");
+      const crossWorkspaceList = await outsider.client.rpc(
+        "list_master_appointment_payments",
+        { p_appointment_id: appointmentId },
+      );
+      expect(crossWorkspaceList.error?.code).toBe("42501");
+      const crossWorkspaceVoid = await outsider.client.rpc(
+        "void_master_appointment_payment",
+        { p_payment_id: cashPaymentId },
+      );
+      expect(crossWorkspaceVoid.error?.code).toBe("42501");
+      const directLedgerRead = await user.client
+        .from("appointment_payments")
+        .select("id")
+        .eq("appointment_id", appointmentId);
+      expect(directLedgerRead.data ?? []).toEqual([]);
 
       const invalidTransition = await user.client.rpc(
         "set_appointment_status",
