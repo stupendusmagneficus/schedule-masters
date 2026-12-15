@@ -133,6 +133,11 @@ export const ukrainianMessages: Messages = {
   "workspace.daySunday": "Нд",
   "workspace.setupRequiredFields":
     "Заповніть назву робочого простору, посилання для запису та послугу.",
+  "workspace.slugPreviewLabel": "Посилання для клієнтів",
+  "workspace.slugHint":
+    "Ми запропонуємо посилання за ім'ям. Його можна змінити: латиниця, цифри та дефіс.",
+  "workspace.setupRequiredService": "Вкажіть назву послуги.",
+  "workspace.setupRequiredMaster": "Вкажіть ім'я та посилання для запису.",
   "workspace.setupFailed":
     "Не вдалося зберегти налаштування. Перевірте дані та спробуйте ще раз.",
   "workspace.setupInvalidSlug":

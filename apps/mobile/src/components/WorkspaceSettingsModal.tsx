@@ -13,6 +13,7 @@ import {
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import type { Workspace } from "../types";
+import { normalizeBookingSlug, normalizeBookingSlugInput } from "../utils/slug";
 import { ActionButton } from "./ActionButton";
 import { BookingAutoConfirmField } from "./BookingAutoConfirmField";
 import { BookingIntervalField } from "./BookingIntervalField";
@@ -56,15 +57,17 @@ export function WorkspaceSettingsModal({
   }, [visible, workspace]);
 
   async function handleSave() {
-    const error = validateWorkspaceSettings(draft);
+    const next = { ...draft, slug: normalizeBookingSlug(draft.slug) };
+    setDraft(next);
+    const error = validateWorkspaceSettings(next);
     setValidationError(error);
     setServerError(null);
     if (error) return;
 
     setSaving(true);
     try {
-      await saveWorkspaceSettings(client, workspace.id, draft);
-      onSaved({ ...draft, name: draft.name.trim(), slug: draft.slug.trim() });
+      await saveWorkspaceSettings(client, workspace.id, next);
+      onSaved({ ...next, name: next.name.trim() });
       onClose();
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "";
@@ -140,7 +143,7 @@ export function WorkspaceSettingsModal({
           autoCorrect={false}
           label={t("workspace.settingsSlug")}
           onChangeText={(value) =>
-            change("slug", value.toLowerCase().replace(/\s+/g, "-"))
+            change("slug", normalizeBookingSlugInput(value))
           }
           value={draft.slug}
         />

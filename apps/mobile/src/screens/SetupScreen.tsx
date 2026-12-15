@@ -121,7 +121,7 @@ export function SetupScreen({
 
     const validationError = validateSetupStep(draft, step);
     if (validationError) {
-      setMessageKey(getSetupValidationMessageKey(validationError));
+      setMessageKey(getSetupValidationMessageKey(validationError, step));
       return;
     }
 

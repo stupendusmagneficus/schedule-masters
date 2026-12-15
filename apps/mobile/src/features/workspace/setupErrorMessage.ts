@@ -5,7 +5,13 @@ type SetupError = { readonly message?: string };
 
 export function getSetupValidationMessageKey(
   error: SetupValidationError,
+  step?: 1 | 2 | 3,
 ): MessageKey {
+  // Name only the fields of the step the master is on.
+  if (error === "required" && step === 1)
+    return "workspace.setupRequiredMaster";
+  if (error === "required" && step === 2)
+    return "workspace.setupRequiredService";
   const messages: Record<SetupValidationError, MessageKey> = {
     required: "workspace.setupRequiredFields",
     slug: "workspace.setupInvalidSlug",

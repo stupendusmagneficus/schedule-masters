@@ -132,6 +132,11 @@ export const slovakMessages: Messages = {
   "workspace.daySunday": "Ne",
   "workspace.setupRequiredFields":
     "Vyplňte názov pracovného priestoru, odkaz na rezerváciu a službu.",
+  "workspace.slugPreviewLabel": "Odkaz pre klientov",
+  "workspace.slugHint":
+    "Odkaz navrhneme podľa mena. Môžete ho upraviť: písmená bez diakritiky, číslice a pomlčka.",
+  "workspace.setupRequiredService": "Vyplňte názov služby.",
+  "workspace.setupRequiredMaster": "Vyplňte meno a odkaz na rezerváciu.",
   "workspace.setupFailed":
     "Nastavenie sa nepodarilo uložiť. Skontrolujte údaje a skúste to znova.",
   "workspace.setupInvalidSlug":
