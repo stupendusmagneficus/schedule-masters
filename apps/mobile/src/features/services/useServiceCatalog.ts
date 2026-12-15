@@ -11,8 +11,10 @@ import {
   listServices,
   restoreService,
   type ServiceDraft,
+  type ServiceSortOrderChange,
   suggestServiceTranslations,
   updateService,
+  updateServiceSortOrders,
 } from "./serviceCatalog";
 
 type ServiceClient = SupabaseClient<Database> | null;
@@ -131,6 +133,17 @@ export function useServiceCatalog({
     [client, mutate, workspaceId],
   );
 
+  const reorder = useCallback(
+    (changes: readonly ServiceSortOrderChange[]) => {
+      if (!client)
+        return Promise.reject(new Error("Supabase is not configured"));
+      return mutate(() =>
+        updateServiceSortOrders(client, workspaceId, changes),
+      );
+    },
+    [client, mutate, workspaceId],
+  );
+
   const translate = useCallback(
     (
       draft: Pick<
@@ -159,6 +172,7 @@ export function useServiceCatalog({
     isLoading,
     isSaving,
     load,
+    reorder,
     restore,
     services,
     translate,

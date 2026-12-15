@@ -782,6 +782,13 @@ export const ukrainianMessages: Messages = {
   "mobile.serviceCategoryHint": "Виберіть наявну категорію або введіть нову.",
   "mobile.serviceCategoryPlaceholder": "Наприклад, манікюр",
   "mobile.serviceAllCategories": "Усі",
+  "mobile.serviceActions": "Дії з послугою",
+  "mobile.serviceCategoryOrder": "Порядок категорій",
+  "mobile.serviceCategoryOrderHint":
+    "У такому порядку категорії показуються в застосунку і на сторінці запису.",
+  "mobile.serviceCategoryMoveUp": "Вище",
+  "mobile.serviceCategoryMoveDown": "Нижче",
+  "mobile.serviceCategoryOrderSave": "Зберегти порядок",
   "mobile.serviceUncategorized": "Без категорії",
   "mobile.serviceDescription": "Опис",
   "mobile.serviceDuration": "Тривалість *",

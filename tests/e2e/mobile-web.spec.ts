@@ -323,16 +323,14 @@ test.describe("mobile web smoke", () => {
 
     await expect(page.getByRole("heading", { name: "Služby" })).toBeVisible();
     await expect(page.getByText("Gel manicure", { exact: true })).toBeVisible();
-    const editAction = page.getByRole("button", { name: "Upravit" }).first();
-    const archiveAction = page
-      .getByRole("button", { name: "Archivovat" })
-      .first();
-    const [editHeight, archiveHeight] = await Promise.all([
-      editAction.evaluate((button) => button.getBoundingClientRect().height),
-      archiveAction.evaluate((button) => button.getBoundingClientRect().height),
-    ]);
-    expect(editHeight).toBe(archiveHeight);
-
+    // Edit and archive live in a sheet behind the row's pencil button.
+    await page
+      .getByRole("button", { name: "Akce se službou: Gel manicure" })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Archivovat" }),
+    ).toBeVisible();
+    const editAction = page.getByRole("button", { name: "Upravit" });
     await editAction.click();
     await page.getByRole("button", { name: "Zadat překlady ručně" }).click();
     await expect(
@@ -347,10 +345,7 @@ test.describe("mobile web smoke", () => {
     await activeFilter.click();
     await expect(page.getByText("Gel manicure", { exact: true })).toBeVisible();
 
-    const categoryFilter = page.getByRole("tab", { name: "Manikúra" });
-    await expect(categoryFilter).toBeVisible();
-    await categoryFilter.click();
-    await expect(page.getByText("Gel manicure", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Manikúra" })).toBeVisible();
 
     const search = page.getByRole("textbox", {
       name: "Hledat podle názvu, popisu nebo kategorie",
