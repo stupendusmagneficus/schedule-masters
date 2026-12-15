@@ -329,6 +329,7 @@ export type MessageKey =
   | "mobile.cancelBookingConfirmDescription"
   | "mobile.completeBooking"
   | "mobile.markNoShow"
+  | "mobile.completeAfterStartHint"
   | "mobile.noStatusActions"
   | "mobile.statusUpdateFailed"
   | "mobile.shareAppointment"
@@ -1226,8 +1227,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.bookingRescheduled": "Запись перенесена",
     "mobile.cancelBookingConfirmDescription":
       "Вы уверены, что хотите отменить эту запись?",
-    "mobile.completeBooking": "Завершить запись",
+    "mobile.completeBooking": "Визит состоялся",
     "mobile.markNoShow": "Отметить неявку",
+    "mobile.completeAfterStartHint":
+      "Отметить, что визит состоялся или клиент не пришёл, можно после начала визита.",
     "mobile.noStatusActions": "Для этого статуса нет доступных действий.",
     "mobile.statusUpdateFailed": "Не удалось изменить статус записи.",
     "mobile.shareAppointment": "Поделиться ссылкой для клиента",
@@ -2220,8 +2223,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.bookingRescheduled": "Rezervace byla přesunuta",
     "mobile.cancelBookingConfirmDescription":
       "Opravdu chcete tuto rezervaci zrušit?",
-    "mobile.completeBooking": "Označit jako dokončenou",
+    "mobile.completeBooking": "Návštěva proběhla",
     "mobile.markNoShow": "Označit jako nedostavení",
+    "mobile.completeAfterStartHint":
+      "Označit návštěvu jako proběhlou nebo nedostavení lze až po jejím začátku.",
     "mobile.noStatusActions": "Pro tento stav nejsou dostupné žádné akce.",
     "mobile.statusUpdateFailed": "Stav rezervace se nepodařilo změnit.",
     "mobile.shareAppointment": "Sdílet odkaz s klientem",
@@ -3213,8 +3218,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.bookingRescheduled": "Booking moved",
     "mobile.cancelBookingConfirmDescription":
       "Are you sure you want to cancel this appointment?",
-    "mobile.completeBooking": "Complete booking",
+    "mobile.completeBooking": "Visit done",
     "mobile.markNoShow": "Mark as no-show",
+    "mobile.completeAfterStartHint":
+      "You can mark the visit as done or as a no-show once it has started.",
     "mobile.noStatusActions": "No actions are available for this status.",
     "mobile.statusUpdateFailed": "The booking status could not be changed.",
     "mobile.shareAppointment": "Share customer link",

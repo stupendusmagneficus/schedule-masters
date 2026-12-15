@@ -388,8 +388,10 @@ export const slovakMessages: Messages = {
   "mobile.bookingRescheduled": "Rezervácia bola presunutá",
   "mobile.cancelBookingConfirmDescription":
     "Naozaj chcete zrušiť túto rezerváciu?",
-  "mobile.completeBooking": "Dokončiť rezerváciu",
+  "mobile.completeBooking": "Návšteva prebehla",
   "mobile.markNoShow": "Označiť ako neúčasť",
+  "mobile.completeAfterStartHint":
+    "Označiť návštevu ako prebehnutú alebo nedostavenie sa dá až po jej začiatku.",
   "mobile.noStatusActions": "Pre tento stav nie sú dostupné žiadne akcie.",
   "mobile.statusUpdateFailed": "Stav rezervácie sa nepodarilo zmeniť.",
   "mobile.shareAppointment": "Zdieľať odkaz klientovi",

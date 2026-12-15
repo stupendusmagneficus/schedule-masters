@@ -386,8 +386,10 @@ export const ukrainianMessages: Messages = {
     "Не вдалося перенести запис. Виберіть інший час і спробуйте ще раз.",
   "mobile.bookingRescheduled": "Запис перенесено",
   "mobile.cancelBookingConfirmDescription": "Справді скасувати цей запис?",
-  "mobile.completeBooking": "Завершити запис",
+  "mobile.completeBooking": "Візит відбувся",
   "mobile.markNoShow": "Позначити як неявку",
+  "mobile.completeAfterStartHint":
+    "Позначити, що візит відбувся або клієнт не прийшов, можна після початку візиту.",
   "mobile.noStatusActions": "Для цього стану немає доступних дій.",
   "mobile.statusUpdateFailed": "Не вдалося змінити стан запису.",
   "mobile.shareAppointment": "Поділитися посиланням із клієнтом",

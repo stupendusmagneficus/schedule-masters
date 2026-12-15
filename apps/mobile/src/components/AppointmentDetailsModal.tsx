@@ -16,7 +16,10 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { getAppointmentStatusActions } from "../features/appointments/appointmentActions";
+import {
+  getAppointmentStatusActions,
+  hasAppointmentStarted,
+} from "../features/appointments/appointmentActions";
 import {
   formatDiscountPercent,
   getAppointmentDiscount,
@@ -146,8 +149,11 @@ export function AppointmentDetailsModal({
     statusConfirmation.appointmentStatus === appointment.status
       ? statusConfirmation
       : null;
+  const hasStarted = appointment
+    ? hasAppointmentStarted(appointment.starts_at, new Date())
+    : true;
   const actions = appointment
-    ? getAppointmentStatusActions(appointment.status, t)
+    ? getAppointmentStatusActions(appointment.status, t, hasStarted)
     : [];
 
   async function loadFutureSeriesAppointments() {
@@ -501,6 +507,11 @@ export function AppointmentDetailsModal({
 
             {actions.length > 0 || error ? (
               <View style={styles.actions}>
+                {appointment.status === "confirmed" && !hasStarted ? (
+                  <Text style={styles.helper}>
+                    {t("mobile.completeAfterStartHint")}
+                  </Text>
+                ) : null}
                 {onReschedule && canRescheduleAppointment(appointment) ? (
                   <ActionButton
                     disabled={isSaving || Boolean(activeStatusConfirmation)}
