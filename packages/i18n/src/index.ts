@@ -598,6 +598,19 @@ export type MessageKey =
   | "mobile.paymentSave"
   | "mobile.paymentSaved"
   | "mobile.paymentSaveFailed"
+  | "mobile.paymentAmountLabel"
+  | "mobile.paymentMethodCash"
+  | "mobile.paymentMethodCard"
+  | "mobile.paymentMethodQr"
+  | "mobile.paymentMethodTransfer"
+  | "mobile.paymentMethodUnspecified"
+  | "mobile.paymentMethodRequired"
+  | "mobile.paymentAccept"
+  | "mobile.paymentPaidOf"
+  | "mobile.paymentVoid"
+  | "mobile.paymentVoided"
+  | "mobile.paymentVoidFailed"
+  | "mobile.paymentsLoadFailed"
   | "mobile.nextBooking"
   | "mobile.calendarManualBooking"
   | "mobile.calendarOnlineBooking"
@@ -1533,6 +1546,19 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.paymentSave": "Сохранить оплату",
     "mobile.paymentSaved": "Оплата сохранена",
     "mobile.paymentSaveFailed": "Не удалось сохранить оплату.",
+    "mobile.paymentAmountLabel": "Сумма",
+    "mobile.paymentMethodCash": "Наличные",
+    "mobile.paymentMethodCard": "Карта",
+    "mobile.paymentMethodQr": "QR на месте",
+    "mobile.paymentMethodTransfer": "Перевод позже",
+    "mobile.paymentMethodUnspecified": "Без способа",
+    "mobile.paymentMethodRequired": "Выберите способ оплаты.",
+    "mobile.paymentAccept": "Принять оплату",
+    "mobile.paymentPaidOf": "Получено {paid} из {price}",
+    "mobile.paymentVoid": "Отменить",
+    "mobile.paymentVoided": "Отменено",
+    "mobile.paymentVoidFailed": "Не удалось отменить оплату.",
+    "mobile.paymentsLoadFailed": "Не удалось загрузить оплаты.",
     "mobile.nextBooking": "Следующая запись",
     "mobile.calendarManualBooking": "Запись мастера",
     "mobile.calendarOnlineBooking": "Онлайн-запись",
@@ -2505,6 +2531,19 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.paymentSave": "Uložit platbu",
     "mobile.paymentSaved": "Platba uložena",
     "mobile.paymentSaveFailed": "Platbu se nepodařilo uložit.",
+    "mobile.paymentAmountLabel": "Částka",
+    "mobile.paymentMethodCash": "Hotovost",
+    "mobile.paymentMethodCard": "Karta",
+    "mobile.paymentMethodQr": "QR na místě",
+    "mobile.paymentMethodTransfer": "Převod později",
+    "mobile.paymentMethodUnspecified": "Bez způsobu",
+    "mobile.paymentMethodRequired": "Vyberte způsob platby.",
+    "mobile.paymentAccept": "Přijmout platbu",
+    "mobile.paymentPaidOf": "Přijato {paid} z {price}",
+    "mobile.paymentVoid": "Zrušit",
+    "mobile.paymentVoided": "Zrušeno",
+    "mobile.paymentVoidFailed": "Platbu se nepodařilo zrušit.",
+    "mobile.paymentsLoadFailed": "Platby se nepodařilo načíst.",
     "mobile.nextBooking": "Další rezervace",
     "mobile.calendarManualBooking": "Rezervace od vás",
     "mobile.calendarOnlineBooking": "Online rezervace",
@@ -3474,6 +3513,19 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.paymentSave": "Save payment",
     "mobile.paymentSaved": "Payment saved",
     "mobile.paymentSaveFailed": "Could not save payment.",
+    "mobile.paymentAmountLabel": "Amount",
+    "mobile.paymentMethodCash": "Cash",
+    "mobile.paymentMethodCard": "Card",
+    "mobile.paymentMethodQr": "QR on the spot",
+    "mobile.paymentMethodTransfer": "Later transfer",
+    "mobile.paymentMethodUnspecified": "No method",
+    "mobile.paymentMethodRequired": "Choose a payment method.",
+    "mobile.paymentAccept": "Accept payment",
+    "mobile.paymentPaidOf": "Received {paid} of {price}",
+    "mobile.paymentVoid": "Undo",
+    "mobile.paymentVoided": "Cancelled",
+    "mobile.paymentVoidFailed": "Could not cancel the payment.",
+    "mobile.paymentsLoadFailed": "Could not load payments.",
     "mobile.nextBooking": "Next booking",
     "mobile.calendarManualBooking": "Created by you",
     "mobile.calendarOnlineBooking": "Online booking",

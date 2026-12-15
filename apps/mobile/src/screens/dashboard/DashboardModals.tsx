@@ -25,7 +25,6 @@ import {
   listMasterFutureSeriesAppointments,
   type MasterAppointment,
   setMasterAppointmentNote,
-  setMasterAppointmentPaidAmount,
   setMasterAppointmentStatus,
 } from "../../features/appointments/manualBooking";
 import { formatDateInTimeZone } from "../../features/availability/personalBlocks";
@@ -34,6 +33,13 @@ import type { useCalendarData } from "../../features/calendar/useCalendarData";
 import { buildCustomerPhoneUrl } from "../../features/customers/customerContact";
 import type { CustomerProfile } from "../../features/customers/customerDirectory";
 import { useCustomerPhone } from "../../features/customers/useCustomerPhone";
+import {
+  listMasterAppointmentPayments,
+  type PaymentChange,
+  recordMasterAppointmentPayment,
+  type SelectablePaymentMethod,
+  voidMasterAppointmentPayment,
+} from "../../features/finance/appointmentPayments";
 import { AppointmentEmailStatusPanel } from "../../features/notifications/AppointmentEmailStatusPanel";
 import {
   createCustomerAppointmentLink,
@@ -419,25 +425,52 @@ export const DashboardModals = forwardRef<
     }
   }
 
-  async function saveAppointmentPayment(amount: number): Promise<boolean> {
-    if (!client || !selectedAppointment) return false;
-    setUpdatingAppointment(true);
-    setAppointmentActionError(false);
+  const loadAppointmentPayments = useCallback(async () => {
+    if (!client || !selectedAppointmentId) return [];
+    return listMasterAppointmentPayments(client, selectedAppointmentId);
+  }, [client, selectedAppointmentId]);
+
+  // The details stay open so the master sees the payment in the list; the
+  // calendar and finance totals refresh behind it.
+  function applyPaymentChange(change: PaymentChange) {
+    setSelectedAppointment((current) =>
+      current && current.id === change.payment.appointmentId
+        ? { ...current, paid_amount: change.paidAmount }
+        : current,
+    );
+    bumpFinance();
+    void calendar.reload();
+  }
+
+  async function recordAppointmentPayment(
+    amount: number,
+    method: SelectablePaymentMethod,
+  ): Promise<PaymentChange | null> {
+    if (!client || !selectedAppointment) return null;
     try {
-      await setMasterAppointmentPaidAmount(
+      const change = await recordMasterAppointmentPayment(
         client,
         selectedAppointment.id,
         amount,
+        method,
       );
-      bumpFinance();
-      await calendar.reload();
-      setSelectedAppointment(null);
-      setFeedback(t("mobile.paymentSaved"));
-      return true;
+      applyPaymentChange(change);
+      return change;
     } catch {
-      return false;
-    } finally {
-      setUpdatingAppointment(false);
+      return null;
+    }
+  }
+
+  async function voidAppointmentPayment(
+    paymentId: string,
+  ): Promise<PaymentChange | null> {
+    if (!client) return null;
+    try {
+      const change = await voidMasterAppointmentPayment(client, paymentId);
+      applyPaymentChange(change);
+      return change;
+    } catch {
+      return null;
     }
   }
 
@@ -684,7 +717,9 @@ export const DashboardModals = forwardRef<
           next?.();
         }}
         onStatusChange={updateAppointmentStatus}
-        onPaymentSave={saveAppointmentPayment}
+        onLoadPayments={client ? loadAppointmentPayments : undefined}
+        onPaymentRecord={recordAppointmentPayment}
+        onPaymentVoid={voidAppointmentPayment}
         onNoteSave={saveAppointmentNote}
         onCancelFutureSeries={cancelFutureSeriesAppointments}
         onLoadFutureSeriesAppointments={loadFutureSeriesAppointments}

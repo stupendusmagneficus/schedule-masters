@@ -27,10 +27,15 @@ import type {
   MasterAppointment,
 } from "../features/appointments/manualBooking";
 import { canRescheduleAppointment } from "../features/appointments/rescheduleAppointment";
-import { parseAppointmentPayment } from "../features/finance/appointmentPayment";
+import type {
+  AppointmentPayment,
+  PaymentChange,
+  SelectablePaymentMethod,
+} from "../features/finance/appointmentPayments";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import { ActionButton } from "./ActionButton";
+import { AppointmentPaymentSection } from "./AppointmentPaymentSection";
 import {
   AppointmentStatusBadge,
   getAppointmentStatusLabel,
@@ -48,7 +53,12 @@ type AppointmentDetailsModalProps = {
   /** Runs once the modal is fully gone; open the next modal here. */
   readonly onDismissed?: () => void;
   readonly onStatusChange: (status: AppointmentStatus) => Promise<void>;
-  readonly onPaymentSave?: (amount: number) => Promise<boolean>;
+  readonly onLoadPayments?: () => Promise<AppointmentPayment[]>;
+  readonly onPaymentRecord?: (
+    amount: number,
+    method: SelectablePaymentMethod,
+  ) => Promise<PaymentChange | null>;
+  readonly onPaymentVoid?: (paymentId: string) => Promise<PaymentChange | null>;
   readonly onNoteSave?: (note: string) => Promise<boolean>;
   readonly onCancelFutureSeries?: () => Promise<boolean>;
   readonly onReschedule?: () => void;
@@ -82,7 +92,9 @@ export function AppointmentDetailsModal({
   onClose,
   onDismissed,
   onStatusChange,
-  onPaymentSave,
+  onLoadPayments,
+  onPaymentRecord,
+  onPaymentVoid,
   onNoteSave,
   onCancelFutureSeries,
   onLoadFutureSeriesAppointments,
@@ -102,8 +114,6 @@ export function AppointmentDetailsModal({
   const [shareState, setShareState] = useState<"idle" | "opened" | "failed">(
     "idle",
   );
-  const [paymentDraft, setPaymentDraft] = useState<string | null>(null);
-  const [paymentMessage, setPaymentMessage] = useState<string | null>(null);
   const discount = appointment ? getAppointmentDiscount(appointment) : null;
   const [noteDraft, setNoteDraft] = useState(appointment?.master_note ?? "");
   const [noteMessage, setNoteMessage] = useState<string | null>(null);
@@ -471,65 +481,22 @@ export function AppointmentDetailsModal({
               </InfoCard>
             ) : null}
 
-            {appointment.status === "completed" && onPaymentSave ? (
-              <InfoCard>
-                <Text style={styles.sectionTitle}>
-                  {t("mobile.paymentReceived")}
-                </Text>
-                <Text style={styles.helper}>
-                  {t("mobile.paymentAmountHint")}:{" "}
-                  {formatCurrency(
-                    Number(appointment.price_amount),
-                    locale,
-                    appointment.currency.trim(),
-                  )}
-                </Text>
-                <TextInput
-                  accessibilityLabel={t("mobile.paymentReceived")}
-                  keyboardType="decimal-pad"
-                  onChangeText={(value) => {
-                    setPaymentDraft(value);
-                    setPaymentMessage(null);
-                  }}
-                  placeholder="0"
-                  style={styles.paymentInput}
-                  value={paymentDraft ?? String(appointment.paid_amount ?? 0)}
-                />
-                <ActionButton
-                  disabled={isSaving}
-                  label={t("mobile.paymentSave")}
-                  loading={isSaving}
-                  onPress={async () => {
-                    const amount = parseAppointmentPayment(
-                      paymentDraft ?? String(appointment.paid_amount ?? 0),
-                    );
-                    if (amount === null) {
-                      setPaymentMessage(t("mobile.paymentAmountInvalid"));
-                      return;
-                    }
-                    const saved = await onPaymentSave(amount);
-                    if (saved) {
-                      setPaymentDraft(null);
-                      setPaymentMessage(t("mobile.paymentSaved"));
-                    } else {
-                      setPaymentMessage(t("mobile.paymentSaveFailed"));
-                    }
-                  }}
-                  variant="primary"
-                />
-                {paymentMessage ? (
-                  <Text
-                    accessibilityRole="alert"
-                    style={
-                      paymentMessage === t("mobile.paymentSaved")
-                        ? styles.helper
-                        : styles.error
-                    }
-                  >
-                    {paymentMessage}
-                  </Text>
-                ) : null}
-              </InfoCard>
+            {appointment.status === "completed" &&
+            onLoadPayments &&
+            onPaymentRecord &&
+            onPaymentVoid ? (
+              <AppointmentPaymentSection
+                appointmentId={appointment.id}
+                currency={appointment.currency.trim()}
+                loadPayments={onLoadPayments}
+                locale={locale}
+                onRecord={onPaymentRecord}
+                onVoid={onPaymentVoid}
+                paidAmount={Number(appointment.paid_amount ?? 0)}
+                price={Number(appointment.price_amount)}
+                t={t}
+                timezone={timezone}
+              />
             ) : null}
 
             {actions.length > 0 || error ? (
@@ -776,16 +743,6 @@ const styles = StyleSheet.create({
   },
   helper: { ...typography.body, color: colors.secondaryText },
   pressed: { opacity: 0.82 },
-  paymentInput: {
-    ...typography.input,
-    borderColor: colors.border,
-    borderRadius: radii.control,
-    borderWidth: 1,
-    color: colors.primaryText,
-    marginVertical: 12,
-    minHeight: 52,
-    paddingHorizontal: 16,
-  },
   noteInput: {
     ...typography.body,
     borderColor: colors.border,
