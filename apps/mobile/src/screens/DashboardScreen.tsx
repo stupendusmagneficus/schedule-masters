@@ -377,6 +377,12 @@ export function DashboardScreen({
               demoData={demoData}
               locale={locale}
               onSelectAppointment={client ? openAppointment : undefined}
+              onMoveAppointment={
+                client
+                  ? (appointment, startsAt) =>
+                      modalsRef.current?.openReschedule(appointment, startsAt)
+                  : undefined
+              }
               onFeedback={setFeedback}
               onWorkspaceSaved={onWorkspaceSaved}
               onSelectTime={(date, startsAt) =>

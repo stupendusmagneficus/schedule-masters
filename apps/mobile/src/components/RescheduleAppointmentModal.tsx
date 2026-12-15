@@ -1,7 +1,11 @@
 import type { Database } from "@schedule-app/api";
-import type { MessageKey, SupportedLocale } from "@schedule-app/i18n";
+import {
+  formatDate,
+  type MessageKey,
+  type SupportedLocale,
+} from "@schedule-app/i18n";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import type { MasterAppointment } from "../features/appointments/manualBooking";
@@ -21,6 +25,8 @@ import { SlotGrid } from "./SlotGrid";
 type RescheduleAppointmentModalProps = {
   readonly appointment: MasterAppointment;
   readonly client: SupabaseClient<Database>;
+  /** A time the master dropped the booking on in the week view. */
+  readonly initialStartsAt?: string;
   readonly locale: SupportedLocale;
   readonly onClose: () => void;
   readonly onRescheduled: () => Promise<void>;
@@ -33,6 +39,7 @@ type RescheduleAppointmentModalProps = {
 export function RescheduleAppointmentModal({
   appointment,
   client,
+  initialStartsAt,
   locale,
   onClose,
   onRescheduled,
@@ -42,8 +49,14 @@ export function RescheduleAppointmentModal({
   workspaceId,
 }: RescheduleAppointmentModalProps) {
   const [date, setDate] = useState(() =>
-    formatDateInTimeZone(new Date(appointment.starts_at), timezone),
+    formatDateInTimeZone(
+      new Date(initialStartsAt ?? appointment.starts_at),
+      timezone,
+    ),
   );
+  // The dropped time is offered once, on the first slot load of its date.
+  const pendingDrop = useRef(initialStartsAt ?? null);
+  const [dropUnavailable, setDropUnavailable] = useState<string | null>(null);
   const [slots, setSlots] = useState<MasterSlotOption[]>([]);
   const [startsAt, setStartsAt] = useState("");
   const [isLoadingSlots, setLoadingSlots] = useState(false);
@@ -61,6 +74,16 @@ export function RescheduleAppointmentModal({
       .then((nextSlots) => {
         if (!active) return;
         setSlots(nextSlots);
+        const dropped = pendingDrop.current;
+        if (dropped) {
+          pendingDrop.current = null;
+          const droppedTime = new Date(dropped).getTime();
+          const match = nextSlots.find(
+            (slot) => new Date(slot.starts_at).getTime() === droppedTime,
+          );
+          if (match) setStartsAt(match.starts_at);
+          else setDropUnavailable(dropped);
+        }
       })
       .catch(() => {
         if (!active) return;
@@ -128,12 +151,25 @@ export function RescheduleAppointmentModal({
         <Text style={styles.description}>
           {t("mobile.rescheduleBookingDescription")}
         </Text>
+        {dropUnavailable ? (
+          <Text accessibilityRole="alert" style={styles.notice}>
+            {t("mobile.rescheduleDropUnavailable").replace(
+              "{time}",
+              formatDate(new Date(dropUnavailable), locale, {
+                hour: "2-digit",
+                minute: "2-digit",
+                timeZone: timezone,
+              }),
+            )}
+          </Text>
+        ) : null}
         <DateTimePickerField
           label={t("mobile.manualBookingDate")}
           locale={locale}
           mode="date"
           onChange={(nextDate) => {
             setError(false);
+            setDropUnavailable(null);
             setDate(nextDate);
           }}
           placeholder={t("mobile.personalBlockDatePlaceholder")}
@@ -147,7 +183,10 @@ export function RescheduleAppointmentModal({
           <SlotGrid
             isLoading={isLoadingSlots}
             locale={locale}
-            onSelect={setStartsAt}
+            onSelect={(next) => {
+              setDropUnavailable(null);
+              setStartsAt(next);
+            }}
             selectedStartsAt={startsAt}
             slots={slots}
             t={t}
@@ -163,6 +202,14 @@ const styles = StyleSheet.create({
   actions: { gap: 8 },
   description: { ...typography.body, color: colors.secondaryText },
   error: { ...typography.caption, color: colors.danger },
+  notice: {
+    ...typography.body,
+    backgroundColor: colors.pendingSoft,
+    borderRadius: 12,
+    color: colors.primaryText,
+    overflow: "hidden",
+    padding: 12,
+  },
   form: { gap: 18, padding: 20, paddingBottom: 32 },
   sectionTitle: {
     ...typography.label,

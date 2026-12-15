@@ -317,6 +317,8 @@ export type MessageKey =
   | "mobile.cancelBooking"
   | "mobile.rescheduleBooking"
   | "mobile.rescheduleBookingDescription"
+  | "mobile.rescheduleDropUnavailable"
+  | "mobile.calendarDragHint"
   | "mobile.rescheduleBookingSave"
   | "mobile.rescheduleBookingFailed"
   | "mobile.bookingRescheduled"
@@ -1184,6 +1186,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.confirmBooking": "Подтвердить запись",
     "mobile.cancelBooking": "Отменить запись",
     "mobile.rescheduleBooking": "Перенести",
+    "mobile.rescheduleDropUnavailable":
+      "Время {time} занято или вне рабочих часов. Выберите другое время ниже.",
+    "mobile.calendarDragHint":
+      "Удерживайте запись, чтобы перетащить её на другой день или время.",
     "mobile.rescheduleBookingDescription":
       "Выберите новое время. Старая ссылка клиента перестанет работать — отправьте ему обновлённую запись.",
     "mobile.rescheduleBookingSave": "Перенести запись",
@@ -2149,6 +2155,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.confirmBooking": "Potvrdit rezervaci",
     "mobile.cancelBooking": "Zrušit rezervaci",
     "mobile.rescheduleBooking": "Přesunout",
+    "mobile.rescheduleDropUnavailable":
+      "Čas {time} je obsazený nebo mimo pracovní dobu. Vyberte jiný čas níže.",
+    "mobile.calendarDragHint":
+      "Podržte rezervaci a přetáhněte ji na jiný den nebo čas.",
     "mobile.rescheduleBookingDescription":
       "Vyberte nový čas. Původní odkaz klienta přestane fungovat, pošlete mu aktualizovanou rezervaci.",
     "mobile.rescheduleBookingSave": "Přesunout rezervaci",
@@ -3113,6 +3123,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.confirmBooking": "Confirm booking",
     "mobile.cancelBooking": "Cancel booking",
     "mobile.rescheduleBooking": "Reschedule",
+    "mobile.rescheduleDropUnavailable":
+      "{time} is taken or outside working hours. Pick another time below.",
+    "mobile.calendarDragHint":
+      "Press and hold a booking to drag it to another day or time.",
     "mobile.rescheduleBookingDescription":
       "Choose a new time. The client's previous link stops working, so share the updated booking with them.",
     "mobile.rescheduleBookingSave": "Move booking",

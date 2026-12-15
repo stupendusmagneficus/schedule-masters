@@ -371,6 +371,10 @@ export const slovakMessages: Messages = {
   "mobile.confirmBooking": "Potvrdiť rezerváciu",
   "mobile.cancelBooking": "Zrušiť rezerváciu",
   "mobile.rescheduleBooking": "Presunúť",
+  "mobile.rescheduleDropUnavailable":
+    "Čas {time} je obsadený alebo mimo pracovného času. Vyberte iný čas nižšie.",
+  "mobile.calendarDragHint":
+    "Podržte rezerváciu a presuňte ju na iný deň alebo čas.",
   "mobile.rescheduleBookingDescription":
     "Vyberte nový čas. Pôvodný odkaz klienta prestane fungovať, pošlite mu aktualizovanú rezerváciu.",
   "mobile.rescheduleBookingSave": "Presunúť rezerváciu",

@@ -66,6 +66,11 @@ export type DashboardModalsHandle = {
     readonly startsAt?: string;
   }) => void;
   readonly openNewBookingNotice: () => void;
+  /** Opens reschedule with the time a booking was dropped on preselected. */
+  readonly openReschedule: (
+    appointment: MasterAppointment,
+    startsAt: string,
+  ) => void;
   readonly openWaitingList: () => void;
   /** Closes every sheet; returns whether any was open (iOS needs time to dismiss). */
   readonly closeAll: () => boolean;
@@ -175,6 +180,9 @@ export const DashboardModals = forwardRef<
   const afterRequestsDismissed = useRef<(() => void) | null>(null);
   const [rescheduleTarget, setRescheduleTarget] =
     useState<MasterAppointment | null>(null);
+  const [rescheduleStartsAt, setRescheduleStartsAt] = useState<
+    string | undefined
+  >(undefined);
   const [manualBookingDate, setManualBookingDate] = useState<string | null>(
     null,
   );
@@ -247,6 +255,10 @@ export const DashboardModals = forwardRef<
           options?.customer,
         ),
       openNewBookingNotice: () => setNewBookingNoticeVisible(true),
+      openReschedule: (appointment, startsAt) => {
+        setRescheduleStartsAt(startsAt);
+        setRescheduleTarget(appointment);
+      },
       openWaitingList: () => setWaitingListVisible(true),
     }),
     [openManualBooking],
@@ -286,6 +298,7 @@ export const DashboardModals = forwardRef<
   async function finishReschedule() {
     analytics.track(analyticsEvents.appointmentRescheduled);
     setRescheduleTarget(null);
+    setRescheduleStartsAt(undefined);
     setSelectedAppointment(null);
     bumpFinance();
     await Promise.all([calendar.reload(), bookingRequests.reload()]);
@@ -645,9 +658,13 @@ export const DashboardModals = forwardRef<
         <RescheduleAppointmentModal
           appointment={rescheduleTarget}
           client={client}
-          key={rescheduleTarget.id}
+          initialStartsAt={rescheduleStartsAt}
+          key={`${rescheduleTarget.id}:${rescheduleStartsAt ?? ""}`}
           locale={locale}
-          onClose={() => setRescheduleTarget(null)}
+          onClose={() => {
+            setRescheduleTarget(null);
+            setRescheduleStartsAt(undefined);
+          }}
           onRescheduled={finishReschedule}
           t={t}
           timezone={workspace.timezone}
@@ -695,8 +712,10 @@ export const DashboardModals = forwardRef<
                 // sheet is still up: close it first, then open the screen
                 // once it is gone (pilot feedback 14.12: nothing happened).
                 const target = selectedAppointment;
-                afterDetailsDismissed.current = () =>
+                afterDetailsDismissed.current = () => {
+                  setRescheduleStartsAt(undefined);
                   setRescheduleTarget(target);
+                };
                 setSelectedAppointment(null);
                 setAppointmentActionError(false);
               }

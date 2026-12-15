@@ -370,6 +370,10 @@ export const ukrainianMessages: Messages = {
   "mobile.confirmBooking": "Підтвердити запис",
   "mobile.cancelBooking": "Скасувати запис",
   "mobile.rescheduleBooking": "Перенести",
+  "mobile.rescheduleDropUnavailable":
+    "Час {time} зайнятий або поза робочими годинами. Оберіть інший час нижче.",
+  "mobile.calendarDragHint":
+    "Утримуйте запис, щоб перетягнути його на інший день або час.",
   "mobile.rescheduleBookingDescription":
     "Виберіть новий час. Старе посилання клієнта перестане працювати — надішліть йому оновлений запис.",
   "mobile.rescheduleBookingSave": "Перенести запис",
