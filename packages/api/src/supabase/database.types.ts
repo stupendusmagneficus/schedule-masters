@@ -798,6 +798,149 @@ export type Database = {
           },
         ]
       }
+      eet_messages: {
+        Row: {
+          amount: number
+          attempts: number
+          available_at: string
+          confirmed_at: string | null
+          created_at: string
+          eic: string
+          environment: Database["public"]["Enums"]["eet_environment"]
+          error_code: number | null
+          error_message: string | null
+          first_sent_at: string | null
+          id: string
+          last_message_uuid: string | null
+          payment_id: string
+          pok: string | null
+          processing_at: string | null
+          receipt_number: string
+          register_id: string
+          sale_at: string
+          status: Database["public"]["Enums"]["eet_message_status"]
+          unit_id: number
+          warnings: Json
+          workspace_id: string
+        }
+        Insert: {
+          amount: number
+          attempts?: number
+          available_at?: string
+          confirmed_at?: string | null
+          created_at?: string
+          eic: string
+          environment: Database["public"]["Enums"]["eet_environment"]
+          error_code?: number | null
+          error_message?: string | null
+          first_sent_at?: string | null
+          id?: string
+          last_message_uuid?: string | null
+          payment_id: string
+          pok?: string | null
+          processing_at?: string | null
+          receipt_number: string
+          register_id: string
+          sale_at: string
+          status?: Database["public"]["Enums"]["eet_message_status"]
+          unit_id: number
+          warnings?: Json
+          workspace_id: string
+        }
+        Update: {
+          amount?: number
+          attempts?: number
+          available_at?: string
+          confirmed_at?: string | null
+          created_at?: string
+          eic?: string
+          environment?: Database["public"]["Enums"]["eet_environment"]
+          error_code?: number | null
+          error_message?: string | null
+          first_sent_at?: string | null
+          id?: string
+          last_message_uuid?: string | null
+          payment_id?: string
+          pok?: string | null
+          processing_at?: string | null
+          receipt_number?: string
+          register_id?: string
+          sale_at?: string
+          status?: Database["public"]["Enums"]["eet_message_status"]
+          unit_id?: number
+          warnings?: Json
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "eet_messages_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: true
+            referencedRelation: "appointment_payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "eet_messages_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      eet_settings: {
+        Row: {
+          certificate_eic: string | null
+          certificate_not_after: string | null
+          certificate_secret_id: string | null
+          created_at: string
+          eic: string
+          enabled: boolean
+          environment: Database["public"]["Enums"]["eet_environment"]
+          next_receipt_number: number
+          register_id: string
+          unit_id: number
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          certificate_eic?: string | null
+          certificate_not_after?: string | null
+          certificate_secret_id?: string | null
+          created_at?: string
+          eic: string
+          enabled?: boolean
+          environment?: Database["public"]["Enums"]["eet_environment"]
+          next_receipt_number?: number
+          register_id?: string
+          unit_id: number
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          certificate_eic?: string | null
+          certificate_not_after?: string | null
+          certificate_secret_id?: string | null
+          created_at?: string
+          eic?: string
+          enabled?: boolean
+          environment?: Database["public"]["Enums"]["eet_environment"]
+          next_receipt_number?: number
+          register_id?: string
+          unit_id?: number
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "eet_settings_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       master_push_devices: {
         Row: {
           app_version: string | null
@@ -1531,6 +1674,13 @@ export type Database = {
           workspace_name: string
         }[]
       }
+      claim_eet_messages: {
+        Args: { p_batch_size?: number }
+        Returns: {
+          attempts: number
+          id: string
+        }[]
+      }
       claim_master_push_jobs: {
         Args: { p_batch_size?: number }
         Returns: {
@@ -1734,6 +1884,19 @@ export type Database = {
         }
         Returns: string
       }
+      finish_eet_message: {
+        Args: {
+          p_attempt: number
+          p_error_code?: number
+          p_error_message?: string
+          p_id: string
+          p_message_uuid: string
+          p_outcome: string
+          p_pok?: string
+          p_warnings?: Json
+        }
+        Returns: undefined
+      }
       finish_master_push: {
         Args: {
           p_attempt: number
@@ -1783,6 +1946,10 @@ export type Database = {
           phone: string | null
           regular_discount_percent: number | null
         }[]
+      }
+      get_master_eet_settings: {
+        Args: { p_workspace_id: string }
+        Returns: Json
       }
       get_master_finance_report: {
         Args: {
@@ -2061,6 +2228,7 @@ export type Database = {
         Args: { p_attempt?: number; p_id: string }
         Returns: Json
       }
+      prepare_eet_message: { Args: { p_id: string }; Returns: Json }
       prepare_master_push: {
         Args: { p_attempt?: number; p_id: string; p_now?: string }
         Returns: Json
@@ -2127,6 +2295,16 @@ export type Database = {
         Returns: Json
       }
       run_data_retention: { Args: never; Returns: Json }
+      save_master_eet_settings: {
+        Args: {
+          p_eic: string
+          p_enabled: boolean
+          p_environment?: Database["public"]["Enums"]["eet_environment"]
+          p_unit_id: number
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
       set_appointment_status: {
         Args: {
           p_appointment_id: string
@@ -2193,6 +2371,15 @@ export type Database = {
       settle_platform_integration_usage: {
         Args: { p_actual_amount?: number; p_reservation_id: string }
         Returns: Json
+      }
+      store_eet_certificate: {
+        Args: {
+          p_certificate: Json
+          p_certificate_eic: string
+          p_not_after: string
+          p_workspace_id: string
+        }
+        Returns: undefined
       }
       unregister_master_push_device: {
         Args: { p_token: string }
@@ -2279,6 +2466,7 @@ export type Database = {
         }
         Returns: Json
       }
+      verify_eet_worker_token: { Args: { p_token: string }; Returns: boolean }
       verify_master_push_worker_token: {
         Args: { p_token: string }
         Returns: boolean
@@ -2306,6 +2494,8 @@ export type Database = {
         | "completed"
         | "no_show"
       availability_exception_kind: "blocked" | "extra" | "modified"
+      eet_environment: "playground" | "production"
+      eet_message_status: "pending" | "processing" | "confirmed" | "rejected"
       notification_channel: "email" | "push"
       notification_delivery_status:
         | "manual_required"
@@ -2472,6 +2662,8 @@ export const Constants = {
         "no_show",
       ],
       availability_exception_kind: ["blocked", "extra", "modified"],
+      eet_environment: ["playground", "production"],
+      eet_message_status: ["pending", "processing", "confirmed", "rejected"],
       notification_channel: ["email", "push"],
       notification_delivery_status: [
         "manual_required",
