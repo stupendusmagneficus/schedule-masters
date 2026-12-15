@@ -122,6 +122,10 @@ export type MessageKey =
   | "workspace.daySaturday"
   | "workspace.daySunday"
   | "workspace.setupRequiredFields"
+  | "workspace.slugPreviewLabel"
+  | "workspace.slugHint"
+  | "workspace.setupRequiredService"
+  | "workspace.setupRequiredMaster"
   | "workspace.setupFailed"
   | "workspace.setupInvalidSlug"
   | "workspace.setupInvalidService"
@@ -964,6 +968,11 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.daySunday": "Вс",
     "workspace.setupRequiredFields":
       "Заполните название, ссылку на запись и услугу.",
+    "workspace.slugPreviewLabel": "Ссылка для клиентов",
+    "workspace.slugHint":
+      "Мы предложим ссылку по имени. Её можно изменить: латиница, цифры и дефис.",
+    "workspace.setupRequiredService": "Укажите название услуги.",
+    "workspace.setupRequiredMaster": "Укажите имя и ссылку на запись.",
     "workspace.setupFailed":
       "Не удалось сохранить настройки. Проверьте данные и повторите попытку.",
     "workspace.setupInvalidSlug":
@@ -1957,6 +1966,11 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.daySunday": "Ne",
     "workspace.setupRequiredFields":
       "Vyplňte název, odkaz pro rezervace a službu.",
+    "workspace.slugPreviewLabel": "Odkaz pro klienty",
+    "workspace.slugHint":
+      "Odkaz navrhneme podle jména. Můžete ho upravit: písmena bez diakritiky, číslice a pomlčka.",
+    "workspace.setupRequiredService": "Vyplňte název služby.",
+    "workspace.setupRequiredMaster": "Vyplňte jméno a odkaz pro rezervace.",
     "workspace.setupFailed":
       "Nastavení se nepodařilo uložit. Zkontrolujte údaje a zkuste to znovu.",
     "workspace.setupInvalidSlug":
@@ -2941,6 +2955,11 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.daySunday": "Sun",
     "workspace.setupRequiredFields":
       "Complete the workspace name, booking link, and service fields.",
+    "workspace.slugPreviewLabel": "Link for your clients",
+    "workspace.slugHint":
+      "We suggest a link from your name. You can change it: Latin letters, digits and hyphens.",
+    "workspace.setupRequiredService": "Enter the service name.",
+    "workspace.setupRequiredMaster": "Enter your name and booking link.",
     "workspace.setupFailed":
       "We could not save the setup. Check the details and try again.",
     "workspace.setupInvalidSlug":

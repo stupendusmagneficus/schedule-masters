@@ -1,14 +1,17 @@
 import type { MessageKey } from "@schedule-app/i18n";
 import { StyleSheet, Text, TextInput, View } from "react-native";
+import { mobileEnv } from "../../config/env";
 import type {
   OnboardingDraft,
   SetupTranslator,
 } from "../../features/workspace/setupTypes";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
+import { buildBookingUrl } from "../../utils/bookingUrl";
 import {
   normalizeBookingSlug,
   normalizeBookingSlugInput,
+  suggestBookingSlug,
 } from "../../utils/slug";
 
 type MasterInfoStepProps = {
@@ -33,7 +36,16 @@ export function MasterInfoStep({
       <Text style={styles.label}>{t("workspace.namePlaceholder")} *</Text>
       <TextInput
         autoCapitalize="words"
-        onChangeText={(value) => onChange({ name: value })}
+        onChangeText={(value) => {
+          // Keep suggesting the link from the name until the master edits the link.
+          const followsName =
+            !draft.slug || draft.slug === suggestBookingSlug(draft.name);
+          onChange(
+            followsName
+              ? { name: value, slug: suggestBookingSlug(value) }
+              : { name: value },
+          );
+        }}
         placeholder={t("workspace.namePlaceholder")}
         style={styles.input}
         value={draft.name}
@@ -50,6 +62,17 @@ export function MasterInfoStep({
         style={styles.input}
         value={draft.slug}
       />
+      <Text style={styles.hint}>{t("workspace.slugHint")}</Text>
+      {draft.slug && mobileEnv.bookingWebUrl ? (
+        <View style={styles.preview}>
+          <Text style={styles.previewLabel}>
+            {t("workspace.slugPreviewLabel")}
+          </Text>
+          <Text selectable style={styles.previewUrl}>
+            {buildBookingUrl(mobileEnv.bookingWebUrl, draft.slug)}
+          </Text>
+        </View>
+      ) : null}
       {errorKey === "workspace.setupInvalidSlug" && (
         <Text accessibilityRole="alert" style={styles.error}>
           {t(errorKey)}
@@ -67,6 +90,16 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   error: { ...typography.caption, color: colors.danger },
+  hint: { ...typography.caption, color: colors.secondaryText, marginTop: -8 },
+  preview: {
+    backgroundColor: colors.subtleSurface,
+    borderRadius: radii.surface,
+    gap: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  previewLabel: { ...typography.caption, color: colors.secondaryText },
+  previewUrl: { ...typography.label, color: colors.accent },
   input: {
     backgroundColor: colors.surface,
     borderColor: colors.borderSubtle,

@@ -69,4 +69,13 @@ describe("getSetupValidationMessageKey", () => {
       "workspace.workingDaysInvalid",
     );
   });
+
+  it("names only the fields of the current step", () => {
+    expect(getSetupValidationMessageKey("required", 1)).toBe(
+      "workspace.setupRequiredMaster",
+    );
+    expect(getSetupValidationMessageKey("required", 2)).toBe(
+      "workspace.setupRequiredService",
+    );
+  });
 });
