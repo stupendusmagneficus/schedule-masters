@@ -105,6 +105,87 @@ export function filterServices(
   });
 }
 
+export type ServiceCategoryGroup = {
+  /** Trimmed category name; empty for services without a category. */
+  readonly category: string;
+  readonly services: readonly Service[];
+};
+
+/**
+ * Groups services by category in list order (sort order, then name), the
+ * same order the public booking page uses. Uncategorized services go last.
+ */
+export function groupServicesByCategory(
+  services: readonly Service[],
+): ServiceCategoryGroup[] {
+  const groups = new Map<string, Service[]>();
+  for (const service of services) {
+    const category = service.category?.trim() ?? "";
+    const group = groups.get(category);
+    if (group) group.push(service);
+    else groups.set(category, [service]);
+  }
+  const entries = [...groups.entries()];
+  return [
+    ...entries.filter(([category]) => category !== ""),
+    ...entries.filter(([category]) => category === ""),
+  ].map(([category, items]) => ({ category, services: items }));
+}
+
+export type ServiceSortOrderChange = {
+  readonly id: string;
+  readonly sortOrder: number;
+};
+
+const categorySortStep = 1000;
+const serviceSortStep = 10;
+
+/**
+ * Renumbers service sort orders so categories follow `orderedCategories`
+ * while services keep their order inside each category. Returns only the
+ * services whose sort order changes.
+ */
+export function planCategoryOrder(
+  services: readonly Service[],
+  orderedCategories: readonly string[],
+): ServiceSortOrderChange[] {
+  const groups = groupServicesByCategory(services);
+  const rank = new Map(orderedCategories.map((name, index) => [name, index]));
+  const ordered = [...groups].sort(
+    (left, right) =>
+      (rank.get(left.category) ?? Number.MAX_SAFE_INTEGER) -
+      (rank.get(right.category) ?? Number.MAX_SAFE_INTEGER),
+  );
+  const changes: ServiceSortOrderChange[] = [];
+  ordered.forEach((group, groupIndex) => {
+    group.services.forEach((service, serviceIndex) => {
+      const sortOrder = Math.min(
+        100_000,
+        groupIndex * categorySortStep + serviceIndex * serviceSortStep,
+      );
+      if (service.sort_order !== sortOrder) {
+        changes.push({ id: service.id, sortOrder });
+      }
+    });
+  });
+  return changes;
+}
+
+export async function updateServiceSortOrders(
+  client: ServiceClient,
+  workspaceId: string,
+  changes: readonly ServiceSortOrderChange[],
+): Promise<void> {
+  for (const change of changes) {
+    const { error } = await client
+      .from("services")
+      .update({ sort_order: change.sortOrder })
+      .eq("id", change.id)
+      .eq("workspace_id", workspaceId);
+    if (error) throw new Error(error.message);
+  }
+}
+
 function normalizeSearchText(value: string): string {
   return value
     .trim()

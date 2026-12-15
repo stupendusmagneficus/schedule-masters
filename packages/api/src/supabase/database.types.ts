@@ -139,6 +139,60 @@ export type Database = {
           },
         ]
       }
+      appointment_payments: {
+        Row: {
+          amount: number
+          appointment_id: string
+          created_at: string
+          created_by: string | null
+          currency: string
+          id: string
+          method: Database["public"]["Enums"]["payment_method"]
+          paid_at: string
+          voids_payment_id: string | null
+          workspace_id: string
+        }
+        Insert: {
+          amount: number
+          appointment_id: string
+          created_at?: string
+          created_by?: string | null
+          currency: string
+          id?: string
+          method: Database["public"]["Enums"]["payment_method"]
+          paid_at?: string
+          voids_payment_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          amount?: number
+          appointment_id?: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          id?: string
+          method?: Database["public"]["Enums"]["payment_method"]
+          paid_at?: string
+          voids_payment_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointment_payments_appointment_id_workspace_id_fkey"
+            columns: ["appointment_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "appointment_payments_voids_payment_id_fkey"
+            columns: ["voids_payment_id"]
+            isOneToOne: true
+            referencedRelation: "appointment_payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointment_series: {
         Row: {
           created_at: string
@@ -1834,6 +1888,10 @@ export type Database = {
           state: string
         }[]
       }
+      list_master_appointment_payments: {
+        Args: { p_appointment_id: string }
+        Returns: Json
+      }
       list_master_appointment_series_future: {
         Args: { p_appointment_id: string; p_workspace_id: string }
         Returns: {
@@ -2043,6 +2101,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      record_master_appointment_payment: {
+        Args: {
+          p_amount: number
+          p_appointment_id: string
+          p_method: Database["public"]["Enums"]["payment_method"]
+        }
+        Returns: Json
+      }
       register_master_push_device: {
         Args: { p_app_version?: string; p_platform: string; p_token: string }
         Returns: undefined
@@ -2220,6 +2286,10 @@ export type Database = {
         Args: { p_token: string }
         Returns: boolean
       }
+      void_master_appointment_payment: {
+        Args: { p_payment_id: string }
+        Returns: Json
+      }
     }
     Enums: {
       access_token_purpose: "manage" | "cancel" | "reschedule"
@@ -2255,6 +2325,7 @@ export type Database = {
         | "reminder"
         | "cancellation"
         | "rescheduled"
+      payment_method: "cash" | "card" | "qr" | "transfer" | "unspecified"
       waiting_list_status: "active" | "booked" | "removed"
       workspace_role: "owner" | "admin" | "member"
       workspace_status: "active" | "paused" | "archived"
@@ -2423,6 +2494,7 @@ export const Constants = {
         "cancellation",
         "rescheduled",
       ],
+      payment_method: ["cash", "card", "qr", "transfer", "unspecified"],
       waiting_list_status: ["active", "booked", "removed"],
       workspace_role: ["owner", "admin", "member"],
       workspace_status: ["active", "paused", "archived"],

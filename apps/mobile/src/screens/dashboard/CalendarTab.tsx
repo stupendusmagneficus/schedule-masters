@@ -89,6 +89,11 @@ type CalendarTabProps = DashboardTabProps & {
   readonly client: SupabaseClient<Database> | null;
   readonly demoData?: DemoData;
   readonly onSelectAppointment?: (appointment: MasterAppointment) => void;
+  /** A booking dragged in the week view to a new start time. */
+  readonly onMoveAppointment?: (
+    appointment: MasterAppointment,
+    startsAt: string,
+  ) => void;
   readonly onSelectTime?: (date: string, startsAt: string) => void;
   readonly onFeedback: (message: string) => void;
   readonly onWorkspaceSaved: () => void;
@@ -104,6 +109,7 @@ export function CalendarTab({
   client,
   demoData,
   locale,
+  onMoveAppointment,
   onSelectAppointment,
   onSelectTime,
   onFeedback,
@@ -554,8 +560,22 @@ export function CalendarTab({
                 disabled={navigationDisabled}
                 locale={locale}
                 isCurrentWeek={isCurrentWeek}
+                onMoveAppointment={
+                  onMoveAppointment
+                    ? (appointment, date, minute) =>
+                        onMoveAppointment(
+                          appointment,
+                          getDayTimelineSlotStart(
+                            date,
+                            minute,
+                            workspace.timezone,
+                          ),
+                        )
+                    : undefined
+                }
                 onNext={calendar.goToNext}
                 onPressAppointment={onSelectAppointment}
+                pageScrollRef={pageScrollRef}
                 onPressBlock={(block) =>
                   openBlockEditor(
                     getPersonalBlockDraft(block, workspace.timezone),

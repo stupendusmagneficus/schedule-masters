@@ -5,6 +5,8 @@ import {
   createServiceDraft,
   filterServices,
   getServiceCategories,
+  groupServicesByCategory,
+  planCategoryOrder,
   type ServiceDraft,
   validateServiceDraft,
 } from "./serviceCatalog";
@@ -233,5 +235,59 @@ describe("capitalizeFirstLetter", () => {
     expect(capitalizeFirstLetter("úprava obočí")).toBe("Úprava obočí");
     expect(capitalizeFirstLetter("SPA")).toBe("SPA");
     expect(capitalizeFirstLetter("")).toBe("");
+  });
+});
+
+describe("service categories", () => {
+  const make = (
+    id: string,
+    category: string | null,
+    sortOrder: number,
+  ): Service => ({
+    archived_at: null,
+    buffer_after_minutes: 0,
+    buffer_before_minutes: 0,
+    category,
+    currency: "CZK",
+    description: null,
+    duration_minutes: 60,
+    id,
+    is_active: true,
+    name: id,
+    price_amount: 100,
+    sort_order: sortOrder,
+  });
+  const catalog = [
+    make("gel", "Nails", 0),
+    make("brows", "Brows", 1),
+    make("plain", null, 2),
+    make("french", " Nails ", 3),
+  ];
+
+  it("groups in list order and keeps uncategorized last", () => {
+    expect(
+      groupServicesByCategory(catalog).map((group) => [
+        group.category,
+        group.services.map((service) => service.id),
+      ]),
+    ).toEqual([
+      ["Nails", ["gel", "french"]],
+      ["Brows", ["brows"]],
+      ["", ["plain"]],
+    ]);
+  });
+
+  it("renumbers sort orders to follow a new category order", () => {
+    expect(planCategoryOrder(catalog, ["Brows", "Nails", ""])).toEqual([
+      { id: "brows", sortOrder: 0 },
+      { id: "gel", sortOrder: 1000 },
+      { id: "french", sortOrder: 1010 },
+      { id: "plain", sortOrder: 2000 },
+    ]);
+  });
+
+  it("returns no changes when the order is already stored", () => {
+    const stored = [make("a", "A", 0), make("b", "B", 1000)];
+    expect(planCategoryOrder(stored, ["A", "B"])).toEqual([]);
   });
 });

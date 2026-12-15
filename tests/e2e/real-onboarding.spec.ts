@@ -109,6 +109,11 @@ test("a new master sets up a workspace and publishes their first service", async
 
     await page.getByRole("tab", { name: "Profile", exact: true }).click();
     await page.getByRole("button", { name: /^Services:/ }).click();
+    // Edit lives in the row's action sheet (pencil button).
+    await page
+      .getByRole("button", { name: /^Service actions:/ })
+      .first()
+      .click();
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     await page
       .getByRole("button", { name: "Enter translations manually", exact: true })
