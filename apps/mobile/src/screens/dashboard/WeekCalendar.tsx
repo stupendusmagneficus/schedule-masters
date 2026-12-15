@@ -4,11 +4,26 @@ import {
   formatDate,
   getDateTimeFormat,
 } from "@schedule-app/i18n";
-import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  type ReactNode,
+  type RefObject,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  Animated,
+  PanResponder,
+  Pressable,
+  type ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { getAppointmentStatusLabel } from "../../components/AppointmentStatusBadge";
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
+import { canRescheduleAppointment } from "../../features/appointments/rescheduleAppointment";
 import type { PersonalBlock } from "../../features/availability/personalBlocks";
 import { getTodayCalendarDate } from "../../features/calendar/calendar";
 import { getCalendarWorkloadLevel } from "../../features/calendar/calendarWorkload";
@@ -36,12 +51,20 @@ type WeekCalendarProps = {
   readonly isCurrentWeek: boolean;
   readonly locale: SupportedLocale;
   readonly onNext: () => void;
+  /** Drop of a dragged booking on another day and local minute. */
+  readonly onMoveAppointment?: (
+    appointment: MasterAppointment,
+    date: string,
+    minute: number,
+  ) => void;
   readonly onPressAppointment?: (appointment: MasterAppointment) => void;
   readonly onPressBlock?: (block: PersonalBlock) => void;
   readonly onPressDay?: (date: string) => void;
   readonly onPressTime?: (date: string, minute: number) => void;
   readonly onPrevious: () => void;
   readonly onToday: () => void;
+  /** The page scroll view; it is frozen while a booking is dragged. */
+  readonly pageScrollRef?: RefObject<ScrollView | null>;
   readonly selectedDate: string;
   readonly t: (key: MessageKey) => string;
   readonly timezone: string;
@@ -54,6 +77,7 @@ export function WeekCalendar({
   disabled = false,
   isCurrentWeek,
   locale,
+  onMoveAppointment,
   onNext,
   onPressAppointment,
   onPressBlock,
@@ -61,11 +85,23 @@ export function WeekCalendar({
   onPressTime,
   onPrevious,
   onToday,
+  pageScrollRef,
   selectedDate,
   t,
   timezone,
   weekLabel,
 }: WeekCalendarProps) {
+  const [columnWidth, setColumnWidth] = useState(0);
+  const [draggingDate, setDraggingDate] = useState<string | null>(null);
+  const setPageScroll = (enabled: boolean) => {
+    // Freezes the page so the finger moves the booking, not the page (iOS).
+    try {
+      pageScrollRef?.current?.setNativeProps?.({ scrollEnabled: enabled });
+    } catch {
+      // Web has no native props; the page does not scroll on mouse drag.
+    }
+  };
+  const canDrag = Boolean(onMoveAppointment) && !disabled && columnWidth > 0;
   const todayDate = getTodayCalendarDate(timezone);
   const openDays = days.filter((day) => !day.isClosed);
   const startMinute = Math.min(
@@ -171,8 +207,15 @@ export function WeekCalendar({
             </View>
           ))}
         </View>
-        <View style={styles.scheduleColumns}>
-          {days.map((day) => (
+        <View
+          onLayout={(event) =>
+            setColumnWidth(
+              event.nativeEvent.layout.width / Math.max(days.length, 1),
+            )
+          }
+          style={styles.scheduleColumns}
+        >
+          {days.map((day, dayIndex) => (
             <View
               accessibilityLabel={
                 day.isClosed
@@ -183,6 +226,7 @@ export function WeekCalendar({
               style={[
                 styles.scheduleColumn,
                 day.isClosed && styles.closedColumn,
+                draggingDate === day.date && styles.draggingColumn,
               ]}
             >
               {timeSlotGroups.map((group) => (
@@ -219,30 +263,87 @@ export function WeekCalendar({
                   />
                 </View>
               ))}
-              {day.events.map((event) => (
-                <WeekCalendarEventCard
-                  event={event}
-                  gridStartMinute={startMinute}
-                  key={event.id}
-                  locale={locale}
-                  onPressAppointment={onPressAppointment}
-                  onPressBlock={onPressBlock}
-                  t={t}
-                  timezone={timezone}
-                />
-              ))}
+              {day.events.map((event) =>
+                canDrag &&
+                onMoveAppointment &&
+                event.appointment &&
+                canRescheduleAppointment(event.appointment) ? (
+                  <DraggableAppointment
+                    columnWidth={columnWidth}
+                    dayIndex={dayIndex}
+                    days={days}
+                    gridEndMinute={endMinute}
+                    gridStartMinute={startMinute}
+                    key={event.id}
+                    locale={locale}
+                    onDragEnd={() => {
+                      setDraggingDate(null);
+                      setPageScroll(true);
+                    }}
+                    onDragStart={() => {
+                      setDraggingDate(day.date);
+                      setPageScroll(false);
+                    }}
+                    onDrop={(date, minute) =>
+                      onMoveAppointment(
+                        event.appointment as MasterAppointment,
+                        date,
+                        minute,
+                      )
+                    }
+                    timezone={timezone}
+                    event={event}
+                  >
+                    {(dragProps) => (
+                      <WeekCalendarEventCard
+                        dragProps={dragProps}
+                        event={event}
+                        gridStartMinute={startMinute}
+                        locale={locale}
+                        onPressAppointment={onPressAppointment}
+                        onPressBlock={onPressBlock}
+                        t={t}
+                        timezone={timezone}
+                      />
+                    )}
+                  </DraggableAppointment>
+                ) : (
+                  <WeekCalendarEventCard
+                    event={event}
+                    gridStartMinute={startMinute}
+                    key={event.id}
+                    locale={locale}
+                    onPressAppointment={onPressAppointment}
+                    onPressBlock={onPressBlock}
+                    t={t}
+                    timezone={timezone}
+                  />
+                ),
+              )}
             </View>
           ))}
         </View>
       </View>
       <CalendarWorkloadLegend t={t} />
       <CalendarEventLegend t={t} />
-      <Text style={styles.hint}>{t("mobile.calendarTapToBook")}</Text>
+      <Text style={styles.hint}>
+        {onMoveAppointment
+          ? `${t("mobile.calendarTapToBook")} ${t("mobile.calendarDragHint")}`
+          : t("mobile.calendarTapToBook")}
+      </Text>
     </View>
   );
 }
 
+type DragProps = {
+  readonly isDragging: boolean;
+  readonly onLongPress: () => void;
+  readonly onPressOut: () => void;
+  readonly targetLabel: string | null;
+};
+
 function WeekCalendarEventCard({
+  dragProps,
   event,
   gridStartMinute,
   locale,
@@ -251,6 +352,7 @@ function WeekCalendarEventCard({
   t,
   timezone,
 }: {
+  readonly dragProps?: DragProps;
   readonly event: WeekCalendarEvent;
   readonly gridStartMinute: number;
   readonly locale: SupportedLocale;
@@ -357,18 +459,188 @@ function WeekCalendarEventCard({
     <Pressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
+      delayLongPress={350}
+      onLongPress={dragProps?.onLongPress}
       onPress={() => onPressAppointment(event.appointment as MasterAppointment)}
+      onPressOut={dragProps?.onPressOut}
       style={({ pressed }) => [
         styles.event,
         isOnlineAppointment
           ? styles.onlineAppointmentEvent
           : styles.appointmentEvent,
-        { height, top },
-        pressed && styles.pressed,
+        dragProps ? styles.draggableEvent : { height, top },
+        dragProps && { height },
+        pressed && !dragProps?.isDragging && styles.pressed,
+        dragProps?.isDragging && styles.draggingEvent,
       ]}
     >
       {content}
+      {dragProps?.targetLabel ? (
+        <Text numberOfLines={1} style={styles.dragTarget}>
+          {dragProps.targetLabel}
+        </Text>
+      ) : null}
     </Pressable>
+  );
+}
+
+const DRAG_STEP_MINUTES = 15;
+
+/** Long press, then drag a booking to another day or time in the week. */
+function DraggableAppointment({
+  children,
+  columnWidth,
+  dayIndex,
+  days,
+  event,
+  gridEndMinute,
+  gridStartMinute,
+  locale,
+  onDragEnd,
+  onDragStart,
+  onDrop,
+  timezone,
+}: {
+  readonly children: (dragProps: DragProps) => ReactNode;
+  readonly columnWidth: number;
+  readonly dayIndex: number;
+  readonly days: readonly WeekCalendarDay[];
+  readonly event: WeekCalendarEvent;
+  readonly gridEndMinute: number;
+  readonly gridStartMinute: number;
+  readonly locale: SupportedLocale;
+  readonly onDragEnd: () => void;
+  readonly onDragStart: () => void;
+  readonly onDrop: (date: string, minute: number) => void;
+  readonly timezone: string;
+}) {
+  const startMinute = getLocalMinutes(event.startAt, timezone);
+  const durationMinutes = Math.max(
+    getLocalMinutes(event.endAt, timezone) - startMinute,
+    DRAG_STEP_MINUTES,
+  );
+  const top = Math.max(
+    ((startMinute - gridStartMinute) / 30) * WEEK_CALENDAR_VISIBLE_SLOT_HEIGHT,
+    0,
+  );
+  const pan = useRef(new Animated.ValueXY()).current;
+  const dragging = useRef(false);
+  const granted = useRef(false);
+  const target = useRef<{ dayIndex: number; minute: number } | null>(null);
+  const [isDragging, setDragging] = useState(false);
+  const [targetLabel, setTargetLabel] = useState<string | null>(null);
+  const latest = useRef({
+    columnWidth,
+    dayIndex,
+    days,
+    onDragEnd,
+    onDragStart,
+    onDrop,
+  });
+  latest.current = {
+    columnWidth,
+    dayIndex,
+    days,
+    onDragEnd,
+    onDragStart,
+    onDrop,
+  };
+
+  function targetFor(dx: number, dy: number) {
+    const { columnWidth: width, dayIndex: from, days: week } = latest.current;
+    const nextDay = Math.min(
+      Math.max(from + Math.round(dx / Math.max(width, 1)), 0),
+      week.length - 1,
+    );
+    const rawShift = (dy / WEEK_CALENDAR_VISIBLE_SLOT_HEIGHT) * 30;
+    const shift = Math.round(rawShift / DRAG_STEP_MINUTES) * DRAG_STEP_MINUTES;
+    const minute = Math.min(
+      Math.max(startMinute + shift, gridStartMinute),
+      Math.max(gridEndMinute - durationMinutes, gridStartMinute),
+    );
+    return { dayIndex: nextDay, minute };
+  }
+
+  function finish(drop: boolean) {
+    const result = target.current;
+    dragging.current = false;
+    granted.current = false;
+    target.current = null;
+    setDragging(false);
+    setTargetLabel(null);
+    pan.setValue({ x: 0, y: 0 });
+    latest.current.onDragEnd();
+    if (!drop || !result) return;
+    const { dayIndex: from, days: week, onDrop: dropAt } = latest.current;
+    const day = week[result.dayIndex];
+    if (!day || (result.dayIndex === from && result.minute === startMinute)) {
+      return;
+    }
+    dropAt(day.date, result.minute);
+  }
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: handlers read the latest props through refs
+  const responder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: () => dragging.current,
+        onMoveShouldSetPanResponderCapture: () => dragging.current,
+        onPanResponderGrant: () => {
+          granted.current = true;
+        },
+        onPanResponderMove: (_event, gesture) => {
+          pan.setValue({ x: gesture.dx, y: gesture.dy });
+          const next = targetFor(gesture.dx, gesture.dy);
+          const previous = target.current;
+          if (
+            previous?.dayIndex !== next.dayIndex ||
+            previous.minute !== next.minute
+          ) {
+            target.current = next;
+            const day = latest.current.days[next.dayIndex];
+            setTargetLabel(
+              day
+                ? `${formatWeekday(day.date, locale)} ${formatTimelineTime(next.minute)}`
+                : null,
+            );
+          }
+        },
+        onPanResponderRelease: () => finish(true),
+        onPanResponderTerminate: () => finish(false),
+        onPanResponderTerminationRequest: () => false,
+      }),
+    [],
+  );
+
+  return (
+    <Animated.View
+      {...responder.panHandlers}
+      style={[
+        styles.draggableWrapper,
+        {
+          top,
+          transform: pan.getTranslateTransform(),
+          zIndex: isDragging ? 10 : 1,
+        },
+      ]}
+    >
+      {children({
+        isDragging,
+        onLongPress: () => {
+          dragging.current = true;
+          setDragging(true);
+          latest.current.onDragStart?.();
+        },
+        onPressOut: () => {
+          // A long press released without moving ends the drag. When the
+          // drag takes over the touch, the grant follows this press out.
+          setTimeout(() => {
+            if (dragging.current && !granted.current) finish(false);
+          }, 60);
+        },
+        targetLabel,
+      })}
+    </Animated.View>
   );
 }
 
@@ -443,6 +715,27 @@ const styles = StyleSheet.create({
   blockEventText: { color: colors.danger },
   closedColumn: { backgroundColor: colors.canvas },
   dayHeaderColumns: { flex: 1, flexDirection: "row", minWidth: 0 },
+  dragTarget: {
+    backgroundColor: colors.selectedFill,
+    borderRadius: 3,
+    color: colors.actionText,
+    fontSize: 9,
+    fontWeight: "700",
+    lineHeight: 12,
+    marginTop: 2,
+    paddingHorizontal: 2,
+  },
+  draggableEvent: { left: 0, right: 0, top: 0 },
+  draggableWrapper: { left: 1, position: "absolute", right: 1 },
+  draggingColumn: { overflow: "visible", zIndex: 5 },
+  draggingEvent: {
+    elevation: 6,
+    opacity: 0.92,
+    shadowColor: "#000",
+    shadowOffset: { height: 3, width: 0 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+  },
   event: {
     borderLeftWidth: 2,
     borderRadius: 4,
