@@ -6,6 +6,7 @@ import { parseAppointmentPayment } from "../features/finance/appointmentPayment"
 import {
   type AppointmentPayment,
   type PaymentChange,
+  type PaymentEet,
   type PaymentListEntry,
   type PaymentMethod,
   remainingAmount,
@@ -41,6 +42,17 @@ type AppointmentPaymentSectionProps = {
   ) => Promise<PaymentChange | null>;
   readonly onVoid: (paymentId: string) => Promise<PaymentChange | null>;
 };
+
+function eetLabel(eet: PaymentEet, t: (key: MessageKey) => string): string {
+  if (eet.status === "confirmed") return t("mobile.eetPaymentConfirmed");
+  if (eet.status === "rejected") {
+    return t("mobile.eetPaymentRejected").replace(
+      "{code}",
+      eet.errorCode === null ? "" : String(eet.errorCode),
+    );
+  }
+  return t("mobile.eetPaymentPending");
+}
 
 function draftFor(price: number, paid: number): string {
   const remaining = remainingAmount(price, paid);
@@ -159,6 +171,16 @@ export function AppointmentPaymentSection({
                   })}
                   {entry.voided ? ` · ${t("mobile.paymentVoided")}` : ""}
                 </Text>
+                {entry.eet ? (
+                  <Text
+                    style={[
+                      styles.rowMeta,
+                      entry.eet.status === "rejected" && styles.eetError,
+                    ]}
+                  >
+                    {eetLabel(entry.eet, t)}
+                  </Text>
+                ) : null}
               </View>
               {entry.voided ? null : (
                 <ActionButton
@@ -252,6 +274,7 @@ const styles = StyleSheet.create({
   chipText: { ...typography.label, color: colors.primaryText },
   chipTextSelected: { color: colors.accent, fontWeight: "700" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
+  eetError: { color: colors.danger },
   error: { ...typography.caption, color: colors.danger, marginTop: 12 },
   helper: { ...typography.body, color: colors.secondaryText },
   input: {

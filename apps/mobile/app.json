@@ -4,7 +4,7 @@
     "icon": "./assets/app-icon.png",
     "slug": "schedule-masters-mobile",
     "scheme": "schedulemasters",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "plugins": [

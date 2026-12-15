@@ -613,6 +613,34 @@ export type MessageKey =
   | "mobile.paymentVoided"
   | "mobile.paymentVoidFailed"
   | "mobile.paymentsLoadFailed"
+  | "mobile.eetRow"
+  | "mobile.eetOn"
+  | "mobile.eetOff"
+  | "mobile.eetTitle"
+  | "mobile.eetDescription"
+  | "mobile.eetEicLabel"
+  | "mobile.eetEicInvalid"
+  | "mobile.eetUnitLabel"
+  | "mobile.eetUnitInvalid"
+  | "mobile.eetEnvironmentLabel"
+  | "mobile.eetEnvironmentProduction"
+  | "mobile.eetEnvironmentPlayground"
+  | "mobile.eetCertificateTitle"
+  | "mobile.eetCertificateHint"
+  | "mobile.eetCertificateNone"
+  | "mobile.eetCertificateValid"
+  | "mobile.eetCertificatePassword"
+  | "mobile.eetCertificatePick"
+  | "mobile.eetCertificateUploaded"
+  | "mobile.eetCertificateWrong"
+  | "mobile.eetCertificateExpired"
+  | "mobile.eetCertificateFailed"
+  | "mobile.eetEnabledLabel"
+  | "mobile.eetEnabledHint"
+  | "mobile.eetErrorCertificateMismatch"
+  | "mobile.eetPaymentPending"
+  | "mobile.eetPaymentConfirmed"
+  | "mobile.eetPaymentRejected"
   | "mobile.nextBooking"
   | "mobile.calendarManualBooking"
   | "mobile.calendarOnlineBooking"
@@ -1565,6 +1593,36 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.paymentVoided": "Отменено",
     "mobile.paymentVoidFailed": "Не удалось отменить оплату.",
     "mobile.paymentsLoadFailed": "Не удалось загрузить оплаты.",
+    "mobile.eetRow": "EET",
+    "mobile.eetOn": "Включено",
+    "mobile.eetOff": "Выключено",
+    "mobile.eetTitle": "Электронная регистрация продаж",
+    "mobile.eetDescription":
+      "С 1 января 2027 оплаты наличными, картой и по QR на месте нужно отправлять в EET. Chvilio делает это сам при каждой принятой оплате. Переводы позже не отправляются.",
+    "mobile.eetEicLabel": "DIČ",
+    "mobile.eetEicInvalid": "Введите DIČ в формате CZ12345678.",
+    "mobile.eetUnitLabel": "Номер провозовны (из DIS+)",
+    "mobile.eetUnitInvalid": "Введите номер провозовны цифрами.",
+    "mobile.eetEnvironmentLabel": "Куда отправлять",
+    "mobile.eetEnvironmentProduction": "Боевой EET",
+    "mobile.eetEnvironmentPlayground": "Тестовый (Playground)",
+    "mobile.eetCertificateTitle": "Сертификат кассы",
+    "mobile.eetCertificateHint":
+      "Файл .p12 из приложения «Správa pokladních certifikátů» на daneelektronicky.cz и его пароль. Мы храним его зашифрованным.",
+    "mobile.eetCertificateNone": "Сертификат не загружен",
+    "mobile.eetCertificateValid": "{eic}, действует до {date}",
+    "mobile.eetCertificatePassword": "Пароль сертификата",
+    "mobile.eetCertificatePick": "Выбрать файл .p12",
+    "mobile.eetCertificateUploaded": "Сертификат сохранён",
+    "mobile.eetCertificateWrong": "Не тот файл или неверный пароль.",
+    "mobile.eetCertificateExpired": "Срок действия сертификата истёк.",
+    "mobile.eetCertificateFailed": "Не удалось сохранить сертификат.",
+    "mobile.eetEnabledLabel": "Отправлять оплаты в EET",
+    "mobile.eetEnabledHint": "Нужен сертификат с тем же DIČ.",
+    "mobile.eetErrorCertificateMismatch": "Сертификат выдан на другой DIČ.",
+    "mobile.eetPaymentPending": "EET: отправляется",
+    "mobile.eetPaymentConfirmed": "EET: принято",
+    "mobile.eetPaymentRejected": "EET: ошибка {code}",
     "mobile.nextBooking": "Следующая запись",
     "mobile.calendarManualBooking": "Запись мастера",
     "mobile.calendarOnlineBooking": "Онлайн-запись",
@@ -2554,6 +2612,36 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.paymentVoided": "Zrušeno",
     "mobile.paymentVoidFailed": "Platbu se nepodařilo zrušit.",
     "mobile.paymentsLoadFailed": "Platby se nepodařilo načíst.",
+    "mobile.eetRow": "EET",
+    "mobile.eetOn": "Zapnuto",
+    "mobile.eetOff": "Vypnuto",
+    "mobile.eetTitle": "Elektronická evidence tržeb",
+    "mobile.eetDescription":
+      "Od 1. ledna 2027 se platby v hotovosti, kartou a QR na místě evidují v EET. Chvilio je odešle samo při každé přijaté platbě. Pozdější převody se neodesílají.",
+    "mobile.eetEicLabel": "DIČ",
+    "mobile.eetEicInvalid": "Zadejte DIČ ve tvaru CZ12345678.",
+    "mobile.eetUnitLabel": "Číslo provozovny (z DIS+)",
+    "mobile.eetUnitInvalid": "Zadejte číslo provozovny číslicemi.",
+    "mobile.eetEnvironmentLabel": "Kam odesílat",
+    "mobile.eetEnvironmentProduction": "Ostrá EET",
+    "mobile.eetEnvironmentPlayground": "Testovací (Playground)",
+    "mobile.eetCertificateTitle": "Certifikát pokladny",
+    "mobile.eetCertificateHint":
+      "Soubor .p12 z aplikace Správa pokladních certifikátů na daneelektronicky.cz a jeho heslo. Ukládáme ho šifrovaně.",
+    "mobile.eetCertificateNone": "Certifikát není nahraný",
+    "mobile.eetCertificateValid": "{eic}, platí do {date}",
+    "mobile.eetCertificatePassword": "Heslo certifikátu",
+    "mobile.eetCertificatePick": "Vybrat soubor .p12",
+    "mobile.eetCertificateUploaded": "Certifikát uložen",
+    "mobile.eetCertificateWrong": "Nesprávný soubor nebo heslo.",
+    "mobile.eetCertificateExpired": "Platnost certifikátu vypršela.",
+    "mobile.eetCertificateFailed": "Certifikát se nepodařilo uložit.",
+    "mobile.eetEnabledLabel": "Odesílat platby do EET",
+    "mobile.eetEnabledHint": "Je potřeba certifikát se stejným DIČ.",
+    "mobile.eetErrorCertificateMismatch": "Certifikát patří jinému DIČ.",
+    "mobile.eetPaymentPending": "EET: odesílá se",
+    "mobile.eetPaymentConfirmed": "EET: přijato",
+    "mobile.eetPaymentRejected": "EET: chyba {code}",
     "mobile.nextBooking": "Další rezervace",
     "mobile.calendarManualBooking": "Rezervace od vás",
     "mobile.calendarOnlineBooking": "Online rezervace",
@@ -3540,6 +3628,37 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.paymentVoided": "Cancelled",
     "mobile.paymentVoidFailed": "Could not cancel the payment.",
     "mobile.paymentsLoadFailed": "Could not load payments.",
+    "mobile.eetRow": "EET",
+    "mobile.eetOn": "On",
+    "mobile.eetOff": "Off",
+    "mobile.eetTitle": "Electronic sales registration",
+    "mobile.eetDescription":
+      "From 1 January 2027, cash, card and on-the-spot QR payments must be registered with EET. Chvilio sends each accepted payment for you. Later transfers are not sent.",
+    "mobile.eetEicLabel": "Tax ID (DIČ)",
+    "mobile.eetEicInvalid": "Enter the tax ID as CZ12345678.",
+    "mobile.eetUnitLabel": "Business premises number (from DIS+)",
+    "mobile.eetUnitInvalid": "Enter the premises number in digits.",
+    "mobile.eetEnvironmentLabel": "Send to",
+    "mobile.eetEnvironmentProduction": "Live EET",
+    "mobile.eetEnvironmentPlayground": "Test (Playground)",
+    "mobile.eetCertificateTitle": "Cash register certificate",
+    "mobile.eetCertificateHint":
+      "The .p12 file from the Správa pokladních certifikátů app on daneelektronicky.cz and its password. We store it encrypted.",
+    "mobile.eetCertificateNone": "No certificate uploaded",
+    "mobile.eetCertificateValid": "{eic}, valid until {date}",
+    "mobile.eetCertificatePassword": "Certificate password",
+    "mobile.eetCertificatePick": "Choose .p12 file",
+    "mobile.eetCertificateUploaded": "Certificate saved",
+    "mobile.eetCertificateWrong": "Wrong file or password.",
+    "mobile.eetCertificateExpired": "The certificate has expired.",
+    "mobile.eetCertificateFailed": "Could not save the certificate.",
+    "mobile.eetEnabledLabel": "Send payments to EET",
+    "mobile.eetEnabledHint": "Needs a certificate with the same tax ID.",
+    "mobile.eetErrorCertificateMismatch":
+      "The certificate belongs to another tax ID.",
+    "mobile.eetPaymentPending": "EET: sending",
+    "mobile.eetPaymentConfirmed": "EET: registered",
+    "mobile.eetPaymentRejected": "EET: error {code}",
     "mobile.nextBooking": "Next booking",
     "mobile.calendarManualBooking": "Created by you",
     "mobile.calendarOnlineBooking": "Online booking",

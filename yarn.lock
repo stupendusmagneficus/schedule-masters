@@ -2607,6 +2607,7 @@ __metadata:
     eslint: "npm:10.11.0"
     expo: "npm:57.0.24"
     expo-constants: "npm:~57.0.19"
+    expo-document-picker: "npm:~57.0.3"
     expo-font: "npm:~57.0.4"
     expo-notifications: "npm:~57.0.20"
     expo-secure-store: "npm:~57.0.4"
@@ -4528,6 +4529,15 @@ __metadata:
     expo: "*"
     react-native: "*"
   checksum: 10c0/c0cea7887fb720e4500734d91d0b23f716fa3484ca70dfb9b2e74c4ec3b710caf76ee587c7ca875027e9e29fce2f330e536684d528578216ca409c1a3d38abbd
+  languageName: node
+  linkType: hard
+
+"expo-document-picker@npm:~57.0.3":
+  version: 57.0.3
+  resolution: "expo-document-picker@npm:57.0.3"
+  peerDependencies:
+    expo: "*"
+  checksum: 10c0/17ff2d1d7063fd25a3c20961ab1f384d147923cea42c27d4431f1648b0db70d595cde6d5ce614a94ee973a85bec7626572de90131cf05539b4d8978fb16c5ea5
   languageName: node
   linkType: hard
 
