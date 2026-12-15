@@ -39,6 +39,13 @@ verify_jwt = true
 [functions.send-master-push-notifications]
 verify_jwt = false
 
+# The database scheduler authenticates with the Vault-only eet_worker_token.
+[functions.eet-send]
+verify_jwt = false
+
+[functions.eet-certificate]
+verify_jwt = true
+
 # Resend authenticates this public callback with Svix HMAC, never a client JWT.
 [functions.booking-email-webhook]
 verify_jwt = false

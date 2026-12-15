@@ -84,13 +84,17 @@ jobs:
         run: supabase functions deploy send-platform-budget-alerts --project-ref "$SUPABASE_PROJECT_REF"
       - name: Deploy master push worker
         run: supabase functions deploy send-master-push-notifications --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Deploy EET worker
+        run: supabase functions deploy eet-send --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Deploy EET certificate upload
+        run: supabase functions deploy eet-certificate --project-ref "$SUPABASE_PROJECT_REF"
       - name: Verify function status and gateway authentication modes
         run: |
           supabase functions list --project-ref "$SUPABASE_PROJECT_REF" --output json > /tmp/release-functions.json
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";
           const functions = JSON.parse(readFileSync("/tmp/release-functions.json", "utf8"));
-          for (const name of ["send-booking-decision-emails", "translate-service-content", "send-platform-budget-alerts"]) {
+          for (const name of ["send-booking-decision-emails", "translate-service-content", "send-platform-budget-alerts", "eet-certificate"]) {
             const deployed = functions.find((entry) => entry.slug === name);
             if (deployed?.status !== "ACTIVE" || deployed.verify_jwt !== true) {
               throw new Error(`Function ${name} must be ACTIVE with JWT verification enabled`);
@@ -99,6 +103,10 @@ jobs:
           const pushWorker = functions.find((entry) => entry.slug === "send-master-push-notifications");
           if (pushWorker?.status !== "ACTIVE" || pushWorker.verify_jwt !== false) {
             throw new Error("Master push worker must be ACTIVE; authentication is its Vault worker token");
+          }
+          const eetWorker = functions.find((entry) => entry.slug === "eet-send");
+          if (eetWorker?.status !== "ACTIVE" || eetWorker.verify_jwt !== false) {
+            throw new Error("EET worker must be ACTIVE; authentication is its Vault worker token");
           }
           const webhook = functions.find((entry) => entry.slug === "booking-email-webhook");
           if (webhook?.status !== "ACTIVE" || webhook.verify_jwt !== false) {
