@@ -77,11 +77,11 @@ export const slovakMessages: Messages = {
   "workspace.loadFailedDescription":
     "Skontrolujte internetové pripojenie a skúste to znova.",
   "workspace.setupEyebrow": "PRVOTNÉ NASTAVENIE",
-  "workspace.setupTitle": "Nastavte si pracovný priestor",
+  "workspace.setupTitle": "Nastavíme online rezervácie",
   "workspace.setupDescription":
-    "Zadajte svoje údaje, prvú službu a základný pracovný čas. Neskôr ich môžete zmeniť.",
-  "workspace.namePlaceholder": "Názov pracovného priestoru",
-  "workspace.slugPlaceholder": "Odkaz na rezerváciu, napr. anna-nails",
+    "Tri krátke kroky: ako sa voláte, prvá služba a pracovný čas. Všetko môžete neskôr zmeniť.",
+  "workspace.namePlaceholder": "Meno alebo názov salónu",
+  "workspace.slugPlaceholder": "Odkaz na rezerváciu",
   "workspace.servicePlaceholder": "Prvá služba",
   "workspace.pricePlaceholder": "Cena v CZK",
   "workspace.durationPlaceholder": "Trvanie v minútach",
@@ -158,7 +158,7 @@ export const slovakMessages: Messages = {
   "workspace.settingsSlugHint":
     "Po zmene odkazu prestane pôvodný odkaz na rezervácie fungovať. Odkazy na správu existujúcich rezervácií zostanú platné.",
   "workspace.settingsEdit": "Upraviť nastavenia",
-  "workspace.settingsName": "Názov pracovného priestoru",
+  "workspace.settingsName": "Meno alebo názov salónu",
   "workspace.settingsSlug": "Odkaz na rezerváciu",
   "workspace.settingsSave": "Uložiť nastavenia",
   "workspace.settingsSaving": "Ukladá sa…",
@@ -169,9 +169,9 @@ export const slovakMessages: Messages = {
     "Tento rozvrh má pracovný čas alebo prestávky nastavené pre konkrétne dátumy a zatiaľ ho tu nemožno upraviť.",
   "workspace.settingsSaveFailed":
     "Nastavenia sa nepodarilo uložiť. Skúste to znova.",
-  "workspace.setupStepMaster": "Údaje majstra",
+  "workspace.setupStepMaster": "Meno a odkaz",
   "workspace.setupStepMasterDescription":
-    "Nastavte názov pracovného priestoru a odkaz, cez ktorý si klienti vytvoria rezerváciu.",
+    "Takto vás uvidia klienti na rezervačnej stránke.",
   "workspace.setupStepService": "Prvá služba",
   "workspace.setupStepServiceDescription":
     "Pridajte službu, ktorú si klienti budú môcť vybrať pri rezervácii.",
@@ -180,14 +180,18 @@ export const slovakMessages: Messages = {
   "workspace.setupStepSchedule": "Pracovné dni a hodiny",
   "workspace.setupStepScheduleDescription":
     "Vyberte dni a čas, keď prijímate klientov.",
-  "workspace.setupCompleteTitle": "Všetko je pripravené",
+  "workspace.setupCompleteTitle": "Online rezervácie sú pripravené",
   "workspace.setupCompleteDescription":
-    "Váš pracovný priestor, prvá služba a rozvrh sú pripravené. Môžete začať pracovať.",
-  "workspace.setupOpenDashboard": "Otvoriť prehľad",
+    "Pošlite odkaz klientom, napríklad na Instagram alebo WhatsApp: sami si vyberú službu a čas.",
+  "workspace.setupOpenDashboard": "Prejsť na rezervácie",
   "workspace.setupOpenBooking": "Otvoriť stránku rezervácií",
   "workspace.setupNext": "Pokračovať",
   "workspace.setupBack": "Späť",
-  "workspace.setupFinish": "Prejsť na prehľad",
+  "workspace.setupFinish": "Hotovo",
+  "workspace.setupShareLink": "Poslať odkaz klientom",
+  "workspace.serviceExamplePlaceholder": "Napríklad manikúra s gél lakom",
+  "workspace.nameExamplePlaceholder":
+    "Napríklad Anna Nováková alebo Studio Anna",
   "mobile.description": "Mobilná aplikácia pre majstra je pripravená.",
   "mobile.demoMode": "Ukážkový režim",
   "mobile.todaySchedule": "Dnešný rozvrh",

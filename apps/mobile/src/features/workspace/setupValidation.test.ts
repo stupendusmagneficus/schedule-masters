@@ -80,7 +80,20 @@ describe("validateSetupStep", () => {
 });
 
 describe("onboarding booking interval", () => {
-  const draft = createDefaultOnboardingDraft("en");
+  const draft = {
+    ...createDefaultOnboardingDraft(),
+    serviceName: "Gel manicure",
+    price: "700",
+  };
+
+  it("starts without an invented service, Monday to Friday 09:00–18:00", () => {
+    const empty = createDefaultOnboardingDraft();
+    expect(empty.serviceName).toBe("");
+    expect(empty.price).toBe("");
+    expect(empty.workingDays).toEqual([1, 2, 3, 4, 5]);
+    expect([empty.startTime, empty.endTime]).toEqual(["09:00", "18:00"]);
+    expect(validateSetupStep(empty, 2)).toBe("required");
+  });
 
   it("defaults the booking start interval to 30 minutes", () => {
     expect(draft.bookingIntervalMinutes).toBe(30);

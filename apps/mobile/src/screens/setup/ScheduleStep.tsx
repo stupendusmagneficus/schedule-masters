@@ -1,13 +1,7 @@
-import type { MessageKey } from "@schedule-app/i18n";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import type { MessageKey, SupportedLocale } from "@schedule-app/i18n";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { DateTimePickerField } from "../../components/DateTimePickerField";
 import type {
   OnboardingDraft,
   SetupTranslator,
@@ -30,6 +24,7 @@ const dayOptions: ReadonlyArray<{
 
 type ScheduleStepProps = {
   readonly draft: OnboardingDraft;
+  readonly locale: SupportedLocale;
   readonly errorKey?: MessageKey;
   readonly onChange: (patch: Partial<OnboardingDraft>) => void;
   readonly t: SetupTranslator;
@@ -37,6 +32,7 @@ type ScheduleStepProps = {
 
 export function ScheduleStep({
   draft,
+  locale,
   errorKey,
   onChange,
   t,
@@ -48,7 +44,7 @@ export function ScheduleStep({
         {t("workspace.setupStepScheduleDescription")}
       </Text>
       <Text style={styles.sectionLabel}>{t("workspace.workingDaysLabel")}</Text>
-      <ScrollView contentContainerStyle={styles.dayList} horizontal>
+      <View style={styles.dayList}>
         {dayOptions.map((day) => {
           const selected = draft.workingDays.includes(day.value);
           return (
@@ -75,30 +71,36 @@ export function ScheduleStep({
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
       {errorKey === "workspace.workingDaysInvalid" && (
         <Text accessibilityRole="alert" style={styles.error}>
           {t(errorKey)}
         </Text>
       )}
-      <Text style={styles.label}>{t("workspace.startTimeLabel")} *</Text>
-      <TextInput
-        autoCapitalize="none"
-        keyboardType="numbers-and-punctuation"
-        onChangeText={(value) => onChange({ startTime: value })}
-        placeholder="08:00"
-        style={styles.input}
-        value={draft.startTime}
-      />
-      <Text style={styles.label}>{t("workspace.endTimeLabel")} *</Text>
-      <TextInput
-        autoCapitalize="none"
-        keyboardType="numbers-and-punctuation"
-        onChangeText={(value) => onChange({ endTime: value })}
-        placeholder="21:00"
-        style={styles.input}
-        value={draft.endTime}
-      />
+      <View style={styles.timeRow}>
+        <View style={styles.timeField}>
+          <DateTimePickerField
+            label={`${t("workspace.startTimeLabel")} *`}
+            locale={locale}
+            mode="time"
+            onChange={(startTime) => onChange({ startTime })}
+            placeholder="09:00"
+            t={t}
+            value={draft.startTime}
+          />
+        </View>
+        <View style={styles.timeField}>
+          <DateTimePickerField
+            label={`${t("workspace.endTimeLabel")} *`}
+            locale={locale}
+            mode="time"
+            onChange={(endTime) => onChange({ endTime })}
+            placeholder="18:00"
+            t={t}
+            value={draft.endTime}
+          />
+        </View>
+      </View>
       {errorKey === "workspace.scheduleInvalid" && (
         <Text accessibilityRole="alert" style={styles.error}>
           {t(errorKey)}
@@ -117,11 +119,13 @@ const styles = StyleSheet.create({
   },
   dayButton: {
     alignItems: "center",
+    flexBasis: 40,
+    flexGrow: 1,
     borderColor: colors.borderSubtle,
     borderRadius: radii.control,
     borderWidth: 1,
-    minWidth: 44,
-    paddingHorizontal: 10,
+    minWidth: 40,
+    paddingHorizontal: 4,
     paddingVertical: 10,
   },
   dayButtonSelected: {
@@ -130,24 +134,10 @@ const styles = StyleSheet.create({
   },
   dayButtonText: { ...typography.label, color: colors.primaryText },
   dayButtonTextSelected: { color: colors.actionText },
-  dayList: { gap: 8 },
+  dayList: { flexDirection: "row", gap: 6 },
+  timeField: { flex: 1 },
+  timeRow: { flexDirection: "row", gap: 12 },
   error: { ...typography.caption, color: colors.danger },
-  input: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.control,
-    borderWidth: 1,
-    fontSize: typography.body.fontSize,
-    height: 48,
-    paddingHorizontal: 12,
-    paddingVertical: 0,
-    textAlignVertical: "center",
-  },
-  label: {
-    ...typography.label,
-    color: colors.primaryText,
-    marginBottom: -8,
-  },
   sectionLabel: { ...typography.label, color: colors.primaryText },
   stepDescription: { ...typography.body, color: colors.secondaryText },
   stepTitle: { ...typography.section, color: colors.primaryText },

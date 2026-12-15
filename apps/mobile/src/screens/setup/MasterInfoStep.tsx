@@ -46,7 +46,7 @@ export function MasterInfoStep({
               : { name: value },
           );
         }}
-        placeholder={t("workspace.namePlaceholder")}
+        placeholder={t("workspace.nameExamplePlaceholder")}
         style={styles.input}
         value={draft.name}
       />
@@ -58,7 +58,7 @@ export function MasterInfoStep({
         onChangeText={(value) =>
           onChange({ slug: normalizeBookingSlugInput(value) })
         }
-        placeholder={t("workspace.slugPlaceholder")}
+        placeholder="anna-nails"
         style={styles.input}
         value={draft.slug}
       />

@@ -1,6 +1,5 @@
 import type { MessageKey, SupportedLocale } from "@schedule-app/i18n";
 import { StyleSheet, Text, TextInput, View } from "react-native";
-import { BookingIntervalField } from "../../components/BookingIntervalField";
 import { DurationPickerField } from "../../components/DurationPickerField";
 import type {
   OnboardingDraft,
@@ -30,14 +29,11 @@ export function ServiceStep({
       <Text style={styles.stepDescription}>
         {t("workspace.setupStepServiceDescription")}
       </Text>
-      <Text style={styles.aiTranslationNotice}>
-        {t("workspace.aiTranslationNotice")}
-      </Text>
       <Text style={styles.label}>{t("workspace.servicePlaceholder")} *</Text>
       <TextInput
         autoCapitalize="sentences"
         onChangeText={(value) => onChange({ serviceName: value })}
-        placeholder={t("workspace.servicePlaceholder")}
+        placeholder={t("workspace.serviceExamplePlaceholder")}
         style={styles.input}
         value={draft.serviceName}
       />
@@ -67,20 +63,6 @@ export function ServiceStep({
           {t(errorKey)}
         </Text>
       )}
-      <BookingIntervalField
-        label={t("workspace.bookingIntervalLabel")}
-        locale={locale}
-        onChange={(bookingIntervalMinutes) =>
-          onChange({ bookingIntervalMinutes })
-        }
-        t={t}
-        value={draft.bookingIntervalMinutes}
-      />
-      {errorKey === "workspace.bookingIntervalInvalid" && (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {t(errorKey)}
-        </Text>
-      )}
       {errorKey === "workspace.setupInvalidService" && (
         <Text accessibilityRole="alert" style={styles.error}>
           {t(errorKey)}
@@ -96,15 +78,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.surface,
     gap: 16,
     padding: 20,
-  },
-  aiTranslationNotice: {
-    ...typography.caption,
-    backgroundColor: colors.subtleSurface,
-    borderColor: colors.borderSubtle,
-    borderRadius: radii.surface,
-    borderWidth: 1,
-    color: colors.secondaryText,
-    padding: 12,
   },
   error: { ...typography.caption, color: colors.danger },
   input: {

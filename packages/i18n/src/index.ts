@@ -162,6 +162,9 @@ export type MessageKey =
   | "workspace.setupNext"
   | "workspace.setupBack"
   | "workspace.setupFinish"
+  | "workspace.setupShareLink"
+  | "workspace.serviceExamplePlaceholder"
+  | "workspace.nameExamplePlaceholder"
   | "mobile.description"
   | "mobile.demoMode"
   | "mobile.todaySchedule"
@@ -914,11 +917,11 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.loadFailedDescription":
       "Проверьте подключение к интернету и повторите попытку.",
     "workspace.setupEyebrow": "ПЕРВОНАЧАЛЬНАЯ НАСТРОЙКА",
-    "workspace.setupTitle": "Настройте рабочее пространство",
+    "workspace.setupTitle": "Настроим онлайн-запись",
     "workspace.setupDescription":
-      "Укажите данные, первую услугу и базовое расписание. Позже настройки можно изменить.",
-    "workspace.namePlaceholder": "Название рабочего пространства",
-    "workspace.slugPlaceholder": "Ссылка на запись, например anna-nails",
+      "Три коротких шага: как вас зовут, первая услуга и рабочие часы. Всё можно изменить позже.",
+    "workspace.namePlaceholder": "Имя или название салона",
+    "workspace.slugPlaceholder": "Ссылка на запись",
     "workspace.servicePlaceholder": "Первая услуга",
     "workspace.pricePlaceholder": "Цена в Kč",
     "workspace.durationPlaceholder": "Длительность, минут",
@@ -995,7 +998,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.settingsSlugHint":
       "Смена ссылки отключит старую ссылку для записи. Ссылки управления существующими записями продолжат работать.",
     "workspace.settingsEdit": "Изменить настройки",
-    "workspace.settingsName": "Название рабочего пространства",
+    "workspace.settingsName": "Имя или название салона",
     "workspace.settingsSlug": "Ссылка для записи",
     "workspace.settingsSave": "Сохранить настройки",
     "workspace.settingsSaving": "Сохранение…",
@@ -1007,9 +1010,9 @@ const messages: Record<SupportedLocale, Messages> = {
       "Расписание содержит особые часы или перерывы. Пока его нельзя изменить здесь.",
     "workspace.settingsSaveFailed":
       "Не удалось сохранить настройки. Попробуйте ещё раз.",
-    "workspace.setupStepMaster": "Информация о мастере",
+    "workspace.setupStepMaster": "Имя и ссылка",
     "workspace.setupStepMasterDescription":
-      "Настройте имя рабочего пространства и ссылку, по которой клиенты будут записываться.",
+      "Так вас увидят клиенты на странице записи.",
     "workspace.setupStepService": "Первая услуга",
     "workspace.setupStepServiceDescription":
       "Добавьте услугу, которую клиенты смогут выбрать при записи.",
@@ -1018,14 +1021,17 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.setupStepSchedule": "Рабочие дни и часы",
     "workspace.setupStepScheduleDescription":
       "Выберите дни и общий интервал, когда вы принимаете клиентов.",
-    "workspace.setupCompleteTitle": "Всё готово",
+    "workspace.setupCompleteTitle": "Онлайн-запись готова",
     "workspace.setupCompleteDescription":
-      "Рабочее пространство, первая услуга и расписание созданы. Можно начинать работу.",
-    "workspace.setupOpenDashboard": "Открыть Dashboard",
+      "Отправьте ссылку клиентам, например в Instagram или WhatsApp: они сами выберут услугу и время.",
+    "workspace.setupOpenDashboard": "Перейти к записям",
     "workspace.setupOpenBooking": "Открыть страницу записи",
     "workspace.setupNext": "Продолжить",
     "workspace.setupBack": "Назад",
-    "workspace.setupFinish": "Перейти к Dashboard",
+    "workspace.setupFinish": "Готово",
+    "workspace.setupShareLink": "Отправить ссылку клиентам",
+    "workspace.serviceExamplePlaceholder": "Например, маникюр с покрытием",
+    "workspace.nameExamplePlaceholder": "Например, Анна Новак или Studio Anna",
     "mobile.description": "Мобильное приложение мастера готово к работе.",
     "mobile.demoMode": "Демо-режим",
     "mobile.todaySchedule": "Расписание на сегодня",
@@ -1914,11 +1920,11 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.loadFailedDescription":
       "Zkontrolujte připojení k internetu a zkuste to znovu.",
     "workspace.setupEyebrow": "PRVNÍ NASTAVENÍ",
-    "workspace.setupTitle": "Nastavte si pracovní prostor",
+    "workspace.setupTitle": "Nastavíme online rezervace",
     "workspace.setupDescription":
-      "Zadejte údaje, první službu a základní pracovní dobu. Nastavení můžete později upravit.",
-    "workspace.namePlaceholder": "Název pracovního prostoru",
-    "workspace.slugPlaceholder": "Odkaz pro rezervace, například anna-nails",
+      "Tři krátké kroky: jak se jmenujete, první služba a pracovní doba. Vše můžete později změnit.",
+    "workspace.namePlaceholder": "Jméno nebo název salonu",
+    "workspace.slugPlaceholder": "Odkaz pro rezervace",
     "workspace.servicePlaceholder": "První služba",
     "workspace.pricePlaceholder": "Cena v Kč",
     "workspace.durationPlaceholder": "Délka, minuty",
@@ -1994,7 +2000,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.settingsSlugHint":
       "Po změně odkazu přestane původní odkaz pro rezervace fungovat. Odkazy pro správu existujících rezervací zůstanou platné.",
     "workspace.settingsEdit": "Upravit nastavení",
-    "workspace.settingsName": "Název pracovního prostoru",
+    "workspace.settingsName": "Jméno nebo název salonu",
     "workspace.settingsSlug": "Odkaz pro rezervace",
     "workspace.settingsSave": "Uložit nastavení",
     "workspace.settingsSaving": "Ukládání…",
@@ -2004,9 +2010,9 @@ const messages: Record<SupportedLocale, Messages> = {
       "Rozvrh obsahuje zvláštní pracovní dobu nebo přestávky. Zde jej zatím nelze upravit.",
     "workspace.settingsSaveFailed":
       "Nastavení se nepodařilo uložit. Zkuste to znovu.",
-    "workspace.setupStepMaster": "Informace o mistrovi",
+    "workspace.setupStepMaster": "Jméno a odkaz",
     "workspace.setupStepMasterDescription":
-      "Nastavte název pracovního prostoru a odkaz, přes který se klienti objednají.",
+      "Takto vás uvidí klienti na rezervační stránce.",
     "workspace.setupStepService": "První služba",
     "workspace.setupStepServiceDescription":
       "Přidejte službu, kterou si klienti vyberou při rezervaci.",
@@ -2015,14 +2021,18 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.setupStepSchedule": "Pracovní dny a hodiny",
     "workspace.setupStepScheduleDescription":
       "Vyberte dny a časový interval, kdy přijímáte klienty.",
-    "workspace.setupCompleteTitle": "Vše je připraveno",
+    "workspace.setupCompleteTitle": "Online rezervace jsou připravené",
     "workspace.setupCompleteDescription":
-      "Pracovní prostor, první služba a rozvrh byly vytvořeny. Můžete začít pracovat.",
-    "workspace.setupOpenDashboard": "Otevřít Dashboard",
+      "Pošlete odkaz klientům, třeba na Instagram nebo WhatsApp: sami si vyberou službu a čas.",
+    "workspace.setupOpenDashboard": "Přejít na rezervace",
     "workspace.setupOpenBooking": "Otevřít rezervační stránku",
     "workspace.setupNext": "Pokračovat",
     "workspace.setupBack": "Zpět",
-    "workspace.setupFinish": "Přejít na Dashboard",
+    "workspace.setupFinish": "Hotovo",
+    "workspace.setupShareLink": "Poslat odkaz klientům",
+    "workspace.serviceExamplePlaceholder": "Například manikúra s gel lakem",
+    "workspace.nameExamplePlaceholder":
+      "Například Anna Nováková nebo Studio Anna",
     "mobile.description": "Mobilní aplikace pro mistra je připravena.",
     "mobile.demoMode": "Demo režim",
     "mobile.todaySchedule": "Dnešní rozvrh",
@@ -2905,11 +2915,11 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.loadFailedDescription":
       "Check your internet connection and try again.",
     "workspace.setupEyebrow": "FIRST SETUP",
-    "workspace.setupTitle": "Set up your workspace",
+    "workspace.setupTitle": "Let's set up online booking",
     "workspace.setupDescription":
-      "Add your details, first service, and basic working hours. You can change them later.",
-    "workspace.namePlaceholder": "Workspace name",
-    "workspace.slugPlaceholder": "Booking link, e.g. anna-nails",
+      "Three short steps: your name, first service and working hours. You can change everything later.",
+    "workspace.namePlaceholder": "Your name or salon name",
+    "workspace.slugPlaceholder": "Booking link",
     "workspace.servicePlaceholder": "First service",
     "workspace.pricePlaceholder": "Price in CZK",
     "workspace.durationPlaceholder": "Duration in minutes",
@@ -2986,7 +2996,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.settingsSlugHint":
       "Changing the booking link disables the old booking link. Management links for existing appointments will still work.",
     "workspace.settingsEdit": "Edit settings",
-    "workspace.settingsName": "Workspace name",
+    "workspace.settingsName": "Your name or salon name",
     "workspace.settingsSlug": "Booking link",
     "workspace.settingsSave": "Save settings",
     "workspace.settingsSaving": "Saving…",
@@ -2998,9 +3008,9 @@ const messages: Record<SupportedLocale, Messages> = {
       "This schedule has date-specific hours or breaks and cannot be edited here yet.",
     "workspace.settingsSaveFailed":
       "Could not save settings. Please try again.",
-    "workspace.setupStepMaster": "Master details",
+    "workspace.setupStepMaster": "Name and link",
     "workspace.setupStepMasterDescription":
-      "Set the workspace name and the link clients will use to book.",
+      "This is how clients see you on your booking page.",
     "workspace.setupStepService": "First service",
     "workspace.setupStepServiceDescription":
       "Add the service clients will be able to choose when booking.",
@@ -3009,14 +3019,18 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.setupStepSchedule": "Working days and hours",
     "workspace.setupStepScheduleDescription":
       "Choose the days and time range when you accept clients.",
-    "workspace.setupCompleteTitle": "You're all set",
+    "workspace.setupCompleteTitle": "Online booking is ready",
     "workspace.setupCompleteDescription":
-      "Your workspace, first service, and schedule are ready. You can start working.",
-    "workspace.setupOpenDashboard": "Open Dashboard",
+      "Send the link to your clients, for example on Instagram or WhatsApp: they pick the service and time themselves.",
+    "workspace.setupOpenDashboard": "Go to bookings",
     "workspace.setupOpenBooking": "Open booking page",
     "workspace.setupNext": "Continue",
     "workspace.setupBack": "Back",
-    "workspace.setupFinish": "Go to Dashboard",
+    "workspace.setupFinish": "Finish",
+    "workspace.setupShareLink": "Send the link to clients",
+    "workspace.serviceExamplePlaceholder": "For example, gel manicure",
+    "workspace.nameExamplePlaceholder":
+      "For example, Anna Novak or Studio Anna",
     "mobile.description": "The master mobile app is ready.",
     "mobile.demoMode": "Demo mode",
     "mobile.todaySchedule": "Today's schedule",
