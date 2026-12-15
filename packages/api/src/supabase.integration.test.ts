@@ -2577,6 +2577,11 @@ describe("Supabase public booking contract", () => {
         .single();
       expect(ledgerTotal).toBe(600);
       expect(Number(storedTotal.data?.paid_amount)).toBe(600);
+      const legacyRestore = await user.client.rpc(
+        "set_master_appointment_paid_amount",
+        { p_appointment_id: appointmentId, p_paid_amount: 701 },
+      );
+      expect(legacyRestore.error).toBeNull();
 
       const outsider = await createAuthenticatedTestUser({
         admin,
