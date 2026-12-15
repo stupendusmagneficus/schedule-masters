@@ -1,0 +1,156 @@
+name: Copy pilot data to production
+
+# One-off move of the pilot database (London) into the production project
+# (Frankfurt). The schema comes from our migrations via "Deploy backend"; this
+# workflow copies only data: auth users/identities and every public table.
+# Vault, cron, pg_net and Storage are not copied (Vault is encrypted per
+# project; cron jobs are created by migrations). Sessions are not copied, so
+# everyone signs in again once with the same password.
+# The plaintext dump never leaves the runners; the artifact between the jobs is
+# GPG-encrypted with DB_BACKUP_PASSPHRASE (the same value in both environments).
+# See docs/operations/eu-region-move.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_project_ref:
+        description: Production project ref to write into (must match the production environment)
+        required: true
+        type: string
+      overwrite:
+        description: Replace data already in production (needed after a rehearsal)
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copy-project-data
+  cancel-in-progress: false
+
+jobs:
+  dump:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: pilot
+    env:
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      DB_BACKUP_PASSPHRASE: ${{ secrets.DB_BACKUP_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require pilot credentials
+        shell: bash
+        run: |
+          for name in SUPABASE_PROJECT_REF SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD DB_BACKUP_PASSPHRASE; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing pilot environment value: $name"
+              exit 1
+            fi
+          done
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -q postgresql-client-17
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+      - name: Link pilot database
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Dump data and source row counts
+        run: |
+          umask 077
+          out="$RUNNER_TEMP/copy"
+          mkdir -p "$out"
+          supabase db dump --linked --data-only --use-copy \
+            --schema auth,public \
+            --exclude "$(node scripts/operations/project-copy.mjs exclude-list)" \
+            -f "$out/data.sql"
+          DB_URL="$(node scripts/operations/project-copy.mjs db-url)"
+          /usr/lib/postgresql/17/bin/psql "$DB_URL" -At -v ON_ERROR_STOP=1 \
+            -f scripts/operations/project-copy-counts.sql > "$out/source-counts.json"
+          echo "Tables in dump:"
+          node scripts/operations/project-copy.mjs truncate-sql "$out/data.sql" | tr ',' '\n' | wc -l
+      - name: Encrypt and remove plaintext
+        run: |
+          umask 077
+          cd "$RUNNER_TEMP/copy"
+          printf '%s' "$DB_BACKUP_PASSPHRASE" | gpg --batch --symmetric --cipher-algo AES256 --pinentry-mode loopback --passphrase-fd 0 --output data.sql.gpg data.sql
+          rm -f data.sql
+          ls -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: project-copy-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/copy/data.sql.gpg
+            ${{ runner.temp }}/copy/source-counts.json
+          if-no-files-found: error
+          retention-days: 1
+
+  restore:
+    needs: dump
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    env:
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      DB_BACKUP_PASSPHRASE: ${{ secrets.DB_BACKUP_PASSPHRASE }}
+      CONFIRMED_PROJECT_REF: ${{ inputs.confirm_project_ref }}
+      OVERWRITE: ${{ inputs.overwrite }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require production credentials and confirm target
+        shell: bash
+        run: |
+          for name in SUPABASE_PROJECT_REF SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD DB_BACKUP_PASSPHRASE; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing production environment value: $name"
+              exit 1
+            fi
+          done
+          node scripts/operations/project-copy.mjs check-target
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -q postgresql-client-17
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+      - name: Link production database
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+      - uses: actions/download-artifact@v4
+        with:
+          name: project-copy-${{ github.run_id }}
+          path: ${{ runner.temp }}/copy
+      - name: Load data in one transaction
+        run: |
+          umask 077
+          cd "$RUNNER_TEMP/copy"
+          printf '%s' "$DB_BACKUP_PASSPHRASE" | gpg --batch --decrypt --pinentry-mode loopback --passphrase-fd 0 --output data.sql data.sql.gpg
+          cd "$GITHUB_WORKSPACE"
+          DB_URL="$(node scripts/operations/project-copy.mjs db-url)"
+          PSQL=/usr/lib/postgresql/17/bin/psql
+          existing="$($PSQL "$DB_URL" -At -v ON_ERROR_STOP=1 -c 'select count(*) from public.workspaces')"
+          if [[ "$existing" != "0" && "$OVERWRITE" != "true" ]]; then
+            echo "::error::Production already has $existing workspaces. Re-run with overwrite to replace them."
+            exit 1
+          fi
+          node scripts/operations/project-copy.mjs truncate-sql "$RUNNER_TEMP/copy/data.sql" > "$RUNNER_TEMP/copy/truncate.sql"
+          $PSQL "$DB_URL" --single-transaction -v ON_ERROR_STOP=1 -q \
+            -c 'set session_replication_role = replica' \
+            -f "$RUNNER_TEMP/copy/truncate.sql" \
+            -f "$RUNNER_TEMP/copy/data.sql"
+          rm -f "$RUNNER_TEMP/copy/data.sql" "$RUNNER_TEMP/copy/data.sql.gpg"
+      - name: Compare row counts
+        run: |
+          DB_URL="$(node scripts/operations/project-copy.mjs db-url)"
+          /usr/lib/postgresql/17/bin/psql "$DB_URL" -At -v ON_ERROR_STOP=1 \
+            -f scripts/operations/project-copy-counts.sql > "$RUNNER_TEMP/copy/target-counts.json"
+          node scripts/operations/project-copy.mjs compare "$RUNNER_TEMP/copy/source-counts.json" "$RUNNER_TEMP/copy/target-counts.json"
