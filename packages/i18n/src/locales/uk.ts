@@ -877,6 +877,12 @@ export const ukrainianMessages: Messages = {
     "Що менше число, то вище послуга у списку для клієнта.",
   "mobile.serviceBufferHint":
     "Перерва до і після займає час у календарі, але клієнт її не бачить і не платить за неї.",
+  "mobile.serviceBookingStep": "Крок онлайн-запису",
+  "mobile.serviceBookingStepDefault": "Загальний · {duration}",
+  "mobile.serviceBookingStepHint":
+    "Як часто показувати клієнту вільний час для цієї послуги. Наприклад, для послуги на 1 годину підійде крок 1 година. «Загальний» бере крок із налаштувань запису.",
+  "mobile.serviceBookingStepInvalid":
+    "Крок запису має бути від 5 хвилин до 7 годин, кратно 5 хвилинам.",
   "mobile.serviceCategoryNewPlaceholder": "Або введіть нову категорію",
   "mobile.serviceSourceLanguage": "Мова вихідної назви",
   "mobile.serviceTranslationReviewHint":

@@ -43,6 +43,7 @@ type ServiceCatalogModalProps = {
   readonly onClose: () => void;
   readonly t: (key: MessageKey) => string;
   readonly visible: boolean;
+  readonly workspaceBookingIntervalMinutes?: number;
 };
 
 export function ServiceCatalogModal({
@@ -52,6 +53,7 @@ export function ServiceCatalogModal({
   onClose,
   t,
   visible,
+  workspaceBookingIntervalMinutes,
 }: ServiceCatalogModalProps) {
   const [status, setStatus] = useState<ServiceCatalogStatus>("active");
   const [query, setQuery] = useState("");
@@ -481,6 +483,7 @@ export function ServiceCatalogModal({
         service={editingService}
         t={t}
         visible={isEditorVisible}
+        workspaceBookingIntervalMinutes={workspaceBookingIntervalMinutes}
       />
     </FullscreenModal>
   );

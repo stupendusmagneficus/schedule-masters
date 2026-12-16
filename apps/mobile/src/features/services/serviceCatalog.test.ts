@@ -103,6 +103,41 @@ describe("service catalog validation", () => {
     expect(validateServiceDraft({ ...validDraft, currency: "eur" })).toBeNull();
   });
 
+  it("accepts an empty or five-minute booking step up to seven hours", () => {
+    expect(
+      validateServiceDraft({ ...validDraft, bookingIntervalMinutes: "" }),
+    ).toBeNull();
+    expect(
+      validateServiceDraft({ ...validDraft, bookingIntervalMinutes: "60" }),
+    ).toBeNull();
+    for (const value of ["7", "0", "425", "abc"]) {
+      expect(
+        validateServiceDraft({ ...validDraft, bookingIntervalMinutes: value }),
+      ).toBe("bookingIntervalMinutes");
+    }
+  });
+
+  it("maps the service booking step to the draft", () => {
+    const base: Service = {
+      archived_at: null,
+      buffer_after_minutes: 0,
+      buffer_before_minutes: 0,
+      currency: "CZK",
+      description: null,
+      duration_minutes: 60,
+      id: "service-id",
+      is_active: true,
+      name: "Manicure",
+      price_amount: 800,
+      sort_order: 0,
+    };
+    expect(createServiceDraft(base).bookingIntervalMinutes).toBe("");
+    expect(
+      createServiceDraft({ ...base, booking_interval_minutes: 30 })
+        .bookingIntervalMinutes,
+    ).toBe("30");
+  });
+
   it("maps an existing service to an editable draft", () => {
     const service: Service = {
       archived_at: null,

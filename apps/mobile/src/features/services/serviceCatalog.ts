@@ -14,6 +14,8 @@ export const serviceCurrencies = ["CZK", "EUR"] as const;
 export type ServiceCurrency = (typeof serviceCurrencies)[number];
 
 export type ServiceDraft = {
+  /** Online booking step in minutes; empty uses the workspace step. */
+  readonly bookingIntervalMinutes?: string;
   readonly bufferAfterMinutes: string;
   readonly bufferBeforeMinutes: string;
   readonly currency: string;
@@ -28,6 +30,7 @@ export type ServiceDraft = {
 };
 
 export type ServiceValidationError =
+  | "bookingIntervalMinutes"
   | "bufferAfterMinutes"
   | "bufferBeforeMinutes"
   | "currency"
@@ -70,7 +73,7 @@ export class ServiceTranslationQuotaExceededError extends Error {
 }
 
 const serviceFields =
-  "id, name, category, description, duration_minutes, buffer_before_minutes, buffer_after_minutes, price_amount, currency, is_active, sort_order, archived_at, source_locale, translations";
+  "id, name, category, description, duration_minutes, booking_interval_minutes, buffer_before_minutes, buffer_after_minutes, price_amount, currency, is_active, sort_order, archived_at, source_locale, translations";
 
 export function getServiceCategories(services: readonly Service[]): string[] {
   return [
@@ -196,6 +199,10 @@ export function createServiceDraft(
   defaultLocale: ServiceLocale = "cz",
 ): ServiceDraft {
   return {
+    bookingIntervalMinutes:
+      service?.booking_interval_minutes == null
+        ? ""
+        : String(service.booking_interval_minutes),
     bufferAfterMinutes: String(service?.buffer_after_minutes ?? 0),
     bufferBeforeMinutes: String(service?.buffer_before_minutes ?? 0),
     currency: service?.currency ?? "CZK",
@@ -219,6 +226,14 @@ export function validateServiceDraft(
 
   if (!isIntegerInRange(draft.durationMinutes, 1, 1440)) {
     return "durationMinutes";
+  }
+  const bookingInterval = draft.bookingIntervalMinutes?.trim() ?? "";
+  if (
+    bookingInterval &&
+    (!isIntegerInRange(bookingInterval, 5, 420) ||
+      Number(bookingInterval) % 5 !== 0)
+  ) {
+    return "bookingIntervalMinutes";
   }
   if (!isIntegerInRange(draft.bufferBeforeMinutes, 0, 240)) {
     return "bufferBeforeMinutes";
@@ -396,7 +411,9 @@ function parseServiceTranslationQuota(
 }
 
 function toServiceInput(draft: ServiceDraft) {
+  const bookingInterval = draft.bookingIntervalMinutes?.trim() ?? "";
   return {
+    booking_interval_minutes: bookingInterval ? Number(bookingInterval) : null,
     buffer_after_minutes: Number(draft.bufferAfterMinutes),
     buffer_before_minutes: Number(draft.bufferBeforeMinutes),
     currency: draft.currency.trim().toUpperCase(),

@@ -228,6 +228,7 @@ export function ProfileTab({
           editable={canManageServices}
           locale={locale}
           t={t}
+          workspaceBookingIntervalMinutes={workspace.bookingIntervalMinutes}
         />
         <SettingsRow
           icon="timer-outline"

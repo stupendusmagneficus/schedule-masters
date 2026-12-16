@@ -746,6 +746,10 @@ export type MessageKey =
   | "mobile.serviceSectionMore"
   | "mobile.serviceSortOrderHint"
   | "mobile.serviceBufferHint"
+  | "mobile.serviceBookingStep"
+  | "mobile.serviceBookingStepDefault"
+  | "mobile.serviceBookingStepHint"
+  | "mobile.serviceBookingStepInvalid"
   | "mobile.serviceCategoryNewPlaceholder"
   | "mobile.serviceSourceLanguage"
   | "mobile.serviceTranslationReviewHint"
@@ -1766,6 +1770,12 @@ const messages: Record<SupportedLocale, Messages> = {
       "Чем меньше число, тем выше услуга в списке у клиента.",
     "mobile.serviceBufferHint":
       "Перерыв до и после занимает время в календаре, но клиент его не видит и за него не платит.",
+    "mobile.serviceBookingStep": "Шаг онлайн-записи",
+    "mobile.serviceBookingStepDefault": "Общий · {duration}",
+    "mobile.serviceBookingStepHint":
+      "Как часто показывать клиенту свободное время для этой услуги. Например, для услуги на 1 час подойдёт шаг 1 час. «Общий» берёт шаг из настроек записи.",
+    "mobile.serviceBookingStepInvalid":
+      "Шаг записи должен быть от 5 минут до 7 часов, кратно 5 минутам.",
     "mobile.serviceCategoryNewPlaceholder": "Или введите новую категорию",
     "mobile.serviceSourceLanguage": "Язык исходного названия",
     "mobile.serviceTranslationReviewHint":
@@ -2811,6 +2821,12 @@ const messages: Record<SupportedLocale, Messages> = {
       "Čím menší číslo, tím výš je služba v seznamu pro klienty.",
     "mobile.serviceBufferHint":
       "Pauza před a po zabírá čas v kalendáři, ale klient ji nevidí a neplatí za ni.",
+    "mobile.serviceBookingStep": "Krok online rezervace",
+    "mobile.serviceBookingStepDefault": "Obecný · {duration}",
+    "mobile.serviceBookingStepHint":
+      "Jak často klientům nabízet volné časy pro tuto službu. Například pro službu na 1 hodinu se hodí krok 1 hodina. „Obecný“ použije krok z nastavení rezervací.",
+    "mobile.serviceBookingStepInvalid":
+      "Krok rezervace musí být 5 minut až 7 hodin, po 5 minutách.",
     "mobile.serviceCategoryNewPlaceholder": "Nebo zadejte novou kategorii",
     "mobile.serviceSourceLanguage": "Jazyk původního názvu",
     "mobile.serviceTranslationReviewHint":
@@ -3858,6 +3874,12 @@ const messages: Record<SupportedLocale, Messages> = {
       "A smaller number puts the service higher in the client list.",
     "mobile.serviceBufferHint":
       "Buffers block time in your calendar; clients do not see them or pay for them.",
+    "mobile.serviceBookingStep": "Online booking step",
+    "mobile.serviceBookingStepDefault": "Default · {duration}",
+    "mobile.serviceBookingStepHint":
+      'How often clients see free times for this service. For example, a 1-hour service fits a 1-hour step. "Default" uses the step from your booking settings.',
+    "mobile.serviceBookingStepInvalid":
+      "The booking step must be 5 minutes to 7 hours, in 5-minute steps.",
     "mobile.serviceCategoryNewPlaceholder": "Or type a new category",
     "mobile.serviceSourceLanguage": "Source name language",
     "mobile.serviceTranslationReviewHint":

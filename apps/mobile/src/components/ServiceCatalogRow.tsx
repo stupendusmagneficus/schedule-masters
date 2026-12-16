@@ -10,6 +10,7 @@ type ServiceCatalogRowProps = {
   readonly editable: boolean;
   readonly locale: SupportedLocale;
   readonly t: (key: MessageKey) => string;
+  readonly workspaceBookingIntervalMinutes?: number;
 };
 
 /** The "Services · N ›" row of the profile; opens the service catalog. */
@@ -18,6 +19,7 @@ export function ServiceCatalogRow({
   editable,
   locale,
   t,
+  workspaceBookingIntervalMinutes,
 }: ServiceCatalogRowProps) {
   const [visible, setVisible] = useState(false);
   const serviceCountText = controller.isLoading
@@ -39,6 +41,7 @@ export function ServiceCatalogRow({
         onClose={() => setVisible(false)}
         t={t}
         visible={visible}
+        workspaceBookingIntervalMinutes={workspaceBookingIntervalMinutes}
       />
     </>
   );

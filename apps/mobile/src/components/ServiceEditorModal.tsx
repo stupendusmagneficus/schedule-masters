@@ -25,6 +25,7 @@ import type { Service } from "../types";
 import { ActionButton } from "./ActionButton";
 import { DurationPickerField } from "./DurationPickerField";
 import { FullscreenModal } from "./FullscreenModal";
+import { ServiceBookingStepField } from "./ServiceBookingStepField";
 
 type ServiceEditorModalProps = {
   readonly categories: readonly string[];
@@ -42,6 +43,8 @@ type ServiceEditorModalProps = {
   readonly service: Service | null;
   readonly t: (key: MessageKey) => string;
   readonly visible: boolean;
+  /** The workspace online booking step, shown on the "Default" option. */
+  readonly workspaceBookingIntervalMinutes?: number;
 };
 
 export function ServiceEditorModal({
@@ -55,6 +58,7 @@ export function ServiceEditorModal({
   service,
   t,
   visible,
+  workspaceBookingIntervalMinutes,
 }: ServiceEditorModalProps) {
   const [draft, setDraft] = useState<ServiceDraft>(() =>
     createServiceDraft(service, locale),
@@ -277,7 +281,19 @@ export function ServiceEditorModal({
                   label={t("mobile.serviceDuration")}
                   locale={locale}
                   onChange={(durationMinutes) =>
-                    updateDraft({ durationMinutes })
+                    updateDraft(
+                      // A step that matched the old duration follows it.
+                      draft.bookingIntervalMinutes &&
+                        draft.bookingIntervalMinutes ===
+                          draft.durationMinutes &&
+                        Number(durationMinutes) % 5 === 0 &&
+                        Number(durationMinutes) <= 420
+                        ? {
+                            bookingIntervalMinutes: durationMinutes,
+                            durationMinutes,
+                          }
+                        : { durationMinutes },
+                    )
                   }
                   t={t}
                   value={draft.durationMinutes}
@@ -349,6 +365,16 @@ export function ServiceEditorModal({
               </View>
             </View>
             <Text style={styles.hint}>{t("mobile.serviceBufferHint")}</Text>
+            <ServiceBookingStepField
+              error={validationError === "bookingIntervalMinutes"}
+              locale={locale}
+              onChange={(bookingIntervalMinutes) =>
+                updateDraft({ bookingIntervalMinutes })
+              }
+              t={t}
+              value={draft.bookingIntervalMinutes ?? ""}
+              workspaceStepMinutes={workspaceBookingIntervalMinutes}
+            />
           </Section>
           <Section title={t("mobile.serviceTranslationsTitle")}>
             <ActionButton
@@ -546,6 +572,7 @@ function validationMessage(
   t: ServiceEditorModalProps["t"],
 ): string {
   const keys: Record<ServiceValidationError, MessageKey> = {
+    bookingIntervalMinutes: "mobile.serviceBookingStepInvalid",
     bufferAfterMinutes: "mobile.serviceBufferInvalid",
     bufferBeforeMinutes: "mobile.serviceBufferInvalid",
     currency: "mobile.serviceCurrencyInvalid",
