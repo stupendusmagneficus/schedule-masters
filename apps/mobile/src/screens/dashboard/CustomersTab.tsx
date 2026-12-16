@@ -11,6 +11,7 @@ import {
   type ComponentProps,
   memo,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -67,6 +68,8 @@ type CustomersTabProps = DashboardTabProps & {
   readonly workspace: Workspace;
   /** Hidden tabs skip re-renders (see memoWhileHidden). */
   readonly visible: boolean;
+  /** Bumped when the open Clients tab is tapped again: scroll to the top. */
+  readonly scrollToTopRequest: number;
 };
 
 function CustomersTabView({
@@ -76,6 +79,7 @@ function CustomersTabView({
   locale,
   onCreateBooking,
   onSelectAppointment,
+  scrollToTopRequest,
   t,
   workspace,
 }: CustomersTabProps) {
@@ -117,6 +121,13 @@ function CustomersTabView({
   // buttons landed under the floating "New booking" action (pilot 16.12).
   // Scroll to the end once the card has laid out.
   const detailScrollRef = useRef<ScrollView>(null);
+  const listRef =
+    useRef<SectionList<CustomerProfile, (typeof sections)[number]>>(null);
+  useEffect(() => {
+    if (scrollToTopRequest === 0) return;
+    detailScrollRef.current?.scrollTo({ animated: true, y: 0 });
+    listRef.current?.getScrollResponder()?.scrollTo({ animated: true, y: 0 });
+  }, [scrollToTopRequest]);
   const revealDeleteConfirmation = useRef(false);
   const [expandedVisitNotes, setExpandedVisitNotes] = useState<Set<string>>(
     () => new Set(),
@@ -524,6 +535,7 @@ function CustomersTabView({
   // letter headers, so the order never looks random. Rows are virtualized.
   return (
     <SectionList
+      ref={listRef}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
       contentContainerStyle={styles.listContent}
