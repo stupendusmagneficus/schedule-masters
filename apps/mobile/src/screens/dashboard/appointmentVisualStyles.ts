@@ -1,6 +1,5 @@
-import { StyleSheet } from "react-native";
-
 import type { Database } from "@schedule-app/api";
+import { StyleSheet } from "react-native";
 
 import type { AppointmentVisualState } from "../../features/calendar/appointmentVisualState";
 import { colors } from "../../theme/tokens";

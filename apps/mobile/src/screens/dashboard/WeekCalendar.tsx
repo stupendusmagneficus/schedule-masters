@@ -23,10 +23,10 @@ import type {
 import { colors } from "../../theme/tokens";
 import {
   appointmentCardStyles,
-  getSourceBarStyle,
   appointmentDetailStyles,
   appointmentTitleStyles,
   getAppointmentDotColor,
+  getSourceBarStyle,
 } from "./appointmentVisualStyles";
 import { CalendarEventLegend } from "./CalendarEventLegend";
 import { CalendarPeriodNavigation } from "./CalendarPeriodNavigation";

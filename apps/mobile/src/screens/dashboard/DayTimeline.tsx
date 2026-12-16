@@ -43,9 +43,9 @@ import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
 import {
   appointmentCardStyles,
-  getSourceBarStyle,
   appointmentDetailStyles,
   appointmentTitleStyles,
+  getSourceBarStyle,
 } from "./appointmentVisualStyles";
 import { CalendarEventLegend } from "./CalendarEventLegend";
 
