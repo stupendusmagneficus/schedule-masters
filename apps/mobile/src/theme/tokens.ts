@@ -22,6 +22,9 @@ export const lightColors = {
   pendingSoft: "#FFF4D6",
   pendingText: "#8A5A12",
   primaryText: "#202522",
+  // Fill of a confirmed booking ahead in the calendar grids: stronger than
+  // accentSoft so it stands apart from closed (grey) cards.
+  scheduleConfirmed: "#CDE5D8",
   scheduleOnline: "#705983",
   scheduleOnlineSoft: "#F0EDF5",
   secondaryText: "#636C67",
@@ -58,6 +61,7 @@ export const darkColors: ColorTokens = {
   pendingSoft: "#4A3D1F",
   pendingText: "#EBB866",
   primaryText: "#EDEFF0",
+  scheduleConfirmed: "#2C5442",
   scheduleOnline: "#C9B6E0",
   scheduleOnlineSoft: "#3D3548",
   secondaryText: "#B0B6BA",

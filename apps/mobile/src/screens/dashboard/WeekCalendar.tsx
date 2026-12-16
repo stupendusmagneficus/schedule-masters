@@ -883,7 +883,7 @@ const styles = StyleSheet.create({
   draggingEvent: { opacity: 0.35 },
   event: {
     borderRadius: 4,
-    borderTopWidth: 3,
+    borderTopWidth: 4,
     left: 1,
     overflow: "hidden",
     paddingHorizontal: 3,

@@ -11,7 +11,7 @@ type AppointmentSource = Database["public"]["Enums"]["appointment_source"];
  * Calendar card fill per visual state, shared by the day and week grids.
  * Like Altegio (pilot feedback 16.12): the fill says where the visit stands,
  * a thick bar on top says who booked it (see {@link getSourceBarStyle}).
- * Ahead and confirmed: light green, whoever booked it. Waiting for a
+ * Ahead and confirmed: green, whoever booked it. Waiting for a
  * decision: amber. Now: solid green. Over but not closed: grey with amber
  * time (needs the master). Completed: grey. No-show: light red, struck out.
  */
@@ -20,10 +20,10 @@ export const appointmentCardStyles = StyleSheet.create({
   completed: { backgroundColor: colors.subtleSurface },
   inProgress: { backgroundColor: colors.action },
   noShow: { backgroundColor: colors.dangerSoft },
-  online: { backgroundColor: colors.accentSoft },
+  online: { backgroundColor: colors.scheduleConfirmed },
   pending: { backgroundColor: colors.pendingSoft },
   unclosed: { backgroundColor: colors.subtleSurface },
-  upcoming: { backgroundColor: colors.accentSoft },
+  upcoming: { backgroundColor: colors.scheduleConfirmed },
 } satisfies Record<AppointmentVisualState, object>);
 
 const sourceBarStyles = StyleSheet.create({
@@ -62,11 +62,12 @@ export const appointmentDetailStyles = StyleSheet.create({
   completed: { color: colors.secondaryText },
   inProgress: { color: colors.actionText },
   noShow: { color: colors.primaryText },
-  online: { color: colors.secondaryText },
+  // Secondary grey is under AA on the confirmed green fill.
+  online: { color: colors.primaryText },
   pending: { color: colors.secondaryText },
   // Amber time on a finished, unclosed visit: it still needs the master.
   unclosed: { color: colors.pendingText },
-  upcoming: { color: colors.secondaryText },
+  upcoming: { color: colors.primaryText },
 } satisfies Record<AppointmentVisualState, object>);
 
 /** Small dot in the corner of a week card. */
