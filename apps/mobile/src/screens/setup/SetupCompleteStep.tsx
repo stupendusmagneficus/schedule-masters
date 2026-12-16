@@ -13,6 +13,7 @@ type SetupCompleteStepProps = {
   readonly draft: OnboardingDraft;
   readonly onOpenBooking: () => void;
   readonly onOpenDashboard: () => void;
+  readonly onShareLink: () => void;
   readonly t: SetupTranslator;
 };
 
@@ -21,6 +22,7 @@ export function SetupCompleteStep({
   draft,
   onOpenBooking,
   onOpenDashboard,
+  onShareLink,
   t,
 }: SetupCompleteStepProps) {
   return (
@@ -30,25 +32,31 @@ export function SetupCompleteStep({
       <Text style={styles.description}>
         {t("workspace.setupCompleteDescription")}
       </Text>
+      <Text selectable style={styles.bookingUrl}>
+        {buildBookingUrl(bookingWebUrl, draft.slug)}
+      </Text>
+      <ActionButton
+        label={t("workspace.setupShareLink")}
+        onPress={onShareLink}
+        variant="primary"
+      />
       <ActionButton
         label={t("workspace.setupOpenDashboard")}
         onPress={onOpenDashboard}
-        variant="primary"
+        variant="secondary"
       />
       <ActionButton
         label={t("workspace.setupOpenBooking")}
         onPress={onOpenBooking}
-        variant="secondary"
+        size="compact"
+        variant="quiet"
       />
-      <Text selectable style={styles.bookingUrl}>
-        {buildBookingUrl(bookingWebUrl, draft.slug)}
-      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bookingUrl: { ...typography.caption, color: colors.secondaryText },
+  bookingUrl: { ...typography.label, color: colors.accent },
   content: {
     backgroundColor: colors.surface,
     borderRadius: radii.surface,

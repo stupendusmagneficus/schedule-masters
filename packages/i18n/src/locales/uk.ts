@@ -78,11 +78,11 @@ export const ukrainianMessages: Messages = {
   "workspace.loadFailedDescription":
     "Перевірте з’єднання з інтернетом і спробуйте ще раз.",
   "workspace.setupEyebrow": "ПЕРШЕ НАЛАШТУВАННЯ",
-  "workspace.setupTitle": "Налаштуйте робочий простір",
+  "workspace.setupTitle": "Налаштуємо онлайн-запис",
   "workspace.setupDescription":
-    "Додайте свої дані, першу послугу та основний графік роботи. Згодом налаштування можна змінити.",
-  "workspace.namePlaceholder": "Назва робочого простору",
-  "workspace.slugPlaceholder": "Посилання для запису, наприклад anna-nails",
+    "Три короткі кроки: як вас звати, перша послуга та робочі години. Усе можна змінити пізніше.",
+  "workspace.namePlaceholder": "Ім'я або назва салону",
+  "workspace.slugPlaceholder": "Посилання для запису",
   "workspace.servicePlaceholder": "Перша послуга",
   "workspace.pricePlaceholder": "Ціна в CZK",
   "workspace.durationPlaceholder": "Тривалість у хвилинах",
@@ -159,7 +159,7 @@ export const ukrainianMessages: Messages = {
   "workspace.settingsSlugHint":
     "Після зміни посилання старе посилання для запису перестане працювати. Посилання для керування наявними записами залишаться чинними.",
   "workspace.settingsEdit": "Змінити налаштування",
-  "workspace.settingsName": "Назва робочого простору",
+  "workspace.settingsName": "Ім'я або назва салону",
   "workspace.settingsSlug": "Посилання для запису",
   "workspace.settingsSave": "Зберегти налаштування",
   "workspace.settingsSaving": "Збереження…",
@@ -170,9 +170,9 @@ export const ukrainianMessages: Messages = {
     "Для цього графіка задано години або перерви на окремі дати, тому його поки не можна змінити тут.",
   "workspace.settingsSaveFailed":
     "Не вдалося зберегти налаштування. Спробуйте ще раз.",
-  "workspace.setupStepMaster": "Дані майстра",
+  "workspace.setupStepMaster": "Ім'я та посилання",
   "workspace.setupStepMasterDescription":
-    "Задайте назву робочого простору та посилання, за яким клієнти зможуть записатися.",
+    "Так вас побачать клієнти на сторінці запису.",
   "workspace.setupStepService": "Перша послуга",
   "workspace.setupStepServiceDescription":
     "Додайте послугу, яку клієнти зможуть вибрати під час запису.",
@@ -181,14 +181,17 @@ export const ukrainianMessages: Messages = {
   "workspace.setupStepSchedule": "Робочі дні та години",
   "workspace.setupStepScheduleDescription":
     "Виберіть дні та час, коли ви приймаєте клієнтів.",
-  "workspace.setupCompleteTitle": "Усе готово",
+  "workspace.setupCompleteTitle": "Онлайн-запис готовий",
   "workspace.setupCompleteDescription":
-    "Ваш робочий простір, перша послуга та графік готові. Можна починати роботу.",
-  "workspace.setupOpenDashboard": "Відкрити огляд",
+    "Надішліть посилання клієнтам, наприклад в Instagram або WhatsApp: вони самі оберуть послугу та час.",
+  "workspace.setupOpenDashboard": "Перейти до записів",
   "workspace.setupOpenBooking": "Відкрити сторінку запису",
   "workspace.setupNext": "Продовжити",
   "workspace.setupBack": "Назад",
-  "workspace.setupFinish": "Перейти до огляду",
+  "workspace.setupFinish": "Готово",
+  "workspace.setupShareLink": "Надіслати посилання клієнтам",
+  "workspace.serviceExamplePlaceholder": "Наприклад, манікюр з покриттям",
+  "workspace.nameExamplePlaceholder": "Наприклад, Анна Новак або Studio Anna",
   "mobile.description": "Мобільний застосунок майстра готовий.",
   "mobile.demoMode": "Демонстраційний режим",
   "mobile.todaySchedule": "Розклад на сьогодні",

@@ -4,7 +4,14 @@ import {
   type SupportedLocale,
 } from "@schedule-app/i18n";
 import { useEffect, useState } from "react";
-import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Linking,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { ActionButton } from "../components/ActionButton";
 import { mobileEnv } from "../config/env";
 import {
@@ -80,7 +87,7 @@ export function SetupScreen({
   userId,
 }: SetupScreenProps) {
   const [draft, setDraft] = useState<OnboardingDraft>(() =>
-    createDefaultOnboardingDraft(locale),
+    createDefaultOnboardingDraft(),
   );
   const [step, setStep] = useState<SetupStep>(1);
   const [busy, setBusy] = useState(false);
@@ -197,13 +204,9 @@ export function SetupScreen({
     >
       <View style={styles.header}>
         <Text style={styles.eyebrow}>{t("workspace.setupEyebrow")}</Text>
-        <Text style={styles.title}>
-          {t(
-            step === 4
-              ? "workspace.setupCompleteTitle"
-              : "workspace.setupTitle",
-          )}
-        </Text>
+        {step < 4 && (
+          <Text style={styles.title}>{t("workspace.setupTitle")}</Text>
+        )}
         {step < 4 && (
           <Text style={styles.description}>
             {t("workspace.setupDescription")}
@@ -233,6 +236,7 @@ export function SetupScreen({
       {step === 3 && (
         <ScheduleStep
           draft={draft}
+          locale={locale}
           errorKey={messageKey}
           onChange={updateDraft}
           t={t}
@@ -248,6 +252,11 @@ export function SetupScreen({
             )
           }
           onOpenDashboard={onComplete}
+          onShareLink={() =>
+            void Share.share({
+              message: buildBookingUrl(mobileEnv.bookingWebUrl, draft.slug),
+            }).catch(() => undefined)
+          }
           t={t}
         />
       )}

@@ -1,4 +1,4 @@
-import type { MessageKey, SupportedLocale } from "@schedule-app/i18n";
+import type { MessageKey } from "@schedule-app/i18n";
 import {
   type BookingIntervalMinutes,
   defaultBookingIntervalMinutes,
@@ -23,26 +23,16 @@ export type SetupTranslator = (key: MessageKey) => string;
 export const onboardingDraftStorageKey = (userId: string) =>
   `schedule-masters:onboarding-draft:${userId}`;
 
-const defaultServiceNames: Record<SupportedLocale, string> = {
-  en: "Gel manicure",
-  cz: "Manikúra",
-  sk: "Manikúra",
-  ru: "Маникюр",
-  uk: "Манікюр",
-};
-
-export function createDefaultOnboardingDraft(
-  locale: SupportedLocale,
-): OnboardingDraft {
+export function createDefaultOnboardingDraft(): OnboardingDraft {
   return {
     name: "",
     slug: "",
-    serviceName: defaultServiceNames[locale],
-    price: "700",
+    serviceName: "",
+    price: "",
     duration: "60",
     bookingIntervalMinutes: defaultBookingIntervalMinutes,
-    workingDays: [1, 2, 3, 4, 5, 6, 7],
-    startTime: "08:00",
-    endTime: "21:00",
+    workingDays: [1, 2, 3, 4, 5],
+    startTime: "09:00",
+    endTime: "18:00",
   };
 }
