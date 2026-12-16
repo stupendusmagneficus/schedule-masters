@@ -841,7 +841,7 @@ test.describe("mobile web smoke", () => {
 
     const dayTab = page.getByRole("tab", { name: "Den", exact: true });
     await expect(dayTab).toHaveCSS("border-color", "rgb(23, 87, 63)");
-    await expect(dayTab).toHaveCSS("background-color", "rgb(232, 242, 237)");
+    await expect(dayTab).toHaveCSS("background-color", "rgb(228, 239, 234)");
 
     const previousDate = page.getByRole("button", {
       name: "Předchozí datum",
