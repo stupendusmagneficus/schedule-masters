@@ -108,3 +108,8 @@ test("workflow refuses to overwrite a target that already has workspaces unless 
   assert.match(workflow, /inputs\.overwrite/);
   assert.match(workflow, /already has .* workspaces/);
 });
+
+test("workflow stops when EET certificates sit in pilot Vault", () => {
+  assert.match(workflow, /certificate_secret_id is not null/);
+  assert.match(workflow, /EET certificate\(s\) are stored in pilot Vault/);
+});

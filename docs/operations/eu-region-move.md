@@ -13,7 +13,8 @@ becomes the test stand. Nothing paid is involved.
 | Schema, RPCs, cron jobs | `Deploy backend` → `production` applies every migration in `main` (cron jobs are created by migrations) and deploys all Edge Functions |
 | Data | `Copy pilot data to production` (`copy-project-data.yml`): data-only dump of `auth` and `public`, loaded in one transaction with triggers off, row counts compared per table |
 | Accounts | `auth.users` and `auth.identities` are copied, so passwords keep working. Sessions and refresh tokens are not: everyone signs in once more |
-| Vault | Not copied (encrypted with a per-project key). Recreate `master_push_worker_url` (new function URL) and `master_push_worker_token`, see [master-push-notifications.md](master-push-notifications.md) |
+| Vault | Not copied (encrypted with a per-project key). Recreate `master_push_worker_url` and `eet_worker_url` (new function URLs) and the tokens `master_push_worker_token` and `eet_worker_token`, see [master-push-notifications.md](master-push-notifications.md) and [eet-registration.md](../architecture/eet-registration.md) |
+| EET certificates | Stored in Vault and referenced by `eet_settings.certificate_secret_id`. The copy workflow stops if any exist; then re-create each secret in production with the same id before copying, or ask the master to upload the certificate again |
 | Function secrets | Re-entered by the owner in the new project (values cannot be read back): `OPENAI_API_KEY`, `MASTER_PUSH_ENABLED=true`, and any other secret the London project lists |
 | Auth settings | Site URL, redirect URLs (`schedulemasters://auth/callback`, booking web), email templates and confirmation set to match London |
 | Storage | Empty in London, nothing to copy |

@@ -71,6 +71,14 @@ jobs:
             --exclude "$(node scripts/operations/project-copy.mjs exclude-list)" \
             -f "$out/data.sql"
           DB_URL="$(node scripts/operations/project-copy.mjs db-url)"
+          # EET certificates live in Vault, which is not copied: stop rather than
+          # leave eet_settings pointing at secrets that do not exist in production.
+          certs="$(/usr/lib/postgresql/17/bin/psql "$DB_URL" -At -v ON_ERROR_STOP=1 \
+            -c "select case when to_regclass('public.eet_settings') is null then 0 else (select count(*) from public.eet_settings where certificate_secret_id is not null) end")"
+          if [[ "$certs" != "0" ]]; then
+            echo "::error::$certs EET certificate(s) are stored in pilot Vault. Move them by hand first (docs/operations/eu-region-move.md)."
+            exit 1
+          fi
           /usr/lib/postgresql/17/bin/psql "$DB_URL" -At -v ON_ERROR_STOP=1 \
             -f scripts/operations/project-copy-counts.sql > "$out/source-counts.json"
           echo "Tables in dump:"
