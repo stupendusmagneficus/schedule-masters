@@ -8,7 +8,8 @@ pilot database.
 ## What it does
 
 Daily at 02:40 UTC (and on manual `workflow_dispatch`), from `main` only, in the
-`pilot` environment, the job links the project like `deploy-backend.yml`
+`production` environment (the Frankfurt project since the EU move, see
+[eu-region-move.md](eu-region-move.md)), the job links the project like `deploy-backend.yml`
 (`SUPABASE_PROJECT_REF`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, CLI
 2.117.0) and runs `supabase db dump --linked` three times: roles
 (`--role-only`), schema, and data (`--data-only --use-copy`). The dump contains
@@ -30,7 +31,7 @@ expire after 14 days.
 
 1. Generate a long random passphrase and store it in your password manager.
    Without it a backup cannot be decrypted; it cannot be recovered.
-2. GitHub -> Settings -> Environments -> `pilot` -> Add secret
+2. GitHub -> Settings -> Environments -> `production` -> Add secret
    `DB_BACKUP_PASSPHRASE`.
 3. Actions -> Database backup -> Run workflow once and confirm it succeeds.
 4. Do a test restore (below) into a throwaway project or local database.

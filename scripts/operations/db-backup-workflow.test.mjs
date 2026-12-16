@@ -21,7 +21,7 @@ test("passes the passphrase through stdin, never as an argument", () => {
 });
 
 test("fails with an error when the passphrase secret is missing", () => {
-  assert.match(workflow, /::error::Missing pilot environment value/);
+  assert.match(workflow, /::error::Missing production environment value/);
   assert.ok(workflow.indexOf("DB_BACKUP_PASSPHRASE; do") > 0);
 });
 
@@ -36,9 +36,9 @@ test("references only the expected secrets", () => {
   ]);
 });
 
-test("is scoped to main, the pilot environment and read-only permissions", () => {
+test("is scoped to main, the production environment and read-only permissions", () => {
   assert.match(workflow, /if: github\.ref == 'refs\/heads\/main'/);
-  assert.match(workflow, /environment: pilot/);
+  assert.match(workflow, /environment: production/);
   assert.match(workflow, /permissions:\n {2}contents: read\n/);
   assert.match(workflow, /retention-days: 14/);
 });
