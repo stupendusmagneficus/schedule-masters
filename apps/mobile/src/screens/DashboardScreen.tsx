@@ -107,6 +107,8 @@ export function DashboardScreen({
 
   // The day view scrolls the page to the next booking when it opens.
   const pageScrollRef = useRef<ScrollView>(null);
+  const [customersScrollToTopRequest, setCustomersScrollToTopRequest] =
+    useState(0);
   // Scroll position for the day's "more below" chip, without re-rendering
   // the dashboard on every scroll frame.
   const [pageScrollEvents] = useState(createPageScrollEvents);
@@ -273,6 +275,16 @@ export function DashboardScreen({
   };
 
   function changeTab(tab: MobileTab) {
+    // Like every iOS tab bar: tapping the tab that is already open scrolls
+    // its screen back to the top instead of doing nothing.
+    if (tab === activeTab) {
+      if (tab === "customers") {
+        setCustomersScrollToTopRequest((request) => request + 1);
+      } else {
+        pageScrollRef.current?.scrollTo({ animated: true, y: 0 });
+      }
+      return;
+    }
     if (tab === "today") calendar.goToTodayDay();
     setActiveTab(tab);
   }
@@ -524,6 +536,7 @@ export function DashboardScreen({
               locale={locale}
               onCreateBooking={createBookingForCustomer}
               onSelectAppointment={openAppointment}
+              scrollToTopRequest={customersScrollToTopRequest}
               t={t}
               visible={activeTab === "customers"}
               workspace={workspace}
