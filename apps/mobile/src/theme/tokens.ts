@@ -1,10 +1,11 @@
 export const lightColors = {
+  // Brand green «Хвоя» (owner choice 16.12): deeper than the first #2F7D5C.
   // Text/selection green is a shade darker than the action fill so it passes WCAG AA (4.5:1) on accentSoft and subtle surfaces.
-  accent: "#2A7454",
-  accentPressed: "#256246",
-  accentSoft: "#E8F2ED",
-  action: "#2F7D5C",
-  actionPressed: "#256246",
+  accent: "#17573F",
+  accentPressed: "#124733",
+  accentSoft: "#E4EFEA",
+  action: "#1A6247",
+  actionPressed: "#144E39",
   actionText: "#FFFFFF",
   // Maps to border.control: interactive outlines need stronger contrast than card dividers.
   border: "#7E8983",
@@ -29,7 +30,7 @@ export const lightColors = {
   scheduleOnlineSoft: "#F0EDF5",
   secondaryText: "#636C67",
   // Filled selected states (selected day, chosen slot) under actionText.
-  selectedFill: "#2A7454",
+  selectedFill: "#17573F",
   subtleSurface: "#F0F2F0",
   surface: "#FFFFFF",
 };
@@ -43,11 +44,11 @@ export type ColorTokens = {
  * Every text/background pair keeps WCAG AA contrast.
  */
 export const darkColors: ColorTokens = {
-  accent: "#7CCBA2",
-  accentPressed: "#6AB892",
-  accentSoft: "#2E4A3C",
-  action: "#2F7D5C",
-  actionPressed: "#276B4E",
+  accent: "#79C9A3",
+  accentPressed: "#68B892",
+  accentSoft: "#27453A",
+  action: "#22704F",
+  actionPressed: "#1C5E42",
   actionText: "#FFFFFF",
   border: "#7A8085",
   borderSubtle: "#43484C",
@@ -65,7 +66,7 @@ export const darkColors: ColorTokens = {
   scheduleOnline: "#C9B6E0",
   scheduleOnlineSoft: "#3D3548",
   secondaryText: "#B0B6BA",
-  selectedFill: "#2F7D5C",
+  selectedFill: "#22704F",
   subtleSurface: "#373B3E",
   surface: "#2D3033",
 };
