@@ -641,9 +641,9 @@ test.describe("public booking web", () => {
     await expect(czechRadio).toHaveAttribute("aria-checked", "true");
     await expect(czechRadio).toHaveCSS(
       "background-color",
-      "rgb(232, 242, 237)",
+      "rgb(228, 239, 234)",
     );
-    await expect(czechRadio).toHaveCSS("color", "rgb(42, 116, 84)");
+    await expect(czechRadio).toHaveCSS("color", "rgb(23, 87, 63)");
 
     await expect(
       page.getByRole("heading", { name: "Vyberte službu" }),

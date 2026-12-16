@@ -80,7 +80,7 @@ provide hierarchy without heavy chrome.
 - `brand.action` — green primary action surfaces; `brand.actionPressed` is the darker pressed state.
 - `brand.accent` / `brand.accentSoft` — the restrained green used for available
   time, active navigation, successful actions and progress.
-  `brand.accent` (#2A7454) is one shade darker than `brand.action` (#2F7D5C):
+  `brand.accent` (#17573F) is one shade darker than `brand.action` (#1A6247, «Хвоя», chosen 16.12):
   green text and selection marks must reach WCAG AA 4.5:1 on `accentSoft`,
   `surface.subtle` and the canvas, while the button fill keeps the brand green.
 - `surface.canvas` — warm off-white application background.
@@ -107,8 +107,8 @@ at WCAG AA in both palettes.
 
 - Neutral graphite, never near-black: canvas #222426, surface #2D3033,
   subtle surface #373B3E, hour divider #3A3F43, subtle border #43484C.
-- Text #EDEFF0 / #B0B6BA. Green text and marks use the lighter accent #7CCBA2
-  on accentSoft #2E4A3C; filled actions keep #2F7D5C with white text.
+- Text #EDEFF0 / #B0B6BA. Green text and marks use the lighter accent #79C9A3
+  on accentSoft #27453A; filled actions use #22704F with white text.
 - Filled selected states (selected day, chosen slot, progress step) use
   `selectedFill` with `actionText`, never `accent`, so they stay legible in both
   themes. Text on danger fills uses `inverse`.

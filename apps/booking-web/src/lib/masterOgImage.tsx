@@ -7,8 +7,8 @@ export const ogImageContentType = "image/png";
 // surface.canvas, content.primary and content.secondary.
 const colors = {
   canvas: "#F7F8F7",
-  primary: "#2F7D5C",
-  primarySoft: "#E8F2ED",
+  primary: "#1A6247",
+  primarySoft: "#E4EFEA",
   text: "#202522",
   textSecondary: "#636C67",
 } as const;
