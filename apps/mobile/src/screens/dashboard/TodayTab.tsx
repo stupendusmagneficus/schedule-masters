@@ -5,9 +5,10 @@ import {
   formatDuration,
   formatTime,
 } from "@schedule-app/i18n";
-import { memo, type ReactNode, useRef, useState } from "react";
+import { memo, type ReactNode, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  AppState,
   Pressable,
   StyleSheet,
   Text,
@@ -28,6 +29,7 @@ import type { DemoAppointment, DemoData } from "../../demo/types";
 import { shouldShowAppointmentStatus } from "../../features/appointments/appointmentStatusVisibility";
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
 import { getTodayCalendarDate } from "../../features/calendar/calendar";
+import { getTodayHighlights } from "../../features/calendar/todayHighlights";
 import {
   getVisibleCalendarAppointments,
   isCancelledAppointmentStatus,
@@ -122,10 +124,7 @@ function TodayTabView({
   );
   const [isCancelledVisible, setCancelledVisible] = useState(false);
   const afterCancelledDismissed = useRef<(() => void) | null>(null);
-  const activeAppointments = masterAppointments.filter(
-    (appointment) =>
-      appointment.status === "pending" || appointment.status === "confirmed",
-  );
+  const now = useClock(isToday);
   const receivedRevenueByCurrency = demoData
     ? {}
     : sumReceivedRevenueByCurrency(masterAppointments);
@@ -196,7 +195,10 @@ function TodayTabView({
       />
     ) : null;
   const hasBookingRequests = (bookingRequestCount ?? 0) > 0;
-  const nextLiveAppointment = activeAppointments[0];
+  // "Next" and "in progress" follow the clock and only make sense today.
+  const highlights = isToday
+    ? getTodayHighlights(masterAppointments, now)
+    : null;
 
   return (
     <View style={styles.content}>
@@ -358,7 +360,13 @@ function TodayTabView({
               {visibleAppointments.map((appointment) => (
                 <MasterAppointmentRow
                   appointment={appointment}
-                  isNextBooking={appointment.id === nextLiveAppointment?.id}
+                  highlight={
+                    highlights?.currentIds.has(appointment.id)
+                      ? "current"
+                      : appointment.id === highlights?.nextId
+                        ? "next"
+                        : null
+                  }
                   key={appointment.id}
                   locale={locale}
                   onPress={() => onSelectAppointment?.(appointment)}
@@ -594,14 +602,14 @@ function AppointmentRow({
 
 function MasterAppointmentRow({
   appointment,
-  isNextBooking = false,
+  highlight = null,
   locale,
   onPress,
   t,
   timezone,
 }: {
   readonly appointment: MasterAppointment;
-  readonly isNextBooking?: boolean;
+  readonly highlight?: "current" | "next" | null;
   readonly locale: TodayTabProps["locale"];
   readonly onPress?: () => void;
   readonly t: TodayTabProps["t"];
@@ -623,8 +631,12 @@ function MasterAppointmentRow({
         <Text style={styles.avatarText}>{initials}</Text>
       </View>
       <View style={styles.appointmentDetails}>
-        {isNextBooking ? (
-          <Text style={styles.nextLabel}>{t("mobile.nextBooking")}</Text>
+        {highlight ? (
+          <Text style={styles.nextLabel}>
+            {highlight === "current"
+              ? t("mobile.calendarStateNow")
+              : t("mobile.nextBooking")}
+          </Text>
         ) : null}
         <Text style={styles.serviceName}>{appointment.customer_name}</Text>
         <Text style={styles.helper}>
@@ -659,6 +671,28 @@ function MasterAppointmentRow({
   ) : (
     content
   );
+}
+
+/**
+ * Current time for the Today labels: ticks every 30 seconds while the
+ * screen shows today and jumps forward when the app returns to the
+ * foreground, so a finished visit loses its label without a reload.
+ */
+function useClock(active: boolean): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (!active) return;
+    setNow(new Date());
+    const timer = setInterval(() => setNow(new Date()), 30_000);
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") setNow(new Date());
+    });
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [active]);
+  return now;
 }
 
 export const TodayTab = memo(TodayTabView);
