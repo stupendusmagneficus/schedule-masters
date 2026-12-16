@@ -39,6 +39,8 @@ const textPairs: Array<[keyof ColorTokens, keyof ColorTokens]> = [
   ["danger", "surface"],
   ["inverse", "danger"],
   ["pendingText", "pendingSoft"],
+  // No-show calendar card (week/day grids).
+  ["primaryText", "dangerSoft"],
   ["scheduleOnline", "scheduleOnlineSoft"],
 ];
 

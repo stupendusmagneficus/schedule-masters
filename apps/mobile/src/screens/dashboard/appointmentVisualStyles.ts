@@ -1,56 +1,53 @@
 import { StyleSheet } from "react-native";
 
+import type { Database } from "@schedule-app/api";
+
 import type { AppointmentVisualState } from "../../features/calendar/appointmentVisualState";
 import { colors } from "../../theme/tokens";
 
+type AppointmentSource = Database["public"]["Enums"]["appointment_source"];
+
 /**
- * Calendar card colours per visual state, shared by the day and week grids.
- * Ahead: tinted by source (green yours, purple online). Now: solid green.
- * Waiting for a decision: amber. Over but not closed: grey with an amber
- * edge (needs the master). Closed: grey; no-show: grey with a red edge.
+ * Calendar card fill per visual state, shared by the day and week grids.
+ * Like Altegio (pilot feedback 16.12): the fill says where the visit stands,
+ * a thick bar on top says who booked it (see {@link getSourceBarStyle}).
+ * Ahead and confirmed: light green, whoever booked it. Waiting for a
+ * decision: amber. Now: solid green. Over but not closed: grey with amber
+ * time (needs the master). Completed: grey. No-show: light red, struck out.
  */
 export const appointmentCardStyles = StyleSheet.create({
-  cancelled: {
-    backgroundColor: colors.subtleSurface,
-    borderLeftColor: colors.border,
-  },
-  completed: {
-    backgroundColor: colors.subtleSurface,
-    borderLeftColor: colors.border,
-  },
-  inProgress: {
-    backgroundColor: colors.action,
-    borderLeftColor: colors.accentPressed,
-  },
-  noShow: {
-    backgroundColor: colors.subtleSurface,
-    borderLeftColor: colors.danger,
-  },
-  online: {
-    backgroundColor: colors.scheduleOnlineSoft,
-    borderLeftColor: colors.scheduleOnline,
-  },
-  pending: {
-    backgroundColor: colors.pendingSoft,
-    borderLeftColor: colors.pendingText,
-  },
-  unclosed: {
-    backgroundColor: colors.subtleSurface,
-    borderLeftColor: colors.pendingText,
-  },
-  upcoming: {
-    backgroundColor: colors.accentSoft,
-    borderLeftColor: colors.accent,
-  },
+  cancelled: { backgroundColor: colors.subtleSurface },
+  completed: { backgroundColor: colors.subtleSurface },
+  inProgress: { backgroundColor: colors.action },
+  noShow: { backgroundColor: colors.dangerSoft },
+  online: { backgroundColor: colors.accentSoft },
+  pending: { backgroundColor: colors.pendingSoft },
+  unclosed: { backgroundColor: colors.subtleSurface },
+  upcoming: { backgroundColor: colors.accentSoft },
 } satisfies Record<AppointmentVisualState, object>);
+
+const sourceBarStyles = StyleSheet.create({
+  manual: { borderTopColor: colors.accent },
+  online: { borderTopColor: colors.scheduleOnline },
+});
+
+/** Top bar colour: green when the master booked it, purple when online. */
+export function getSourceBarStyle(
+  source: AppointmentSource | null | undefined,
+) {
+  return source === "public_booking"
+    ? sourceBarStyles.online
+    : sourceBarStyles.manual;
+}
 
 /** Title colour on the card. */
 export const appointmentTitleStyles = StyleSheet.create({
   cancelled: { color: colors.secondaryText },
   completed: { color: colors.secondaryText },
   inProgress: { color: colors.actionText },
+  // Dark text: secondary grey is just under AA on the light-red fill.
   noShow: {
-    color: colors.secondaryText,
+    color: colors.primaryText,
     textDecorationLine: "line-through" as const,
   },
   online: { color: colors.primaryText },
@@ -64,7 +61,7 @@ export const appointmentDetailStyles = StyleSheet.create({
   cancelled: { color: colors.secondaryText },
   completed: { color: colors.secondaryText },
   inProgress: { color: colors.actionText },
-  noShow: { color: colors.secondaryText },
+  noShow: { color: colors.primaryText },
   online: { color: colors.secondaryText },
   pending: { color: colors.secondaryText },
   // Amber time on a finished, unclosed visit: it still needs the master.

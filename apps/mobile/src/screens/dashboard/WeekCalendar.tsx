@@ -23,6 +23,7 @@ import type {
 import { colors } from "../../theme/tokens";
 import {
   appointmentCardStyles,
+  getSourceBarStyle,
   appointmentDetailStyles,
   appointmentTitleStyles,
   getAppointmentDotColor,
@@ -501,6 +502,7 @@ function WeekCalendarEventCard({
         style={[
           styles.event,
           appointmentCardStyles[visualState ?? "upcoming"],
+          getSourceBarStyle(event.appointment?.source),
           { height, top },
         ]}
       >
@@ -520,6 +522,7 @@ function WeekCalendarEventCard({
       style={({ pressed }) => [
         styles.event,
         appointmentCardStyles[visualState ?? "upcoming"],
+        getSourceBarStyle(event.appointment?.source),
         dragProps ? styles.draggableEvent : { height, top },
         pressed && !dragProps?.isDragging && styles.pressed,
         dragProps?.isDragging && styles.draggingEvent,
@@ -845,7 +848,7 @@ function getLocalMinutes(value: string, timezone: string): number {
 const styles = StyleSheet.create({
   blockEvent: {
     backgroundColor: colors.dangerSoft,
-    borderLeftColor: colors.danger,
+    borderTopColor: colors.danger,
   },
   blockEventText: { color: colors.danger },
   closedColumn: { backgroundColor: colors.canvas },
@@ -879,8 +882,8 @@ const styles = StyleSheet.create({
   // The booking stays in place, faded, while its copy shows the new time.
   draggingEvent: { opacity: 0.35 },
   event: {
-    borderLeftWidth: 2,
     borderRadius: 4,
+    borderTopWidth: 3,
     left: 1,
     overflow: "hidden",
     paddingHorizontal: 3,
