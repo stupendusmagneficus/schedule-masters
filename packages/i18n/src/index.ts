@@ -669,6 +669,12 @@ export type MessageKey =
   | "mobile.calendarOnlineBooking"
   | "mobile.calendarStateNow"
   | "mobile.calendarStateUnclosed"
+  | "mobile.todayNowUntil"
+  | "mobile.todayNextIn"
+  | "mobile.todayUnclosed"
+  | "mobile.todayCloseVisit"
+  | "mobile.todayVisitDone"
+  | "mobile.todayProgress"
   | "mobile.calendarBreak"
   | "mobile.noBookingsToday"
   | "mobile.noBookingsOnDay"
@@ -1683,6 +1689,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendarOnlineBooking": "Онлайн-запись",
     "mobile.calendarStateNow": "Идёт сейчас",
     "mobile.calendarStateUnclosed": "Не закрыта",
+    "mobile.todayNowUntil": "Идёт сейчас · до {time}",
+    "mobile.todayNextIn": "Следующая · через {duration}",
+    "mobile.todayUnclosed": "Закончилась · не закрыта",
+    "mobile.todayCloseVisit": "Закрыть визит",
+    "mobile.todayVisitDone": "Состоялся",
+    "mobile.todayProgress": "Прошло {done} из {total} · впереди {left}",
     "mobile.calendarBreak": "Перерыв",
     "mobile.noBookingsToday": "На сегодня записей нет.",
     "mobile.noBookingsOnDay": "На эту дату записей нет.",
@@ -2738,6 +2750,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendarOnlineBooking": "Online rezervace",
     "mobile.calendarStateNow": "Právě probíhá",
     "mobile.calendarStateUnclosed": "Neuzavřená",
+    "mobile.todayNowUntil": "Právě probíhá · do {time}",
+    "mobile.todayNextIn": "Další · za {duration}",
+    "mobile.todayUnclosed": "Skončila · neuzavřená",
+    "mobile.todayCloseVisit": "Uzavřít návštěvu",
+    "mobile.todayVisitDone": "Proběhla",
+    "mobile.todayProgress": "Hotovo {done} z {total} · zbývá {left}",
     "mobile.calendarBreak": "Přestávka",
     "mobile.noBookingsToday": "Na dnešek nemáte žádné rezervace.",
     "mobile.noBookingsOnDay": "Na tento den nejsou žádné rezervace.",
@@ -3790,6 +3808,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.calendarOnlineBooking": "Online booking",
     "mobile.calendarStateNow": "In progress",
     "mobile.calendarStateUnclosed": "Not closed",
+    "mobile.todayNowUntil": "In progress · until {time}",
+    "mobile.todayNextIn": "Next · in {duration}",
+    "mobile.todayUnclosed": "Ended · not closed",
+    "mobile.todayCloseVisit": "Close visit",
+    "mobile.todayVisitDone": "Done",
+    "mobile.todayProgress": "{done} of {total} done · {left} ahead",
     "mobile.calendarBreak": "Break",
     "mobile.noBookingsToday": "There are no bookings today.",
     "mobile.noBookingsOnDay": "There are no bookings for this date.",
