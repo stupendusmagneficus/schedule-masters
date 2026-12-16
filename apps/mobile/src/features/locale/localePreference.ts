@@ -12,8 +12,30 @@ type LocalePreferenceStorage = {
   readonly setItem: (key: string, value: string) => void | Promise<void>;
 };
 
+/**
+ * The app language for a phone set to Czech, Slovak, Russian or Ukrainian.
+ * Any other phone language keeps the Czech default of the Czech market.
+ */
+export function localeFromDeviceTag(tag: string | undefined): SupportedLocale {
+  const language = tag?.toLowerCase().split(/[-_]/u)[0];
+  if (language === "cs") return "cz";
+  if (language === "sk" || language === "ru" || language === "uk") {
+    return language;
+  }
+  return defaultLocale;
+}
+
+function getDeviceLocaleTag(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().locale;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function loadLocalePreference(
   storage: LocalePreferenceStorage = platformStorage,
+  deviceLocaleTag: string | undefined = getDeviceLocaleTag(),
 ): Promise<SupportedLocale> {
   try {
     const value = await storage.getItem(localePreferenceStorageKey);
@@ -24,7 +46,7 @@ export async function loadLocalePreference(
     // A storage failure should not prevent the app from opening.
   }
 
-  return defaultLocale;
+  return localeFromDeviceTag(deviceLocaleTag);
 }
 
 export async function saveLocalePreference(

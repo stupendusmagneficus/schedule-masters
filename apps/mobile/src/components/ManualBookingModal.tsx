@@ -100,7 +100,7 @@ export function ManualBookingModal({
   // fills it in.
   const [draft, setDraft] = useState<ManualBookingDraft>(() =>
     createInitialDraft(
-      services.find((service) => service.id === initialServiceId) ?? null,
+      pickInitialService(services, initialServiceId),
       initialDate,
     ),
   );
@@ -178,7 +178,7 @@ export function ManualBookingModal({
     initializedKey.current = nextKey;
     setDraft({
       ...createInitialDraft(
-        services.find((service) => service.id === initialServiceId) ?? null,
+        pickInitialService(services, initialServiceId),
         initialDate,
         initialStartsAt,
       ),
@@ -262,7 +262,10 @@ export function ManualBookingModal({
     let active = true;
     void listCustomerDirectory(client, workspace.id, "")
       .then((rows) => {
-        if (active) setPopularCustomers(getPopularManualBookingCustomers(rows));
+        if (!active) return;
+        setPopularCustomers(getPopularManualBookingCustomers(rows));
+        // No clients yet: searching makes no sense, start with a new client.
+        if (rows.length === 0) setExistingCustomer(false);
       })
       .catch(() => {
         if (active) setPopularCustomers([]);
@@ -1089,19 +1092,19 @@ function CustomerStep({
             value={draft.name}
           />
           <Field
+            label={t("mobile.manualBookingCustomerPhone")}
+            keyboardType="phone-pad"
+            onChangeText={(phone) => updateDraft({ phone })}
+            placeholder={t("mobile.manualBookingCustomerPhone")}
+            value={draft.phone}
+          />
+          <Field
             error={validationError === "email"}
             keyboardType="email-address"
             label={t("mobile.manualBookingCustomerEmail")}
             onChangeText={(email) => updateDraft({ email })}
             placeholder={t("mobile.manualBookingCustomerEmail")}
             value={draft.email}
-          />
-          <Field
-            label={t("mobile.manualBookingCustomerPhone")}
-            keyboardType="phone-pad"
-            onChangeText={(phone) => updateDraft({ phone })}
-            placeholder={t("mobile.manualBookingCustomerPhone")}
-            value={draft.phone}
           />
         </>
       )}
@@ -1179,9 +1182,12 @@ function ReviewStep({
       selectedServices.map((service) => service.name).join(" + ") ||
         t("mobile.noServices"),
     ],
-    [t("mobile.manualBookingCustomerName"), draft.name],
+    [t("mobile.manualBookingSummaryClient"), draft.name],
+    ...(draft.phone
+      ? [[t("mobile.manualBookingSummaryPhone"), draft.phone]]
+      : []),
     [
-      t("mobile.manualBookingDate"),
+      withoutRequiredMark(t("mobile.manualBookingDate")),
       formatDate(new Date(`${draft.date}T12:00:00.000Z`), locale, {
         day: "numeric",
         month: "long",
@@ -1190,7 +1196,7 @@ function ReviewStep({
       }),
     ],
     [
-      t("mobile.manualBookingTime"),
+      t("mobile.manualBookingSummaryTime"),
       `${formatTime(new Date(draft.startsAt), locale, {
         hour: "2-digit",
         minute: "2-digit",
@@ -1212,9 +1218,13 @@ function ReviewStep({
           <Text style={styles.summaryValue}>{value}</Text>
         </View>
       ))}
-      {draft.phone ? <Text style={styles.helper}>{draft.phone}</Text> : null}
     </View>
   );
+}
+
+/** Form labels end with " *"; the review list shows plain names. */
+function withoutRequiredMark(label: string): string {
+  return label.replace(/\s*\*$/u, "");
 }
 
 function Field({
@@ -1289,6 +1299,17 @@ function ModeButton({
 
 function regularDiscountText(percent: number | null | undefined): string {
   return percent ? String(percent) : "";
+}
+
+/** The service asked for, or the only one a master has (nothing to choose). */
+export function pickInitialService(
+  services: readonly Service[],
+  initialServiceId: string | null | undefined,
+): Service | null {
+  return (
+    services.find((service) => service.id === initialServiceId) ??
+    (services.length === 1 ? services[0] : null)
+  );
 }
 
 function createInitialDraft(
