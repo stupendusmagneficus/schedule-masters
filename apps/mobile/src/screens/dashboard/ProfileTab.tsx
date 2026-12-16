@@ -45,6 +45,8 @@ type ProfileTabProps = DashboardTabProps & {
   readonly onEnableNotifications: () => void;
   readonly onLocaleChange: (locale: DashboardTabProps["locale"]) => void;
   readonly onOpenBookingLink: () => void;
+  /** Called after the master actually sent the booking link from the share sheet. */
+  readonly onLinkShared?: () => void;
   readonly onSignOut: () => void;
   readonly onWorkspaceSaved: () => void;
   readonly bookingUrl: string;
@@ -63,6 +65,7 @@ export function ProfileTab({
   onEnableNotifications,
   onLocaleChange,
   onOpenBookingLink,
+  onLinkShared,
   onSignOut,
   onWorkspaceSaved,
   bookingUrl,
@@ -85,7 +88,8 @@ export function ProfileTab({
   async function shareBookingLink() {
     setShareFailed(false);
     try {
-      await Share.share({ message: bookingUrl });
+      const result = await Share.share({ message: bookingUrl });
+      if (result.action !== Share.dismissedAction) onLinkShared?.();
     } catch {
       setShareFailed(true);
     }

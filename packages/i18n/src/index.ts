@@ -167,6 +167,17 @@ export type MessageKey =
   | "workspace.nameExamplePlaceholder"
   | "mobile.description"
   | "mobile.demoMode"
+  | "mobile.pushPrimerLater"
+  | "mobile.pushPrimerEnable"
+  | "mobile.pushPrimerBody"
+  | "mobile.pushPrimerTitle"
+  | "mobile.firstStepNotifications"
+  | "mobile.firstStepPublicPage"
+  | "mobile.firstStepServices"
+  | "mobile.firstStepShareLink"
+  | "mobile.firstStepsHide"
+  | "mobile.firstStepsProgress"
+  | "mobile.firstStepsTitle"
   | "mobile.todaySchedule"
   | "mobile.freeSlots"
   | "mobile.freeSlotsDescription"
@@ -1062,6 +1073,18 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.nameExamplePlaceholder": "Например, Анна Новак или Studio Anna",
     "mobile.description": "Мобильное приложение мастера готово к работе.",
     "mobile.demoMode": "Демо-режим",
+    "mobile.pushPrimerLater": "Не сейчас",
+    "mobile.pushPrimerEnable": "Включить уведомления",
+    "mobile.pushPrimerBody":
+      "Сообщим, когда клиент запишется или отменит визит, утром покажем план дня, а вечером напомним отметить визиты. Без рекламы.",
+    "mobile.pushPrimerTitle": "Уведомления",
+    "mobile.firstStepNotifications": "Включите уведомления о новых записях",
+    "mobile.firstStepPublicPage": "Укажите адрес для клиентов",
+    "mobile.firstStepServices": "Добавьте все свои услуги",
+    "mobile.firstStepShareLink": "Отправьте ссылку на запись клиентам",
+    "mobile.firstStepsHide": "Скрыть первые шаги",
+    "mobile.firstStepsProgress": "Готово {done} из {total}",
+    "mobile.firstStepsTitle": "Первые шаги",
     "mobile.todaySchedule": "Расписание на сегодня",
     "mobile.freeSlots": "Свободные окна",
     "mobile.freeSlotsDescription": "Выберите услугу, дату и свободное время.",
@@ -2093,6 +2116,18 @@ const messages: Record<SupportedLocale, Messages> = {
       "Například Anna Nováková nebo Studio Anna",
     "mobile.description": "Mobilní aplikace pro mistra je připravena.",
     "mobile.demoMode": "Demo režim",
+    "mobile.pushPrimerLater": "Teď ne",
+    "mobile.pushPrimerEnable": "Zapnout upozornění",
+    "mobile.pushPrimerBody":
+      "Dáme vědět, když se klient objedná nebo návštěvu zruší, ráno ukážeme plán dne a večer připomeneme označit návštěvy. Bez reklam.",
+    "mobile.pushPrimerTitle": "Upozornění",
+    "mobile.firstStepNotifications": "Zapněte upozornění na nové rezervace",
+    "mobile.firstStepPublicPage": "Uveďte adresu pro klienty",
+    "mobile.firstStepServices": "Přidejte všechny své služby",
+    "mobile.firstStepShareLink": "Pošlete odkaz na rezervace klientům",
+    "mobile.firstStepsHide": "Skrýt první kroky",
+    "mobile.firstStepsProgress": "Hotovo {done} z {total}",
+    "mobile.firstStepsTitle": "První kroky",
     "mobile.todaySchedule": "Dnešní rozvrh",
     "mobile.freeSlots": "Volné termíny",
     "mobile.freeSlotsDescription": "Vyberte službu, datum a volný termín.",
@@ -3121,6 +3156,18 @@ const messages: Record<SupportedLocale, Messages> = {
       "For example, Anna Novak or Studio Anna",
     "mobile.description": "The master mobile app is ready.",
     "mobile.demoMode": "Demo mode",
+    "mobile.pushPrimerLater": "Not now",
+    "mobile.pushPrimerEnable": "Turn on notifications",
+    "mobile.pushPrimerBody":
+      "We tell you when a client books or cancels, show the day's plan in the morning and remind you to mark visits in the evening. No ads.",
+    "mobile.pushPrimerTitle": "Notifications",
+    "mobile.firstStepNotifications": "Turn on alerts for new bookings",
+    "mobile.firstStepPublicPage": "Add your address for clients",
+    "mobile.firstStepServices": "Add all your services",
+    "mobile.firstStepShareLink": "Send your booking link to clients",
+    "mobile.firstStepsHide": "Hide first steps",
+    "mobile.firstStepsProgress": "{done} of {total} done",
+    "mobile.firstStepsTitle": "First steps",
     "mobile.todaySchedule": "Today's schedule",
     "mobile.freeSlots": "Free slots",
     "mobile.freeSlotsDescription":

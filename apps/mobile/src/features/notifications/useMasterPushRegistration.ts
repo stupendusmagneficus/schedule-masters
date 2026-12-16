@@ -13,7 +13,6 @@ import {
   getNotificationsRowState,
   type NotificationsRowState,
   type PushPermissionStatus,
-  shouldRequestPermission,
 } from "./masterPushState";
 
 type Params = {
@@ -22,8 +21,9 @@ type Params = {
 };
 
 /**
- * Asks for notification permission once (only while undetermined), then
- * registers this device's push token on every app start. Also re-reads the
+ * Registers this device's push token on every app start when notifications
+ * are allowed. The permission itself is asked by `enable`, after the app has
+ * explained why (first-steps primer or the Profile row). Also re-reads the
  * permission when the app returns to the foreground, so the Profile row is
  * right after the user came back from iOS Settings.
  */
@@ -37,8 +37,7 @@ export function useMasterPushRegistration({ client, enabled }: Params) {
     let active = true;
     void (async () => {
       await setForegroundHandler();
-      let current = await getPermissionStatus();
-      if (shouldRequestPermission(current)) current = await requestPermission();
+      const current = await getPermissionStatus();
       if (!active) return;
       setStatus(current);
       if (current === "granted") await registerThisDevice(client);
@@ -77,5 +76,5 @@ export function useMasterPushRegistration({ client, enabled }: Params) {
   }, [client]);
 
   const rowState: NotificationsRowState = getNotificationsRowState(status);
-  return { enable, rowState };
+  return { enable, rowState, status };
 }

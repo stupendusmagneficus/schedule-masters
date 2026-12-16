@@ -3,14 +3,23 @@ import { createTranslator, type SupportedLocale } from "@schedule-app/i18n";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppState, Linking, ScrollView, StyleSheet, View } from "react-native";
+import {
+  AppState,
+  Linking,
+  ScrollView,
+  Share,
+  StyleSheet,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ActionFeedback } from "../components/ActionFeedback";
 import {
   BottomNavigation,
   type MobileTab,
 } from "../components/BottomNavigation";
+import { FirstStepsCard } from "../components/FirstStepsCard";
 import { FloatingBookingAction } from "../components/FloatingBookingAction";
+import { PushPrimerSheet } from "../components/PushPrimerSheet";
 import { TabErrorBoundary } from "../components/TabErrorBoundary";
 import { mobileEnv } from "../config/env";
 import type { DemoData } from "../demo/types";
@@ -23,6 +32,13 @@ import type { NotificationRoute } from "../features/notifications/masterPushStat
 import { useAppBadgeCount } from "../features/notifications/useAppBadgeCount";
 import { useMasterPushRegistration } from "../features/notifications/useMasterPushRegistration";
 import { useNotificationTaps } from "../features/notifications/useNotificationTaps";
+import {
+  type FirstStepId,
+  getFirstSteps,
+  shouldShowFirstSteps,
+  shouldShowPushPrimer,
+} from "../features/onboarding/firstSteps";
+import { useFirstSteps } from "../features/onboarding/useFirstSteps";
 import {
   setWorkspaceReloadHandler,
   workspaceReloads,
@@ -261,6 +277,59 @@ export function DashboardScreen({
 
   const bookingUrl = buildBookingUrl(mobileEnv.bookingWebUrl, workspace.slug);
 
+  const firstSteps = useFirstSteps(workspace.id, !demoData);
+  const firstStepsList = getFirstSteps({
+    hasSharedLink: firstSteps.state?.hasSharedLink ?? false,
+    publicAddress: workspace.publicAddress,
+    pushStatus: masterPush.status,
+    serviceCount: bookingServices.length,
+  });
+  const showFirstSteps =
+    firstSteps.state !== null &&
+    shouldShowFirstSteps(firstStepsList, firstSteps.state.dismissed);
+  const showPushPrimer =
+    firstSteps.state !== null &&
+    shouldShowPushPrimer(
+      masterPush.status,
+      firstSteps.state.pushPrimerDismissedAt,
+      new Date(),
+    );
+
+  async function shareBookingLink() {
+    try {
+      const result = await Share.share({ message: bookingUrl });
+      if (result.action !== Share.dismissedAction) firstSteps.markLinkShared();
+    } catch {
+      // The share sheet failed to open; the step stays open.
+    }
+  }
+
+  function openFirstStep(id: FirstStepId) {
+    if (id === "shareLink") void shareBookingLink();
+    else if (id === "notifications") void masterPush.enable();
+    else changeTab("profile");
+  }
+  // Today is memoized: hand it the same card element until the steps change.
+  const openFirstStepRef = useRef(openFirstStep);
+  openFirstStepRef.current = openFirstStep;
+  const firstStepsKey = firstStepsList
+    .map((step) => `${step.id}:${step.done}`)
+    .join(",");
+  const dismissFirstSteps = firstSteps.dismiss;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the key stands for the steps
+  const firstStepsCard = useMemo(
+    () =>
+      showFirstSteps ? (
+        <FirstStepsCard
+          onDismiss={dismissFirstSteps}
+          onStepPress={(id) => openFirstStepRef.current(id)}
+          steps={firstStepsList}
+          t={t}
+        />
+      ) : null,
+    [dismissFirstSteps, firstStepsKey, showFirstSteps, t],
+  );
+
   const openAppointment = useCallback(
     (appointment: Parameters<DashboardModalsHandle["openAppointment"]>[0]) =>
       modalsRef.current?.openAppointment(appointment),
@@ -361,6 +430,7 @@ export function DashboardScreen({
               onSelectAppointment={client ? openAppointment : undefined}
               selectedDate={calendar.selectedDate}
               t={t}
+              topCard={firstStepsCard}
               workspace={workspace}
             />
           </TabErrorBoundary>
@@ -419,6 +489,7 @@ export function DashboardScreen({
               locale={locale}
               onLocaleChange={onLocaleChange}
               onOpenBookingLink={() => void Linking.openURL(bookingUrl)}
+              onLinkShared={firstSteps.markLinkShared}
               notificationsState={masterPush.rowState}
               onEnableNotifications={() => void masterPush.enable()}
               onSignOut={onSignOut}
@@ -493,6 +564,15 @@ export function DashboardScreen({
         t={t}
         waitingList={waitingList}
         workspace={workspace}
+      />
+      <PushPrimerSheet
+        onEnable={() => {
+          firstSteps.dismissPushPrimer();
+          void masterPush.enable();
+        }}
+        onLater={firstSteps.dismissPushPrimer}
+        t={t}
+        visible={showPushPrimer}
       />
       <StatusBar style="auto" />
     </SafeAreaView>

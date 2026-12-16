@@ -4,7 +4,6 @@ import {
   clampBadgeCount,
   getNotificationRoute,
   getNotificationsRowState,
-  shouldRequestPermission,
 } from "./masterPushState";
 
 describe("getNotificationRoute", () => {
@@ -68,15 +67,6 @@ describe("getNotificationsRowState", () => {
     expect(getNotificationsRowState("denied")).toBe("denied");
     expect(getNotificationsRowState("undetermined")).toBe("undetermined");
     expect(getNotificationsRowState("unavailable")).toBe("unavailable");
-  });
-});
-
-describe("shouldRequestPermission", () => {
-  it("asks only when the user has not been asked yet", () => {
-    expect(shouldRequestPermission("undetermined")).toBe(true);
-    expect(shouldRequestPermission("granted")).toBe(false);
-    expect(shouldRequestPermission("denied")).toBe(false);
-    expect(shouldRequestPermission("unavailable")).toBe(false);
   });
 });
 

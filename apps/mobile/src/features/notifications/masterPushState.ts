@@ -62,10 +62,6 @@ export function getNotificationsRowState(
   return status === "granted" ? "on" : status;
 }
 
-export function shouldRequestPermission(status: PushPermissionStatus): boolean {
-  return status === "undetermined";
-}
-
 export function clampBadgeCount(count: number | null): number {
   if (count === null || !Number.isFinite(count) || count < 0) return 0;
   return Math.min(Math.floor(count), maxBadgeCount);
