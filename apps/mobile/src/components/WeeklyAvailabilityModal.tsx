@@ -107,6 +107,7 @@ export function WeeklyAvailabilityModal({
       }
     >
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="interactive"
         contentContainerStyle={styles.content}

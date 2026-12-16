@@ -148,6 +148,7 @@ export function AvailabilityDateOverrideModal({
       }
     >
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="interactive"
         contentContainerStyle={styles.content}

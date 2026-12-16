@@ -137,6 +137,7 @@ export function ServicePickerField({
           </View>
           {categories.length ? (
             <ScrollView
+              keyboardShouldPersistTaps="handled"
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.categoryList}
@@ -158,6 +159,7 @@ export function ServicePickerField({
             </ScrollView>
           ) : null}
           <ScrollView
+            keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
             keyboardDismissMode="interactive"
             contentContainerStyle={styles.serviceList}

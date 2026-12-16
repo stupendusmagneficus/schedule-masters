@@ -352,6 +352,7 @@ export function FreeSlotsModal({
       }
     >
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="interactive"
         contentContainerStyle={styles.content}
