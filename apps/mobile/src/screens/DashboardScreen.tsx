@@ -112,6 +112,8 @@ export function DashboardScreen({
   const [pageScrollEvents] = useState(createPageScrollEvents);
   const [dayMoreBelow] = useState(createDayMoreBelowStore);
   const [feedback, setFeedback] = useState<string | null>(null);
+  // A booking dragged in the week view freezes the page under the finger.
+  const [isCalendarDragActive, setCalendarDragActive] = useState(false);
   const dismissFeedback = useCallback(() => setFeedback(null), []);
 
   const t = useMemo(() => createTranslator(locale), [locale]);
@@ -401,7 +403,7 @@ export function DashboardScreen({
           styles.content,
           isFullscreenMonthCalendar && styles.monthCalendarContent,
         ]}
-        scrollEnabled={!isFullscreenMonthCalendar}
+        scrollEnabled={!isFullscreenMonthCalendar && !isCalendarDragActive}
       >
         {activeTab === "today" && (
           <TabErrorBoundary tab="today" {...tabCrashCopy}>
@@ -440,6 +442,7 @@ export function DashboardScreen({
             <CalendarTab
               calendar={calendar}
               onDayMoreBelowChange={dayMoreBelow.set}
+              onDragActiveChange={setCalendarDragActive}
               pageScrollEvents={pageScrollEvents}
               pageScrollRef={pageScrollRef}
               monthWindow={calendarMonthWindow}
