@@ -216,7 +216,10 @@ export function MonthCalendar({
     const hasSelection = selectedDates.length > 0;
     return (
       <View style={styles.root}>
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.scrollContent}
+        >
           {grid}
         </ScrollView>
         {/* One compact row, so the grid keeps the screen on small phones; the
@@ -311,6 +314,7 @@ export function MonthCalendar({
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.scrollContent}
       style={styles.root}
     >

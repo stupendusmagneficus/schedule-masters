@@ -29,7 +29,10 @@ import type { DemoAppointment, DemoData } from "../../demo/types";
 import { shouldShowAppointmentStatus } from "../../features/appointments/appointmentStatusVisibility";
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
 import { getTodayCalendarDate } from "../../features/calendar/calendar";
-import { getTodayHighlights } from "../../features/calendar/todayHighlights";
+import {
+  getTodaySchedule,
+  type TodayRowPhase,
+} from "../../features/calendar/todayHighlights";
 import {
   getVisibleCalendarAppointments,
   isCancelledAppointmentStatus,
@@ -117,8 +120,13 @@ function TodayTabView({
   });
   const demoAppointments = isToday ? (demoData?.appointments ?? []) : [];
   // Cancelled records leave the schedule; they sit behind "Cancelled · N".
-  const visibleAppointments =
-    getVisibleCalendarAppointments(masterAppointments);
+  // Start order: the "now" line and the past/next labels rely on it.
+  const visibleAppointments = getVisibleCalendarAppointments(
+    masterAppointments,
+  ).sort(
+    (left, right) =>
+      new Date(left.starts_at).getTime() - new Date(right.starts_at).getTime(),
+  );
   const cancelledAppointments = masterAppointments.filter((appointment) =>
     isCancelledAppointmentStatus(appointment.status),
   );
@@ -195,10 +203,8 @@ function TodayTabView({
       />
     ) : null;
   const hasBookingRequests = (bookingRequestCount ?? 0) > 0;
-  // "Next" and "in progress" follow the clock and only make sense today.
-  const highlights = isToday
-    ? getTodayHighlights(masterAppointments, now)
-    : null;
+  // Past / now / next follow the clock and only make sense today.
+  const schedule = isToday ? getTodaySchedule(visibleAppointments, now) : null;
 
   return (
     <View style={styles.content}>
@@ -357,22 +363,39 @@ function TodayTabView({
             </View>
           ) : visibleAppointments.length ? (
             <View style={styles.appointmentsList}>
-              {visibleAppointments.map((appointment) => (
-                <MasterAppointmentRow
-                  appointment={appointment}
-                  highlight={
-                    highlights?.currentIds.has(appointment.id)
-                      ? "current"
-                      : appointment.id === highlights?.nextId
-                        ? "next"
-                        : null
-                  }
-                  key={appointment.id}
-                  locale={locale}
-                  onPress={() => onSelectAppointment?.(appointment)}
-                  t={t}
-                  timezone={workspace.timezone}
-                />
+              {schedule && schedule.behindCount > 0 ? (
+                <Text style={styles.scheduleSummary}>
+                  {t("mobile.todayProgress")
+                    .replace("{done}", String(schedule.behindCount))
+                    .replace("{total}", String(visibleAppointments.length))
+                    .replace(
+                      "{left}",
+                      String(visibleAppointments.length - schedule.behindCount),
+                    )}
+                </Text>
+              ) : null}
+              {visibleAppointments.map((appointment, index) => (
+                <View key={appointment.id}>
+                  {schedule?.nowLineIndex === index ? (
+                    <NowLine
+                      label={formatTime(now, locale, {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        timeZone: workspace.timezone,
+                      })}
+                    />
+                  ) : null}
+                  <MasterAppointmentRow
+                    appointment={appointment}
+                    locale={locale}
+                    minutesToNext={schedule?.minutesToNext ?? null}
+                    onPress={() => onSelectAppointment?.(appointment)}
+                    phase={schedule?.phases.get(appointment.id) ?? null}
+                    progress={schedule?.progress.get(appointment.id) ?? null}
+                    t={t}
+                    timezone={workspace.timezone}
+                  />
+                </View>
               ))}
               {appointmentsError ? (
                 <View style={styles.inlineRetryState}>
@@ -507,7 +530,77 @@ const styles = StyleSheet.create({
   },
   freeSlotsPressed: { opacity: 0.72 },
   appointmentDetails: { flex: 1, gap: 2 },
-  appointmentRow: { alignItems: "center", flexDirection: "row", gap: 10 },
+  appointmentRow: {
+    alignItems: "center",
+    borderRadius: 12,
+    flexDirection: "row",
+    gap: 12,
+    marginHorizontal: -10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  // Visits behind the master fade back so what is ahead stands out.
+  appointmentRowBehind: { opacity: 0.55 },
+  appointmentRowCurrent: {
+    backgroundColor: colors.accentSoft,
+    borderLeftColor: colors.accent,
+    borderLeftWidth: 3,
+    paddingLeft: 7,
+  },
+  closeChip: {
+    backgroundColor: colors.pendingSoft,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  closeChipText: {
+    ...typography.caption,
+    color: colors.pendingText,
+    fontWeight: "700",
+  },
+  doneMark: { alignItems: "center", flexDirection: "row", gap: 2 },
+  doneText: { ...typography.caption, color: colors.secondaryText },
+  endTime: { ...typography.caption, color: colors.secondaryText },
+  nowDot: {
+    backgroundColor: colors.accent,
+    borderRadius: 4,
+    height: 8,
+    width: 8,
+  },
+  nowLabel: { ...typography.caption, color: colors.accent, fontWeight: "700" },
+  nowLine: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 6,
+    marginBottom: 6,
+  },
+  nowRule: {
+    backgroundColor: colors.accent,
+    borderRadius: 1,
+    flex: 1,
+    height: 2,
+  },
+  progressFill: { backgroundColor: colors.accent, height: 3 },
+  progressTrack: {
+    backgroundColor: colors.borderSubtle,
+    borderRadius: 2,
+    height: 3,
+    marginTop: 6,
+    overflow: "hidden",
+  },
+  scheduleSummary: {
+    ...typography.caption,
+    color: colors.secondaryText,
+    marginTop: -4,
+  },
+  startTime: {
+    ...typography.label,
+    color: colors.primaryText,
+    fontVariant: ["tabular-nums"],
+    fontWeight: "700",
+  },
+  timeColumn: { width: 48 },
+  unclosedLabel: { color: colors.pendingText },
   avatar: {
     alignItems: "center",
     backgroundColor: colors.accentSoft,
@@ -600,68 +693,145 @@ function AppointmentRow({
   );
 }
 
+function NowLine({ label }: { readonly label: string }) {
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.nowLine}
+    >
+      <View style={styles.nowDot} />
+      <Text style={styles.nowLabel}>{label}</Text>
+      <View style={styles.nowRule} />
+    </View>
+  );
+}
+
 function MasterAppointmentRow({
   appointment,
-  highlight = null,
   locale,
+  minutesToNext,
   onPress,
+  phase,
+  progress,
   t,
   timezone,
 }: {
   readonly appointment: MasterAppointment;
-  readonly highlight?: "current" | "next" | null;
   readonly locale: TodayTabProps["locale"];
+  readonly minutesToNext: number | null;
   readonly onPress?: () => void;
+  /** Null on other days: no past/now/next there. */
+  readonly phase: TodayRowPhase | null;
+  readonly progress: number | null;
   readonly t: TodayTabProps["t"];
   readonly timezone: string;
 }) {
   const status = appointment.status;
   const statusLabel = getAppointmentStatusLabel(status, t);
-  const showStatus = shouldShowAppointmentStatus(appointment);
-  const initials = appointment.customer_name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const timeOptions = {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: timezone,
+  } as const;
+  const startTime = formatTime(
+    new Date(appointment.starts_at),
+    locale,
+    timeOptions,
+  );
+  const endTime = formatTime(
+    new Date(appointment.ends_at),
+    locale,
+    timeOptions,
+  );
+  const isBehind = phase === "done" || phase === "past";
+  const label =
+    phase === "current"
+      ? t("mobile.todayNowUntil").replace("{time}", endTime)
+      : phase === "next" && minutesToNext !== null
+        ? t("mobile.todayNextIn").replace(
+            "{duration}",
+            formatDuration(minutesToNext, locale),
+          )
+        : phase === "unclosed"
+          ? t("mobile.todayUnclosed")
+          : null;
+  // Completed visits get a quiet check; no-shows and open visits keep the
+  // status badge (hidden for master-made confirmed bookings, see #264).
+  const trailing =
+    phase === "unclosed" ? (
+      <View style={styles.closeChip}>
+        <Text style={styles.closeChipText}>{t("mobile.todayCloseVisit")}</Text>
+      </View>
+    ) : status === "completed" && phase !== null ? (
+      <View style={styles.doneMark}>
+        <MaterialCommunityIcons
+          color={colors.secondaryText}
+          name="check"
+          size={14}
+        />
+        <Text style={styles.doneText}>{t("mobile.todayVisitDone")}</Text>
+      </View>
+    ) : shouldShowAppointmentStatus(appointment) ? (
+      <AppointmentStatusBadge label={statusLabel} status={status} />
+    ) : null;
 
   const content = (
-    <View style={styles.appointmentRow}>
-      <View style={styles.avatar}>
-        <Text style={styles.avatarText}>{initials}</Text>
+    <View
+      style={[
+        styles.appointmentRow,
+        phase === "current" && styles.appointmentRowCurrent,
+        isBehind && styles.appointmentRowBehind,
+      ]}
+    >
+      <View style={styles.timeColumn}>
+        <Text style={styles.startTime}>{startTime}</Text>
+        <Text style={styles.endTime}>{endTime}</Text>
       </View>
       <View style={styles.appointmentDetails}>
-        {highlight ? (
-          <Text style={styles.nextLabel}>
-            {highlight === "current"
-              ? t("mobile.calendarStateNow")
-              : t("mobile.nextBooking")}
+        {label ? (
+          <Text
+            style={[
+              styles.nextLabel,
+              phase === "unclosed" && styles.unclosedLabel,
+            ]}
+          >
+            {label}
           </Text>
         ) : null}
         <Text style={styles.serviceName}>{appointment.customer_name}</Text>
         <Text style={styles.helper}>
-          {formatTime(new Date(appointment.starts_at), locale, {
-            hour: "2-digit",
-            minute: "2-digit",
-            timeZone: timezone,
-          })}{" "}
-          · {appointment.service_name} ·{" "}
+          {appointment.service_name} ·{" "}
           {formatDuration(appointment.duration_minutes, locale)}
         </Text>
+        {progress !== null ? (
+          <View style={styles.progressTrack}>
+            <View
+              style={[styles.progressFill, { width: `${progress * 100}%` }]}
+            />
+          </View>
+        ) : null}
       </View>
-      {showStatus ? (
-        <AppointmentStatusBadge label={statusLabel} status={status} />
-      ) : null}
+      {trailing}
     </View>
   );
 
+  const accessibilityLabel = [
+    `${startTime}–${endTime}`,
+    appointment.customer_name,
+    label,
+    phase === "unclosed"
+      ? t("mobile.todayCloseVisit")
+      : shouldShowAppointmentStatus(appointment)
+        ? statusLabel
+        : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
   return onPress ? (
     <Pressable
-      accessibilityLabel={
-        showStatus
-          ? `${appointment.customer_name}, ${statusLabel}`
-          : appointment.customer_name
-      }
+      accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [pressed && styles.pressed]}

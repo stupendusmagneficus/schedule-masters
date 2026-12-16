@@ -12,6 +12,7 @@ import {
   memo,
   useCallback,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -112,6 +113,11 @@ function CustomersTabView({
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [isDeletingCustomer, setDeletingCustomer] = useState(false);
   const [deleteCustomerError, setDeleteCustomerError] = useState(false);
+  // The delete confirmation is taller than the button it replaces; its
+  // buttons landed under the floating "New booking" action (pilot 16.12).
+  // Scroll to the end once the card has laid out.
+  const detailScrollRef = useRef<ScrollView>(null);
+  const revealDeleteConfirmation = useRef(false);
   const [expandedVisitNotes, setExpandedVisitNotes] = useState<Set<string>>(
     () => new Set(),
   );
@@ -135,9 +141,16 @@ function CustomersTabView({
   if (selected) {
     return (
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.pageContent}
         keyboardDismissMode="interactive"
+        onContentSizeChange={() => {
+          if (!revealDeleteConfirmation.current) return;
+          revealDeleteConfirmation.current = false;
+          detailScrollRef.current?.scrollToEnd({ animated: true });
+        }}
+        ref={detailScrollRef}
       >
         <Pressable
           accessibilityRole="button"
@@ -431,7 +444,10 @@ function CustomersTabView({
         ) : (
           <ActionButton
             label={t("mobile.customerDelete")}
-            onPress={() => setShowDeleteConfirmation(true)}
+            onPress={() => {
+              revealDeleteConfirmation.current = true;
+              setShowDeleteConfirmation(true);
+            }}
             size="compact"
             style={styles.deleteCustomerButton}
             variant="destructive"
@@ -508,6 +524,7 @@ function CustomersTabView({
   // letter headers, so the order never looks random. Rows are virtualized.
   return (
     <SectionList
+      keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
       contentContainerStyle={styles.listContent}
       keyboardDismissMode="interactive"

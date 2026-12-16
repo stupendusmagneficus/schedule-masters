@@ -654,7 +654,10 @@ function CategoryOrderSheet({
       title={t("mobile.serviceCategoryOrder")}
       visible={visible}
     >
-      <ScrollView contentContainerStyle={styles.sheetBody}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.sheetBody}
+      >
         <Text style={styles.orderHint}>
           {t("mobile.serviceCategoryOrderHint")}
         </Text>

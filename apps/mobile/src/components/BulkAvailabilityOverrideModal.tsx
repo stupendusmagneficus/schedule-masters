@@ -158,6 +158,7 @@ export function BulkAvailabilityOverrideModal({
       }
     >
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="interactive"
         contentContainerStyle={styles.content}

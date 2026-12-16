@@ -347,6 +347,7 @@ export function ManualBookingServicesField({
           </View>
           {categories.length ? (
             <ScrollView
+              keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.categories}
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -378,6 +379,7 @@ export function ManualBookingServicesField({
             </Text>
           ) : null}
           <ScrollView
+            keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
             keyboardDismissMode="interactive"
             contentContainerStyle={styles.serviceList}
