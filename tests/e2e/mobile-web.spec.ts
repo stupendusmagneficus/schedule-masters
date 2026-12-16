@@ -602,7 +602,7 @@ test.describe("mobile web smoke", () => {
     const hasFilledDate = (day: Element) =>
       Array.from(day.querySelectorAll("div")).some(
         (node) =>
-          getComputedStyle(node).backgroundColor === "rgb(42, 116, 84)" &&
+          getComputedStyle(node).backgroundColor === "rgb(23, 87, 63)" &&
           getComputedStyle(node).width === "32px",
       );
     const selectedFlags = await weekDays.evaluateAll((days, fn) => {
@@ -690,7 +690,7 @@ test.describe("mobile web smoke", () => {
     expect(freeSlotsButtonSize?.height).toBeGreaterThanOrEqual(44);
     await expect(page.getByText("Volné termíny", { exact: true })).toHaveCSS(
       "color",
-      "rgb(42, 116, 84)",
+      "rgb(23, 87, 63)",
     );
     const freeSlotsButtonBox = await freeSlotsButton.boundingBox();
     const summaryBox = await page
@@ -840,7 +840,7 @@ test.describe("mobile web smoke", () => {
     await page.getByRole("tab", { name: "Kalendář" }).click();
 
     const dayTab = page.getByRole("tab", { name: "Den", exact: true });
-    await expect(dayTab).toHaveCSS("border-color", "rgb(42, 116, 84)");
+    await expect(dayTab).toHaveCSS("border-color", "rgb(23, 87, 63)");
     await expect(dayTab).toHaveCSS("background-color", "rgb(232, 242, 237)");
 
     const previousDate = page.getByRole("button", {
@@ -851,7 +851,7 @@ test.describe("mobile web smoke", () => {
     expect(arrowSize?.height).toBeGreaterThanOrEqual(44);
     await expect(previousDate).not.toHaveCSS(
       "background-color",
-      "rgb(42, 116, 84)",
+      "rgb(23, 87, 63)",
     );
   });
   test("renders the public booking URL as an actionable profile link", async ({
