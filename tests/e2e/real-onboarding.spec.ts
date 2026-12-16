@@ -56,21 +56,21 @@ test("a new master sets up a workspace and publishes their first service", async
       .fill(password);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
-    await page.getByPlaceholder("Workspace name").fill(workspaceName);
-    await page.getByPlaceholder("Booking link, e.g. anna-nails").fill(slug);
+    await page
+      .getByPlaceholder("For example, Anna Novak or Studio Anna")
+      .fill(workspaceName);
+    await page.getByPlaceholder("anna-nails").fill(slug);
     await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await page.getByPlaceholder("First service").fill(serviceName);
+    await page.getByPlaceholder("For example, gel manicure").fill(serviceName);
     await page.getByPlaceholder("Price in CZK").fill("450");
     await page.getByPlaceholder("Duration in minutes").fill("45");
     await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await page.getByRole("checkbox", { name: "Sun", exact: true }).click();
-    await page.getByPlaceholder("08:00").fill("09:00");
-    await page.getByPlaceholder("21:00").fill("17:00");
+    await page.getByRole("checkbox", { name: "Sat", exact: true }).click();
+    await page.getByPlaceholder("09:00").fill("09:00");
+    await page.getByPlaceholder("18:00").fill("17:00");
+    await page.getByRole("button", { name: "Finish", exact: true }).click();
     await page
-      .getByRole("button", { name: "Go to Dashboard", exact: true })
-      .click();
-    await page
-      .getByRole("button", { name: "Open Dashboard", exact: true })
+      .getByRole("button", { name: "Go to bookings", exact: true })
       .click();
     await expect(
       page.getByRole("tab", { name: "Calendar", exact: true }),
