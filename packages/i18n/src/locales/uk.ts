@@ -787,6 +787,8 @@ export const ukrainianMessages: Messages = {
   "mobile.nextBooking": "Наступний запис",
   "mobile.calendarManualBooking": "Запис від вас",
   "mobile.calendarOnlineBooking": "Онлайн-запис",
+  "mobile.calendarStateNow": "Триває зараз",
+  "mobile.calendarStateUnclosed": "Не закрито",
   "mobile.calendarBreak": "Перерва",
   "mobile.noBookingsToday": "На сьогодні записів немає.",
   "mobile.noBookingsOnDay": "На цю дату записів немає.",

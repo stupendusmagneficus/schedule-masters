@@ -667,6 +667,8 @@ export type MessageKey =
   | "mobile.nextBooking"
   | "mobile.calendarManualBooking"
   | "mobile.calendarOnlineBooking"
+  | "mobile.calendarStateNow"
+  | "mobile.calendarStateUnclosed"
   | "mobile.calendarBreak"
   | "mobile.noBookingsToday"
   | "mobile.noBookingsOnDay"
@@ -1679,6 +1681,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.nextBooking": "Следующая запись",
     "mobile.calendarManualBooking": "Запись мастера",
     "mobile.calendarOnlineBooking": "Онлайн-запись",
+    "mobile.calendarStateNow": "Идёт сейчас",
+    "mobile.calendarStateUnclosed": "Не закрыта",
     "mobile.calendarBreak": "Перерыв",
     "mobile.noBookingsToday": "На сегодня записей нет.",
     "mobile.noBookingsOnDay": "На эту дату записей нет.",
@@ -2732,6 +2736,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.nextBooking": "Další rezervace",
     "mobile.calendarManualBooking": "Rezervace od vás",
     "mobile.calendarOnlineBooking": "Online rezervace",
+    "mobile.calendarStateNow": "Právě probíhá",
+    "mobile.calendarStateUnclosed": "Neuzavřená",
     "mobile.calendarBreak": "Přestávka",
     "mobile.noBookingsToday": "Na dnešek nemáte žádné rezervace.",
     "mobile.noBookingsOnDay": "Na tento den nejsou žádné rezervace.",
@@ -3782,6 +3788,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.nextBooking": "Next booking",
     "mobile.calendarManualBooking": "Created by you",
     "mobile.calendarOnlineBooking": "Online booking",
+    "mobile.calendarStateNow": "In progress",
+    "mobile.calendarStateUnclosed": "Not closed",
     "mobile.calendarBreak": "Break",
     "mobile.noBookingsToday": "There are no bookings today.",
     "mobile.noBookingsOnDay": "There are no bookings for this date.",

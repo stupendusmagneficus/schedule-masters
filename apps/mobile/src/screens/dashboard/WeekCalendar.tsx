@@ -11,6 +11,7 @@ import { getAppointmentStatusLabel } from "../../components/AppointmentStatusBad
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
 import { canRescheduleAppointment } from "../../features/appointments/rescheduleAppointment";
 import type { PersonalBlock } from "../../features/availability/personalBlocks";
+import { getAppointmentVisualState } from "../../features/calendar/appointmentVisualState";
 import { getTodayCalendarDate } from "../../features/calendar/calendar";
 import { getCalendarWorkloadLevel } from "../../features/calendar/calendarWorkload";
 import { formatTimelineTime } from "../../features/calendar/dayTimeline";
@@ -19,6 +20,12 @@ import type {
   WeekCalendarEvent,
 } from "../../features/calendar/weekCalendar";
 import { colors } from "../../theme/tokens";
+import {
+  appointmentCardStyles,
+  appointmentDetailStyles,
+  appointmentTitleStyles,
+  getAppointmentDotColor,
+} from "./appointmentVisualStyles";
 import { CalendarEventLegend } from "./CalendarEventLegend";
 import { CalendarPeriodNavigation } from "./CalendarPeriodNavigation";
 import { CalendarWorkloadLegend } from "./CalendarWorkloadLegend";
@@ -87,6 +94,7 @@ export function WeekCalendar({
   // is down: on iOS (Fabric) a zIndex change re-inserts the native view and
   // UIKit cancels the touch, which ended every drag right after it started.
   const [drag, setDrag] = useState<WeekDragState | null>(null);
+  const now = useMinuteClock();
   const dragActiveChange = useRef(onDragActiveChange);
   dragActiveChange.current = onDragActiveChange;
   // Leaving the week mid-drag must not leave the page frozen.
@@ -294,6 +302,7 @@ export function WeekCalendar({
                         event={event}
                         gridStartMinute={startMinute}
                         locale={locale}
+                        now={now}
                         onPressAppointment={onPressAppointment}
                         onPressBlock={onPressBlock}
                         t={t}
@@ -307,6 +316,7 @@ export function WeekCalendar({
                     gridStartMinute={startMinute}
                     key={event.id}
                     locale={locale}
+                    now={now}
                     onPressAppointment={onPressAppointment}
                     onPressBlock={onPressBlock}
                     t={t}
@@ -350,6 +360,7 @@ function WeekCalendarEventCard({
   event,
   gridStartMinute,
   locale,
+  now,
   onPressAppointment,
   onPressBlock,
   t,
@@ -359,6 +370,7 @@ function WeekCalendarEventCard({
   readonly event: WeekCalendarEvent;
   readonly gridStartMinute: number;
   readonly locale: SupportedLocale;
+  readonly now: Date;
   readonly onPressAppointment?: (appointment: MasterAppointment) => void;
   readonly onPressBlock?: (block: PersonalBlock) => void;
   readonly t: WeekCalendarProps["t"];
@@ -377,13 +389,21 @@ function WeekCalendarEventCard({
     ((endMinute - startMinute) / 30) * WEEK_CALENDAR_VISIBLE_SLOT_HEIGHT - 2,
     22,
   );
-  const isOnlineAppointment = event.appointment?.source === "public_booking";
-  const statusColor =
-    event.kind === "block"
-      ? colors.danger
-      : event.status === "pending"
-        ? colors.pendingText
-        : colors.accent;
+  const visualState =
+    event.kind === "appointment" && event.status
+      ? getAppointmentVisualState(
+          {
+            endAt: event.endAt,
+            source: event.appointment?.source,
+            startAt: event.startAt,
+            status: event.status,
+          },
+          now,
+        )
+      : null;
+  const statusColor = visualState
+    ? getAppointmentDotColor(visualState)
+    : colors.danger;
   const accessibilityLabel =
     event.appointment && event.status
       ? `${event.title}, ${event.subtitle}, ${t(event.appointment.source === "public_booking" ? "mobile.calendarOnlineBooking" : "mobile.calendarManualBooking")}, ${getAppointmentStatusLabel(event.status, t)}`
@@ -391,7 +411,13 @@ function WeekCalendarEventCard({
   const content = (
     <>
       <View style={styles.eventTopLine}>
-        <Text numberOfLines={1} style={styles.eventTime}>
+        <Text
+          numberOfLines={1}
+          style={[
+            styles.eventTime,
+            visualState && appointmentDetailStyles[visualState],
+          ]}
+        >
           {formatTime(event.startAt, locale, timezone)}
         </Text>
         <View
@@ -402,6 +428,7 @@ function WeekCalendarEventCard({
         numberOfLines={height >= 48 ? 2 : 1}
         style={[
           styles.eventTitle,
+          visualState && appointmentTitleStyles[visualState],
           event.kind === "block" && styles.blockEventText,
         ]}
       >
@@ -412,6 +439,7 @@ function WeekCalendarEventCard({
           numberOfLines={1}
           style={[
             styles.eventSubtitle,
+            visualState && appointmentDetailStyles[visualState],
             event.kind === "block" && styles.blockEventText,
           ]}
         >
@@ -452,7 +480,13 @@ function WeekCalendarEventCard({
 
   if (!event.appointment || !onPressAppointment) {
     return (
-      <View style={[styles.event, styles.appointmentEvent, { height, top }]}>
+      <View
+        style={[
+          styles.event,
+          appointmentCardStyles[visualState ?? "upcoming"],
+          { height, top },
+        ]}
+      >
         {content}
       </View>
     );
@@ -468,9 +502,7 @@ function WeekCalendarEventCard({
       onPressOut={dragProps?.onPressOut}
       style={({ pressed }) => [
         styles.event,
-        isOnlineAppointment
-          ? styles.onlineAppointmentEvent
-          : styles.appointmentEvent,
+        appointmentCardStyles[visualState ?? "upcoming"],
         dragProps ? styles.draggableEvent : { height, top },
         pressed && !dragProps?.isDragging && styles.pressed,
         dragProps?.isDragging && styles.draggingEvent,
@@ -728,6 +760,16 @@ function DraggableAppointment({
   );
 }
 
+/** The current time, refreshed every minute so card colours follow the clock. */
+function useMinuteClock(): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+
 function createCompactSlots(startMinute: number, endMinute: number): number[] {
   const firstSlot = Math.floor(startMinute / 30) * 30;
   const lastSlot = Math.ceil(endMinute / 30) * 30;
@@ -784,14 +826,6 @@ function getLocalMinutes(value: string, timezone: string): number {
 }
 
 const styles = StyleSheet.create({
-  appointmentEvent: {
-    backgroundColor: colors.accentSoft,
-    borderLeftColor: colors.accent,
-  },
-  onlineAppointmentEvent: {
-    backgroundColor: colors.scheduleOnlineSoft,
-    borderLeftColor: colors.scheduleOnline,
-  },
   blockEvent: {
     backgroundColor: colors.dangerSoft,
     borderLeftColor: colors.danger,
