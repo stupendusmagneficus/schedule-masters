@@ -144,6 +144,7 @@ export function RescheduleAppointmentModal({
       visible={visible}
     >
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="interactive"
         contentContainerStyle={styles.form}

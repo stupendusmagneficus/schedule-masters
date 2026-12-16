@@ -135,6 +135,7 @@ function CustomersTabView({
   if (selected) {
     return (
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.pageContent}
         keyboardDismissMode="interactive"
@@ -508,6 +509,7 @@ function CustomersTabView({
   // letter headers, so the order never looks random. Rows are virtualized.
   return (
     <SectionList
+      keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
       contentContainerStyle={styles.listContent}
       keyboardDismissMode="interactive"

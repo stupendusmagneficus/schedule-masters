@@ -383,6 +383,7 @@ export function DashboardScreen({
   return (
     <SafeAreaView edges={["top"]} style={styles.screen}>
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="interactive"
         ref={pageScrollRef}

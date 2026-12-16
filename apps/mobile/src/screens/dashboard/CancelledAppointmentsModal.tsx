@@ -44,7 +44,10 @@ export function CancelledAppointmentsModal({
       title={t("mobile.calendarCancelledTitle")}
       visible={visible}
     >
-      <ScrollView contentContainerStyle={styles.list}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.list}
+      >
         {appointments.map((appointment) => {
           const time = formatTime(new Date(appointment.starts_at), locale, {
             hour: "2-digit",
