@@ -791,6 +791,8 @@ export const slovakMessages: Messages = {
   "mobile.nextBooking": "Nasledujúca rezervácia",
   "mobile.calendarManualBooking": "Rezervácia od vás",
   "mobile.calendarOnlineBooking": "Online rezervácia",
+  "mobile.calendarStateNow": "Práve prebieha",
+  "mobile.calendarStateUnclosed": "Neuzavretá",
   "mobile.calendarBreak": "Prestávka",
   "mobile.noBookingsToday": "Dnes nemáte žiadne rezervácie.",
   "mobile.noBookingsOnDay": "Na tento dátum nemáte žiadne rezervácie.",

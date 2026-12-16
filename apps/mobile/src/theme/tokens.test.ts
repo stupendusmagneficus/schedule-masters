@@ -29,6 +29,9 @@ const textPairs: Array<[keyof ColorTokens, keyof ColorTokens]> = [
   ["primaryText", "subtleSurface"],
   ["secondaryText", "canvas"],
   ["secondaryText", "surface"],
+  // Closed and unclosed calendar cards.
+  ["secondaryText", "subtleSurface"],
+  ["pendingText", "subtleSurface"],
   ["accent", "surface"],
   ["accent", "accentSoft"],
   ["actionText", "action"],

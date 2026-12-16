@@ -26,6 +26,7 @@ import {
 import { infoCardPadding } from "../../components/InfoCard";
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
 import type { PersonalBlock } from "../../features/availability/personalBlocks";
+import { getAppointmentVisualState } from "../../features/calendar/appointmentVisualState";
 import {
   type DayTimeline as DayTimelineData,
   type DayTimelineEvent,
@@ -39,6 +40,11 @@ import {
 import type { PageScrollEvents } from "../../features/calendar/pageScrollEvents";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
+import {
+  appointmentCardStyles,
+  appointmentDetailStyles,
+  appointmentTitleStyles,
+} from "./appointmentVisualStyles";
 import { CalendarEventLegend } from "./CalendarEventLegend";
 
 type DayTimelineProps = {
@@ -226,6 +232,7 @@ export function DayTimeline({
               event={event}
               key={event.id}
               onPressAppointment={onPressAppointment}
+              now={now}
               onPressBlock={onPressBlock}
               t={t}
               timeline={timeline}
@@ -296,12 +303,14 @@ function getZonedTime(date: Date, timezone: string) {
 
 function TimelineEvent({
   event,
+  now,
   onPressAppointment,
   onPressBlock,
   t,
   timeline,
 }: {
   readonly event: DayTimelineEvent;
+  readonly now: Date;
   readonly onPressAppointment?: (appointment: MasterAppointment) => void;
   readonly onPressBlock?: (block: PersonalBlock) => void;
   readonly t: DayTimelineProps["t"];
@@ -318,6 +327,17 @@ function TimelineEvent({
       timelineSlotHeight +
     3;
   const appointment = event.appointment;
+  const visualState = appointment
+    ? getAppointmentVisualState(
+        {
+          endAt: appointment.ends_at,
+          source: appointment.source,
+          startAt: appointment.starts_at,
+          status: appointment.status,
+        },
+        now,
+      )
+    : null;
   const appointmentSource = appointment
     ? t(
         appointment.source === "public_booking"
@@ -332,6 +352,7 @@ function TimelineEvent({
           numberOfLines={1}
           style={[
             styles.eventTitle,
+            visualState && appointmentTitleStyles[visualState],
             event.kind === "block" && styles.blockEventText,
           ]}
         >
@@ -348,6 +369,7 @@ function TimelineEvent({
         numberOfLines={1}
         style={[
           styles.eventSubtitle,
+          visualState && appointmentDetailStyles[visualState],
           event.kind === "block" && styles.blockEventText,
         ]}
       >
@@ -387,7 +409,13 @@ function TimelineEvent({
 
   if (!appointment || !onPressAppointment) {
     return (
-      <View style={[styles.event, styles.appointmentEvent, { height, top }]}>
+      <View
+        style={[
+          styles.event,
+          appointmentCardStyles[visualState ?? "upcoming"],
+          { height, top },
+        ]}
+      >
         {content}
       </View>
     );
@@ -400,9 +428,7 @@ function TimelineEvent({
       onPress={() => onPressAppointment(appointment)}
       style={({ pressed }) => [
         styles.event,
-        styles.appointmentEvent,
-        appointment.source === "public_booking" &&
-          styles.onlineAppointmentEvent,
+        appointmentCardStyles[visualState ?? "upcoming"],
         { height, top },
         pressed && styles.eventPressed,
       ]}
@@ -413,14 +439,6 @@ function TimelineEvent({
 }
 
 const styles = StyleSheet.create({
-  appointmentEvent: {
-    backgroundColor: colors.accentSoft,
-    borderLeftColor: colors.accent,
-  },
-  onlineAppointmentEvent: {
-    backgroundColor: colors.scheduleOnlineSoft,
-    borderLeftColor: colors.scheduleOnline,
-  },
   blockEvent: {
     backgroundColor: colors.dangerSoft,
     borderLeftColor: colors.danger,
