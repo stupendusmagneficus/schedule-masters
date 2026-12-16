@@ -509,6 +509,10 @@ export type MessageKey =
   | "mobile.manualBookingService"
   | "mobile.manualBookingServices"
   | "mobile.manualBookingAddService"
+  | "mobile.manualBookingSummaryTime"
+  | "mobile.manualBookingSummaryPhone"
+  | "mobile.manualBookingSummaryClient"
+  | "mobile.manualBookingChooseService"
   | "mobile.manualBookingMoveServiceUp"
   | "mobile.manualBookingMoveServiceDown"
   | "mobile.manualBookingRemoveService"
@@ -1071,7 +1075,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.setupShareLink": "Отправить ссылку клиентам",
     "workspace.serviceExamplePlaceholder": "Например, маникюр с покрытием",
     "workspace.nameExamplePlaceholder": "Например, Анна Новак или Studio Anna",
-    "mobile.description": "Мобильное приложение мастера готово к работе.",
+    "mobile.description": "Записи, клиенты и онлайн-запись в одном приложении.",
     "mobile.demoMode": "Демо-режим",
     "mobile.pushPrimerLater": "Не сейчас",
     "mobile.pushPrimerEnable": "Включить уведомления",
@@ -1486,6 +1490,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingService": "Услуги",
     "mobile.manualBookingServices": "Услуги *",
     "mobile.manualBookingAddService": "Добавить услугу",
+    "mobile.manualBookingSummaryTime": "Время",
+    "mobile.manualBookingSummaryPhone": "Телефон",
+    "mobile.manualBookingSummaryClient": "Клиент",
+    "mobile.manualBookingChooseService": "Выбрать услугу",
     "mobile.manualBookingMoveServiceUp": "Переместить услугу выше",
     "mobile.manualBookingMoveServiceDown": "Переместить услугу ниже",
     "mobile.manualBookingRemoveService": "Убрать услугу",
@@ -2114,7 +2122,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.serviceExamplePlaceholder": "Například manikúra s gel lakem",
     "workspace.nameExamplePlaceholder":
       "Například Anna Nováková nebo Studio Anna",
-    "mobile.description": "Mobilní aplikace pro mistra je připravena.",
+    "mobile.description":
+      "Rezervace, klienti a online objednávky v jedné aplikaci.",
     "mobile.demoMode": "Demo režim",
     "mobile.pushPrimerLater": "Teď ne",
     "mobile.pushPrimerEnable": "Zapnout upozornění",
@@ -2529,6 +2538,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingService": "Služby",
     "mobile.manualBookingServices": "Služby *",
     "mobile.manualBookingAddService": "Přidat službu",
+    "mobile.manualBookingSummaryTime": "Čas",
+    "mobile.manualBookingSummaryPhone": "Telefon",
+    "mobile.manualBookingSummaryClient": "Klient",
+    "mobile.manualBookingChooseService": "Vybrat službu",
     "mobile.manualBookingMoveServiceUp": "Posunout službu výše",
     "mobile.manualBookingMoveServiceDown": "Posunout službu níže",
     "mobile.manualBookingRemoveService": "Odebrat službu",
@@ -3154,7 +3167,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "workspace.serviceExamplePlaceholder": "For example, gel manicure",
     "workspace.nameExamplePlaceholder":
       "For example, Anna Novak or Studio Anna",
-    "mobile.description": "The master mobile app is ready.",
+    "mobile.description": "Bookings, clients and online booking in one app.",
     "mobile.demoMode": "Demo mode",
     "mobile.pushPrimerLater": "Not now",
     "mobile.pushPrimerEnable": "Turn on notifications",
@@ -3569,6 +3582,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingService": "Services",
     "mobile.manualBookingServices": "Services *",
     "mobile.manualBookingAddService": "Add service",
+    "mobile.manualBookingSummaryTime": "Time",
+    "mobile.manualBookingSummaryPhone": "Phone",
+    "mobile.manualBookingSummaryClient": "Client",
+    "mobile.manualBookingChooseService": "Choose service",
     "mobile.manualBookingMoveServiceUp": "Move service up",
     "mobile.manualBookingMoveServiceDown": "Move service down",
     "mobile.manualBookingRemoveService": "Remove service",

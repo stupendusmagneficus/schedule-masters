@@ -251,7 +251,7 @@ test("master manages bookings and a working day with a real backend", async ({
     await expect(masterPage.getByRole("dialog")).toHaveCount(0);
     await openNewBookingFromSlot(masterPage, "08:00");
     // No service is preselected; the master picks both.
-    await masterPage.getByRole("button", { name: /Add service/ }).click();
+    await masterPage.getByRole("button", { name: /Choose service/ }).click();
     await masterPage
       .getByRole("button", { name: /Manicure/ })
       .last()
@@ -458,7 +458,7 @@ test("master manages bookings and a working day with a real backend", async ({
       ),
     ).toBe(true);
     await openNewBookingFromSlot(masterPage, "10:00");
-    await masterPage.getByRole("button", { name: /Add service/ }).click();
+    await masterPage.getByRole("button", { name: /Choose service/ }).click();
     await masterPage
       .getByRole("button", { name: /Manicure/ })
       .last()

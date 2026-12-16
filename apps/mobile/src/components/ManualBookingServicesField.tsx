@@ -173,7 +173,11 @@ export function ManualBookingServicesField({
         >
           <MaterialCommunityIcons color={colors.accent} name="plus" size={20} />
           <Text style={styles.addButtonText}>
-            {t("mobile.manualBookingAddService")}
+            {t(
+              selectedServices.length
+                ? "mobile.manualBookingAddService"
+                : "mobile.manualBookingChooseService",
+            )}
           </Text>
         </Pressable>
       </View>
@@ -252,28 +256,32 @@ export function ManualBookingServicesField({
                 ) : null}
               </View>
               <View style={styles.rowActions}>
-                <IconAction
-                  disabled={index === 0}
-                  label={t("mobile.manualBookingMoveServiceUp")}
-                  name="arrow-up"
-                  quiet
-                  onPress={() =>
-                    onChange(
-                      moveManualBookingService(serviceIds, service.id, -1),
-                    )
-                  }
-                />
-                <IconAction
-                  disabled={index === selectedServices.length - 1}
-                  label={t("mobile.manualBookingMoveServiceDown")}
-                  name="arrow-down"
-                  quiet
-                  onPress={() =>
-                    onChange(
-                      moveManualBookingService(serviceIds, service.id, 1),
-                    )
-                  }
-                />
+                {selectedServices.length > 1 ? (
+                  <>
+                    <IconAction
+                      disabled={index === 0}
+                      label={t("mobile.manualBookingMoveServiceUp")}
+                      name="arrow-up"
+                      quiet
+                      onPress={() =>
+                        onChange(
+                          moveManualBookingService(serviceIds, service.id, -1),
+                        )
+                      }
+                    />
+                    <IconAction
+                      disabled={index === selectedServices.length - 1}
+                      label={t("mobile.manualBookingMoveServiceDown")}
+                      name="arrow-down"
+                      quiet
+                      onPress={() =>
+                        onChange(
+                          moveManualBookingService(serviceIds, service.id, 1),
+                        )
+                      }
+                    />
+                  </>
+                ) : null}
                 <IconAction
                   label={t("mobile.manualBookingRemoveService")}
                   name="close"
@@ -377,7 +385,7 @@ export function ManualBookingServicesField({
             {groupedServices.length ? (
               groupedServices.map(([group, items]) => (
                 <View key={group} style={styles.group}>
-                  {category === null ? (
+                  {category === null && groupedServices.length > 1 ? (
                     <Text style={styles.categoryHeading}>{group}</Text>
                   ) : null}
                   {items.map((service) => {

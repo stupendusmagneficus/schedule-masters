@@ -9,14 +9,34 @@ vi.mock("../../lib/platformStorage", () => ({
 
 import {
   loadLocalePreference,
+  localeFromDeviceTag,
   localePreferenceStorageKey,
   saveLocalePreference,
 } from "./localePreference";
 
+describe("locale from the phone language", () => {
+  it.each([
+    ["cs-CZ", "cz"],
+    ["sk-SK", "sk"],
+    ["ru-RU", "ru"],
+    ["uk_UA", "uk"],
+    ["en-US", "cz"],
+    [undefined, "cz"],
+  ] as const)("maps %s to %s", (tag, locale) => {
+    expect(localeFromDeviceTag(tag)).toBe(locale);
+  });
+
+  it("uses the phone language when nothing is saved", async () => {
+    await expect(
+      loadLocalePreference({ getItem: () => null, setItem: () => {} }, "ru-RU"),
+    ).resolves.toBe("ru");
+  });
+});
+
 describe("locale preference", () => {
   it("keeps Czech as the default when there is no saved selection", async () => {
     await expect(
-      loadLocalePreference({ getItem: () => null, setItem: () => {} }),
+      loadLocalePreference({ getItem: () => null, setItem: () => {} }, "en-US"),
     ).resolves.toBe("cz");
   });
 

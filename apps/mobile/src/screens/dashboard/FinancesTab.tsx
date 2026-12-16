@@ -29,6 +29,7 @@ import {
 import type { WeeklyPaidAmount } from "../../features/finance/financeReport";
 import { formatAmountsByCurrency } from "../../features/finance/formatAmountsByCurrency";
 import { useFinanceData } from "../../features/finance/useFinanceData";
+import { capitalizeFirstLetter } from "../../features/services/serviceCatalog";
 import { spacing } from "../../theme/spacing";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
@@ -80,11 +81,12 @@ function FinancesTabView({
     workspaceId: workspace.id,
   });
   const report = financeData.report;
-  const monthLabel = formatDate(new Date(`${month}T12:00:00.000Z`), locale, {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  // Month name and year apart: Russian adds " г." to "month year", which
+  // the capitalize style turned into "Декабрь 2026 Г.".
+  const monthDate = new Date(`${month}T12:00:00.000Z`);
+  const monthLabel = `${capitalizeFirstLetter(
+    formatDate(monthDate, locale, { month: "long", timeZone: "UTC" }),
+  )} ${monthDate.getUTCFullYear()}`;
   const expectedAmounts = formatAmountsByCurrency(
     report?.expectedByCurrency ?? {},
     locale,
@@ -542,7 +544,6 @@ const styles = StyleSheet.create({
     color: colors.primaryText,
     flex: 1,
     textAlign: "center",
-    textTransform: "capitalize",
   },
   monthSelector: { alignItems: "center", flexDirection: "row", gap: 12 },
   periodMode: {

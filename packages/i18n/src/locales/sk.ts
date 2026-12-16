@@ -192,7 +192,8 @@ export const slovakMessages: Messages = {
   "workspace.serviceExamplePlaceholder": "Napríklad manikúra s gél lakom",
   "workspace.nameExamplePlaceholder":
     "Napríklad Anna Nováková alebo Studio Anna",
-  "mobile.description": "Mobilná aplikácia pre majstra je pripravená.",
+  "mobile.description":
+    "Rezervácie, klienti a online objednávky v jednej aplikácii.",
   "mobile.demoMode": "Ukážkový režim",
   "mobile.pushPrimerLater": "Teraz nie",
   "mobile.pushPrimerEnable": "Zapnúť upozornenia",
@@ -607,6 +608,10 @@ export const slovakMessages: Messages = {
   "mobile.manualBookingService": "Služby",
   "mobile.manualBookingServices": "Služby *",
   "mobile.manualBookingAddService": "Pridať službu",
+  "mobile.manualBookingSummaryTime": "Čas",
+  "mobile.manualBookingSummaryPhone": "Telefón",
+  "mobile.manualBookingSummaryClient": "Klient",
+  "mobile.manualBookingChooseService": "Vybrať službu",
   "mobile.manualBookingMoveServiceUp": "Posunúť službu vyššie",
   "mobile.manualBookingMoveServiceDown": "Posunúť službu nižšie",
   "mobile.manualBookingRemoveService": "Odobrať službu",
