@@ -75,7 +75,6 @@ type AppointmentDetailsModalProps = {
   readonly onRetryCustomerContact: () => void;
   readonly onCallCustomer: () => void;
   readonly onTextCustomer: () => void;
-  readonly onShare?: (customerConsentConfirmed: boolean) => Promise<boolean>;
   readonly t: (key: MessageKey) => string;
   readonly timezone: string;
   readonly visible: boolean;
@@ -111,13 +110,8 @@ export function AppointmentDetailsModal({
   onTextCustomer,
   t,
   timezone,
-  onShare,
   visible,
 }: AppointmentDetailsModalProps) {
-  const [consentConfirmed, setConsentConfirmed] = useState(false);
-  const [shareState, setShareState] = useState<"idle" | "opened" | "failed">(
-    "idle",
-  );
   const discount = appointment ? getAppointmentDiscount(appointment) : null;
   const [noteDraft, setNoteDraft] = useState(appointment?.master_note ?? "");
   const [noteMessage, setNoteMessage] = useState<string | null>(null);
@@ -585,66 +579,6 @@ export function AppointmentDetailsModal({
             ) : null}
 
             {emailStatus}
-            {onShare && actions.length ? (
-              <InfoCard>
-                <Text style={styles.sectionTitle}>
-                  {t("mobile.shareAppointment")}
-                </Text>
-                <Pressable
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: consentConfirmed }}
-                  onPress={() => setConsentConfirmed((value) => !value)}
-                  style={styles.consentRow}
-                >
-                  <View
-                    style={[
-                      styles.checkbox,
-                      consentConfirmed && styles.checkboxChecked,
-                    ]}
-                  >
-                    {consentConfirmed ? (
-                      <Text style={styles.checkmark}>✓</Text>
-                    ) : null}
-                  </View>
-                  <Text style={styles.helper}>{t("mobile.shareConsent")}</Text>
-                </Pressable>
-                <ActionButton
-                  disabled={isSaving}
-                  label={t("mobile.shareAppointment")}
-                  loading={isSaving}
-                  onPress={async () => {
-                    if (!consentConfirmed) {
-                      setShareState("failed");
-                      return;
-                    }
-                    setShareState(
-                      (await onShare(consentConfirmed)) ? "opened" : "failed",
-                    );
-                  }}
-                  variant="secondary"
-                />
-                {shareState !== "idle" ? (
-                  <Text
-                    accessibilityRole={
-                      shareState === "failed" ? "alert" : undefined
-                    }
-                    style={
-                      shareState === "failed" ? styles.error : styles.helper
-                    }
-                  >
-                    {shareState === "failed"
-                      ? consentConfirmed
-                        ? t("mobile.shareSheetFailed")
-                        : t("mobile.shareConsentRequired")
-                      : t("mobile.shareSheetOpened")}
-                  </Text>
-                ) : (
-                  <Text style={styles.helper}>
-                    {t("mobile.shareManualDelivery")}
-                  </Text>
-                )}
-              </InfoCard>
-            ) : null}
           </>
         ) : null}
       </ScrollView>
@@ -678,27 +612,6 @@ function DetailRow({
 const styles = StyleSheet.create({
   actions: { gap: 10 },
   content: { gap: 16, padding: 16, paddingBottom: 32 },
-  checkbox: {
-    alignItems: "center",
-    borderColor: colors.border,
-    borderRadius: 5,
-    borderWidth: 1,
-    height: 24,
-    justifyContent: "center",
-    width: 24,
-  },
-  checkboxChecked: {
-    backgroundColor: colors.action,
-    borderColor: colors.action,
-  },
-  checkmark: { color: colors.actionText, fontWeight: "700" },
-  consentRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 12,
-    minHeight: 48,
-  },
   contactActions: { alignItems: "center", flexDirection: "row", gap: 4 },
   confirmationActions: { flexDirection: "row", gap: 10, marginTop: 12 },
   contactLoading: {

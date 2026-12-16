@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Linking, Share } from "react-native";
+import { Linking } from "react-native";
 import { AppointmentDetailsModal } from "../../components/AppointmentDetailsModal";
 import { BookingRequestsModal } from "../../components/BookingRequestsModal";
 import { FreeSlotsModal } from "../../components/FreeSlotsModal";
@@ -17,7 +17,6 @@ import { NewBookingNotice } from "../../components/NewBookingNotice";
 import { RescheduleAppointmentModal } from "../../components/RescheduleAppointmentModal";
 import { WaitingListMatchesModal } from "../../components/WaitingListMatchesModal";
 import { WaitingListModal } from "../../components/WaitingListModal";
-import { mobileEnv } from "../../config/env";
 import type { DemoData } from "../../demo/types";
 import {
   type AppointmentStatus,
@@ -41,10 +40,6 @@ import {
   voidMasterAppointmentPayment,
 } from "../../features/finance/appointmentPayments";
 import { AppointmentEmailStatusPanel } from "../../features/notifications/AppointmentEmailStatusPanel";
-import {
-  createCustomerAppointmentLink,
-  recordCustomerLinkShare,
-} from "../../features/notifications/customerAppointmentLink";
 import type { useWaitingList } from "../../features/waitingList/useWaitingList";
 import {
   listMasterWaitingListMatches,
@@ -54,7 +49,6 @@ import {
 } from "../../features/waitingList/waitingList";
 import { analytics, analyticsEvents } from "../../lib/analytics";
 import type { Service, Workspace } from "../../types";
-import { buildAppointmentManagementUrl } from "../../utils/bookingUrl";
 import type { Translate } from "./types";
 
 /**
@@ -554,48 +548,6 @@ export const DashboardModals = forwardRef<
     }
   }
 
-  async function shareAppointmentLink(consentConfirmed: boolean) {
-    if (!client || !selectedAppointment) return false;
-
-    setUpdatingAppointment(true);
-    try {
-      const { token } = await createCustomerAppointmentLink(
-        client,
-        selectedAppointment.id,
-        consentConfirmed,
-      );
-      const url = buildAppointmentManagementUrl(mobileEnv.bookingWebUrl, token);
-      try {
-        await Share.share({
-          message: url,
-          title: t("mobile.shareAppointment"),
-          url,
-        });
-      } catch {
-        await recordCustomerLinkShare(
-          client,
-          selectedAppointment.id,
-          "share_sheet_failed",
-        );
-        return false;
-      }
-      try {
-        await recordCustomerLinkShare(
-          client,
-          selectedAppointment.id,
-          "share_sheet_opened",
-        );
-      } catch {
-        // The sheet result is not delivery confirmation, so keep the truthful UI state.
-      }
-      return true;
-    } catch {
-      return false;
-    } finally {
-      setUpdatingAppointment(false);
-    }
-  }
-
   // Runs after the free-slots modal is fully gone: iOS cannot present the
   // booking modal while another modal is still being dismissed.
   function openPendingBooking() {
@@ -762,7 +714,6 @@ export const DashboardModals = forwardRef<
         onRetryCustomerContact={customerPhone.retry}
         onCallCustomer={() => void openCustomerPhoneAction("call")}
         onTextCustomer={() => void openCustomerPhoneAction("sms")}
-        onShare={client ? shareAppointmentLink : undefined}
         t={t}
         timezone={workspace.timezone}
         visible={Boolean(selectedAppointment)}
