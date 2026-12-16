@@ -45,6 +45,7 @@ import {
   appointmentCardStyles,
   appointmentDetailStyles,
   appointmentTitleStyles,
+  getSourceBarStyle,
 } from "./appointmentVisualStyles";
 import { CalendarEventLegend } from "./CalendarEventLegend";
 
@@ -414,6 +415,7 @@ function TimelineEvent({
         style={[
           styles.event,
           appointmentCardStyles[visualState ?? "upcoming"],
+          getSourceBarStyle(appointment?.source),
           { height, top },
         ]}
       >
@@ -434,6 +436,7 @@ function TimelineEvent({
       style={({ pressed }) => [
         styles.event,
         appointmentCardStyles[visualState ?? "upcoming"],
+        getSourceBarStyle(appointment?.source),
         { height, top },
         pressed && styles.eventPressed,
       ]}
@@ -446,7 +449,7 @@ function TimelineEvent({
 const styles = StyleSheet.create({
   blockEvent: {
     backgroundColor: colors.dangerSoft,
-    borderLeftColor: colors.danger,
+    borderTopColor: colors.danger,
   },
   blockEventText: { color: colors.danger },
   closedState: {
@@ -495,7 +498,7 @@ const styles = StyleSheet.create({
     top: 8,
   },
   event: {
-    borderLeftWidth: 4,
+    borderTopWidth: 4,
     left: infoCardPadding + 58,
     paddingHorizontal: 10,
     paddingVertical: 6,

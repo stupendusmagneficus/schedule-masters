@@ -4,7 +4,10 @@ import { StyleSheet, Text, View } from "react-native";
 import type { AppointmentVisualState } from "../../features/calendar/appointmentVisualState";
 import { colors } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
-import { appointmentCardStyles } from "./appointmentVisualStyles";
+import {
+  appointmentCardStyles,
+  getSourceBarStyle,
+} from "./appointmentVisualStyles";
 
 export function CalendarEventLegend({
   t,
@@ -13,17 +16,48 @@ export function CalendarEventLegend({
 }) {
   return (
     <View accessibilityRole="summary" style={styles.root}>
-      <LegendItem label={t("mobile.calendarManualBooking")} state="upcoming" />
-      <LegendItem label={t("mobile.calendarOnlineBooking")} state="online" />
-      <LegendItem label={t("mobile.pending")} state="pending" />
-      <LegendItem label={t("mobile.calendarStateNow")} state="inProgress" />
-      <LegendItem label={t("mobile.calendarStateUnclosed")} state="unclosed" />
-      <LegendItem label={t("mobile.statusCompleted")} state="completed" />
-      <LegendItem label={t("mobile.statusNoShow")} state="noShow" />
-      <View style={styles.item}>
-        <View style={[styles.swatch, styles.breakSwatch]} />
-        <Text style={styles.label}>{t("mobile.calendarBreak")}</Text>
+      {/* Top bar: who booked. */}
+      <View style={styles.row}>
+        <SourceItem
+          label={t("mobile.calendarManualBooking")}
+          source="master_created"
+        />
+        <SourceItem
+          label={t("mobile.calendarOnlineBooking")}
+          source="public_booking"
+        />
       </View>
+      {/* Fill: where the visit stands. */}
+      <View style={styles.row}>
+        <LegendItem label={t("mobile.confirmed")} state="upcoming" />
+        <LegendItem label={t("mobile.pending")} state="pending" />
+        <LegendItem label={t("mobile.calendarStateNow")} state="inProgress" />
+        <LegendItem
+          label={t("mobile.calendarStateUnclosed")}
+          state="unclosed"
+        />
+        <LegendItem label={t("mobile.statusCompleted")} state="completed" />
+        <LegendItem label={t("mobile.statusNoShow")} state="noShow" />
+        <View style={styles.item}>
+          <View style={[styles.swatch, styles.breakSwatch]} />
+          <Text style={styles.label}>{t("mobile.calendarBreak")}</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function SourceItem({
+  label,
+  source,
+}: {
+  readonly label: string;
+  readonly source: "master_created" | "public_booking";
+}) {
+  return (
+    <View style={styles.item}>
+      <View style={[styles.sourceSwatch, getSourceBarStyle(source)]} />
+      <Text style={styles.label}>{label}</Text>
     </View>
   );
 }
@@ -46,17 +80,26 @@ function LegendItem({
 const styles = StyleSheet.create({
   item: { alignItems: "center", flexDirection: "row", gap: 6 },
   label: { ...typography.caption, color: colors.secondaryText },
-  root: {
+  root: { gap: 8, marginTop: 12 },
+  row: {
     columnGap: 12,
     flexDirection: "row",
     flexWrap: "wrap",
-    marginTop: 12,
     rowGap: 6,
   },
   breakSwatch: {
     backgroundColor: colors.dangerSoft,
-    borderLeftColor: colors.danger,
+    borderTopColor: colors.danger,
+    borderTopWidth: 3,
   },
-  // A tiny calendar card: the fill and the left edge it uses in the grid.
-  swatch: { borderLeftWidth: 3, borderRadius: 2, height: 12, width: 14 },
+  // The thick top bar of a calendar card, on a neutral card.
+  sourceSwatch: {
+    backgroundColor: colors.subtleSurface,
+    borderRadius: 2,
+    borderTopWidth: 4,
+    height: 12,
+    width: 14,
+  },
+  // A tiny calendar card in its fill.
+  swatch: { borderRadius: 2, height: 12, width: 14 },
 });
