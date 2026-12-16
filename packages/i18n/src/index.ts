@@ -4164,6 +4164,13 @@ export function formatCompactDate(
   });
 }
 
+/**
+ * En spaces (U+2002) around the dash: a plain space next to "–" looked
+ * cramped in the week header, so the two dates now read as separate
+ * (pilot feedback 16.12).
+ */
+const compactRangeSeparator = "\u2002–\u2002";
+
 export function formatCompactDateRange(
   from: Date | number,
   to: Date | number,
@@ -4190,7 +4197,7 @@ export function formatCompactDateRange(
     });
   };
 
-  return `${format(fromDate)} – ${format(toDate)}`;
+  return `${format(fromDate)}${compactRangeSeparator}${format(toDate)}`;
 }
 
 export function formatAccessibleDate(

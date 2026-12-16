@@ -228,7 +228,7 @@ describe("compact date formatting", () => {
       { timeZone: "Europe/Prague" },
     );
 
-    expect(result).toBe("15. říj 2026 – 12. led 2027");
+    expect(result).toBe("15. říj 2026\u2002–\u200212. led 2027");
   });
 
   it("includes the year at both ends of a same-year range", () => {
@@ -239,7 +239,7 @@ describe("compact date formatting", () => {
       { timeZone: "Europe/Prague" },
     );
 
-    expect(result).toBe("Oct 13, 2026 – Oct 20, 2026");
+    expect(result).toBe("Oct 13, 2026\u2002–\u2002Oct 20, 2026");
   });
 
   it("provides a full date label for assistive technology", () => {
