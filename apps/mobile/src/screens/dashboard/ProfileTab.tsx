@@ -2,11 +2,12 @@ import MaterialCommunityIcons from "@react-native-vector-icons/material-design-i
 import type { Database } from "@schedule-app/api";
 import { formatDuration } from "@schedule-app/i18n";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { ActionButton } from "../../components/ActionButton";
 import { DashboardPageHeader } from "../../components/DashboardPageHeader";
 import { DeleteAccountCard } from "../../components/DeleteAccountCard";
+import { EetSettingsModal } from "../../components/EetSettingsModal";
 import { InfoCard } from "../../components/InfoCard";
 import { LocalePicker } from "../../components/LocalePicker";
 import { PublicPageModal } from "../../components/PublicPageModal";
@@ -17,6 +18,10 @@ import {
   SettingsToggleRow,
 } from "../../components/SettingsList";
 import { WorkspaceSettingsModal } from "../../components/WorkspaceSettingsModal";
+import {
+  type EetSettings,
+  getEetSettings,
+} from "../../features/eet/eetSettings";
 import type { NotificationsRowState } from "../../features/notifications/masterPushState";
 import {
   defaultMasterPushPreferences,
@@ -70,6 +75,8 @@ export function ProfileTab({
     useState(false);
   const [isPublicPageVisible, setPublicPageVisible] = useState(false);
   const [shareFailed, setShareFailed] = useState(false);
+  const [isEetVisible, setEetVisible] = useState(false);
+  const [eetSettings, setEetSettings] = useState<EetSettings | null>(null);
   const workingHours = summarizeWorkingHours(
     workspace.availabilityRules,
     locale,
@@ -103,6 +110,20 @@ export function ProfileTab({
   const openWorkspaceSettings = canEditWorkspace
     ? () => setWorkspaceSettingsVisible(true)
     : undefined;
+
+  useEffect(() => {
+    if (!client || !canManageWorkspace) return;
+    let active = true;
+    getEetSettings(client, workspace.id)
+      .then((settings) => {
+        if (active) setEetSettings(settings);
+      })
+      // A failed load leaves the row "Off"; opening it shows an empty form.
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [client, canManageWorkspace, workspace.id]);
 
   const openPublicPage = canEditWorkspace
     ? () => setPublicPageVisible(true)
@@ -216,6 +237,13 @@ export function ProfileTab({
           onPress={openPublicPage}
           value={summarizePublicPage(workspace) || t("workspace.publicNotSet")}
         />
+        <SettingsRow
+          icon="cash-register"
+          label={t("mobile.eetRow")}
+          onPress={canEditWorkspace ? () => setEetVisible(true) : undefined}
+          value={eetSettings?.enabled ? t("mobile.eetOn") : t("mobile.eetOff")}
+          valueTone={eetSettings?.enabled ? "accent" : "default"}
+        />
       </SettingsGroup>
 
       {notificationsState !== "unavailable" ? (
@@ -305,6 +333,18 @@ export function ProfileTab({
           t={t}
           visible={isPublicPageVisible}
           workspace={workspace}
+        />
+      ) : null}
+      {canEditWorkspace && client ? (
+        <EetSettingsModal
+          client={client}
+          locale={locale}
+          onClose={() => setEetVisible(false)}
+          onSaved={setEetSettings}
+          settings={eetSettings}
+          t={t}
+          visible={isEetVisible}
+          workspaceId={workspace.id}
         />
       ) : null}
     </View>

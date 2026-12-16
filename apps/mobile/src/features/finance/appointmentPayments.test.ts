@@ -14,6 +14,7 @@ const cash = {
   method: "cash",
   paidAt: "2026-12-15T10:00:00+00:00",
   voidsPaymentId: null,
+  eet: null,
 };
 
 describe("appointment payments", () => {
@@ -33,6 +34,17 @@ describe("appointment payments", () => {
     ).toThrow();
     expect(() => parsePaymentChange({ payment: cash })).toThrow();
     expect(() => parsePaymentList({})).toThrow();
+  });
+
+  it("reads the EET state of a registered payment", () => {
+    const [payment] = parsePaymentList([
+      { ...cash, eet: { status: "confirmed", pok: "abc-ff", errorCode: null } },
+    ]);
+    expect(payment.eet).toEqual({
+      errorCode: null,
+      pok: "abc-ff",
+      status: "confirmed",
+    });
   });
 
   it("lists positive payments and marks the cancelled ones", () => {

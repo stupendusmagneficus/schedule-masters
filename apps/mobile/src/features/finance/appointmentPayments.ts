@@ -15,6 +15,12 @@ export const selectablePaymentMethods = [
 
 export type SelectablePaymentMethod = (typeof selectablePaymentMethods)[number];
 
+export type PaymentEet = {
+  readonly status: "pending" | "processing" | "confirmed" | "rejected";
+  readonly pok: string | null;
+  readonly errorCode: number | null;
+};
+
 export type AppointmentPayment = {
   readonly id: string;
   readonly appointmentId: string;
@@ -23,7 +29,27 @@ export type AppointmentPayment = {
   readonly method: PaymentMethod;
   readonly paidAt: string;
   readonly voidsPaymentId: string | null;
+  /** EET registration of this row, null when it is not registered. */
+  readonly eet: PaymentEet | null;
 };
+
+const eetStatuses: readonly PaymentEet["status"][] = [
+  "pending",
+  "processing",
+  "confirmed",
+  "rejected",
+];
+
+function parseEet(value: unknown): PaymentEet | null {
+  if (!isRecord(value)) return null;
+  const { status, pok, errorCode } = value;
+  if (!eetStatuses.includes(status as PaymentEet["status"])) return null;
+  return {
+    errorCode: typeof errorCode === "number" ? errorCode : null,
+    pok: typeof pok === "string" ? pok : null,
+    status: status as PaymentEet["status"],
+  };
+}
 
 export type PaymentChange = {
   readonly payment: AppointmentPayment;
@@ -76,6 +102,7 @@ function parsePayment(value: unknown): AppointmentPayment {
     method: method as PaymentMethod,
     paidAt,
     voidsPaymentId,
+    eet: parseEet(value.eet),
   };
 }
 
