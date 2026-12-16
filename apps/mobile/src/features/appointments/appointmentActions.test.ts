@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { getAppointmentStatusActions } from "./appointmentActions";
+import {
+  getAppointmentStatusActions,
+  hasAppointmentStarted,
+} from "./appointmentActions";
 
 const translate = (key: string) => key;
 
@@ -48,5 +51,22 @@ describe("appointment status actions", () => {
     expect(
       getAppointmentStatusActions("cancelled_by_customer", translate),
     ).toHaveLength(0);
+  });
+});
+
+describe("closing a visit before it starts", () => {
+  it("offers only cancellation while a confirmed visit has not started", () => {
+    expect(
+      getAppointmentStatusActions("confirmed", translate, false).map(
+        (action) => action.status,
+      ),
+    ).toEqual(["cancelled_by_master"]);
+  });
+
+  it("knows when a visit has started", () => {
+    const now = new Date("2026-12-16T10:00:00Z");
+    expect(hasAppointmentStarted("2026-12-16T09:59:00Z", now)).toBe(true);
+    expect(hasAppointmentStarted("2026-12-16T10:00:00Z", now)).toBe(true);
+    expect(hasAppointmentStarted("2026-12-16T10:30:00Z", now)).toBe(false);
   });
 });

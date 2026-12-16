@@ -13,9 +13,18 @@ export type AppointmentStatusAction = {
   readonly variant: AppointmentActionVariant;
 };
 
+/**
+ * A visit can be closed (done or no-show) only once it has started, so a
+ * master cannot close tomorrow's visit by mistake: the status cannot go back.
+ */
+export function hasAppointmentStarted(startsAt: string, now: Date): boolean {
+  return new Date(startsAt).getTime() <= now.getTime();
+}
+
 export function getAppointmentStatusActions(
   status: AppointmentStatus,
   t: (key: MessageKey) => string,
+  hasStarted = true,
 ): readonly AppointmentStatusAction[] {
   switch (status) {
     case "pending":
@@ -32,6 +41,15 @@ export function getAppointmentStatusActions(
         },
       ];
     case "confirmed":
+      if (!hasStarted) {
+        return [
+          {
+            label: t("mobile.cancelBooking"),
+            status: "cancelled_by_master",
+            variant: "destructive",
+          },
+        ];
+      }
       return [
         {
           label: t("mobile.completeBooking"),

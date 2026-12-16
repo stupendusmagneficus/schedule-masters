@@ -59,14 +59,35 @@ test("master records a payment and sees it in Finances", async ({
     const workingHours = await admin.from("availability_rules").insert({
       workspace_id: workspaceId,
       day_of_week: new Date(`${today}T12:00:00Z`).getUTCDay() || 7,
-      start_local_time: "08:00",
-      end_local_time: "20:00",
+      start_local_time: "00:00",
+      end_local_time: "23:45",
       valid_from: today,
     });
     expect(workingHours.error).toBeNull();
 
-    const startsAt = `${today}T10:00:00Z`;
-    const endsAt = `${today}T11:00:00Z`;
+    // A visit can be closed only once it has started: put it just before now,
+    // but never before today's midnight in Prague so it stays on today's grid.
+    const pragueOffset =
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: "Europe/Prague",
+        timeZoneName: "shortOffset",
+      })
+        .formatToParts(new Date())
+        .find((part) => part.type === "timeZoneName")
+        ?.value.replace("GMT", "") ?? "+1";
+    const pragueMidnight = new Date(
+      `${today}T00:00:00${pragueOffset.startsWith("-") ? "-" : "+"}${pragueOffset
+        .replace(/^[+-]/, "")
+        .padStart(2, "0")}:00`,
+    );
+    const start = new Date(
+      Math.max(
+        Math.floor((Date.now() - 30 * 60_000) / (15 * 60_000)) * 15 * 60_000,
+        pragueMidnight.getTime(),
+      ),
+    );
+    const startsAt = start.toISOString();
+    const endsAt = new Date(start.getTime() + 60 * 60_000).toISOString();
     const appointment = await admin.from("appointments").insert({
       workspace_id: workspaceId,
       customer_id: customerId,
@@ -107,7 +128,7 @@ test("master records a payment and sees it in Finances", async ({
       .click();
     await masterPage.getByRole("button", { name: /Payment customer/ }).click();
     await masterPage
-      .getByRole("button", { name: "Complete booking", exact: true })
+      .getByRole("button", { name: "Visit done", exact: true })
       .click();
     const paymentAmount = 375;
     await masterPage
