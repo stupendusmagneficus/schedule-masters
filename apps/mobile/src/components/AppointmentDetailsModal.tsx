@@ -20,6 +20,7 @@ import {
   getAppointmentStatusActions,
   hasAppointmentStarted,
 } from "../features/appointments/appointmentActions";
+import { shouldShowAppointmentStatus } from "../features/appointments/appointmentStatusVisibility";
 import {
   formatDiscountPercent,
   getAppointmentDiscount,
@@ -269,10 +270,12 @@ export function AppointmentDetailsModal({
                   <Text style={styles.serviceName}>
                     {appointment.service_name}
                   </Text>
-                  <AppointmentStatusBadge
-                    label={getAppointmentStatusLabel(appointment.status, t)}
-                    status={appointment.status}
-                  />
+                  {shouldShowAppointmentStatus(appointment) ? (
+                    <AppointmentStatusBadge
+                      label={getAppointmentStatusLabel(appointment.status, t)}
+                      status={appointment.status}
+                    />
+                  ) : null}
                 </View>
               </View>
               <View style={styles.details}>
