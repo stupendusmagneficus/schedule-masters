@@ -24,6 +24,7 @@ import {
   getAppointmentStatusLabel,
 } from "../../components/AppointmentStatusBadge";
 import { infoCardPadding } from "../../components/InfoCard";
+import { shouldShowAppointmentStatus } from "../../features/appointments/appointmentStatusVisibility";
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
 import type { PersonalBlock } from "../../features/availability/personalBlocks";
 import { getAppointmentVisualState } from "../../features/calendar/appointmentVisualState";
@@ -358,7 +359,7 @@ function TimelineEvent({
         >
           {event.title}
         </Text>
-        {appointment ? (
+        {appointment && shouldShowAppointmentStatus(appointment) ? (
           <AppointmentStatusBadge
             label={getAppointmentStatusLabel(appointment.status, t)}
             status={appointment.status}
@@ -423,7 +424,11 @@ function TimelineEvent({
 
   return (
     <Pressable
-      accessibilityLabel={`${appointment.customer_name}, ${appointmentSource}, ${getAppointmentStatusLabel(appointment.status, t)}`}
+      accessibilityLabel={
+        shouldShowAppointmentStatus(appointment)
+          ? `${appointment.customer_name}, ${appointmentSource}, ${getAppointmentStatusLabel(appointment.status, t)}`
+          : `${appointment.customer_name}, ${appointmentSource}`
+      }
       accessibilityRole="button"
       onPress={() => onPressAppointment(appointment)}
       style={({ pressed }) => [

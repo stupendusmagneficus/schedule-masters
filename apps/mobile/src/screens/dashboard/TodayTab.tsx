@@ -25,6 +25,7 @@ import { DashboardPageHeader } from "../../components/DashboardPageHeader";
 import { InfoCard } from "../../components/InfoCard";
 import { SummaryMetrics } from "../../components/SummaryMetrics";
 import type { DemoAppointment, DemoData } from "../../demo/types";
+import { shouldShowAppointmentStatus } from "../../features/appointments/appointmentStatusVisibility";
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
 import { getTodayCalendarDate } from "../../features/calendar/calendar";
 import {
@@ -608,6 +609,7 @@ function MasterAppointmentRow({
 }) {
   const status = appointment.status;
   const statusLabel = getAppointmentStatusLabel(status, t);
+  const showStatus = shouldShowAppointmentStatus(appointment);
   const initials = appointment.customer_name
     .split(/\s+/)
     .map((part) => part[0])
@@ -635,13 +637,19 @@ function MasterAppointmentRow({
           {formatDuration(appointment.duration_minutes, locale)}
         </Text>
       </View>
-      <AppointmentStatusBadge label={statusLabel} status={status} />
+      {showStatus ? (
+        <AppointmentStatusBadge label={statusLabel} status={status} />
+      ) : null}
     </View>
   );
 
   return onPress ? (
     <Pressable
-      accessibilityLabel={`${appointment.customer_name}, ${statusLabel}`}
+      accessibilityLabel={
+        showStatus
+          ? `${appointment.customer_name}, ${statusLabel}`
+          : appointment.customer_name
+      }
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [pressed && styles.pressed]}

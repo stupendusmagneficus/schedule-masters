@@ -8,6 +8,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { getAppointmentStatusLabel } from "../../components/AppointmentStatusBadge";
+import { shouldShowAppointmentStatus } from "../../features/appointments/appointmentStatusVisibility";
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
 import { canRescheduleAppointment } from "../../features/appointments/rescheduleAppointment";
 import type { PersonalBlock } from "../../features/availability/personalBlocks";
@@ -406,7 +407,23 @@ function WeekCalendarEventCard({
     : colors.danger;
   const accessibilityLabel =
     event.appointment && event.status
-      ? `${event.title}, ${event.subtitle}, ${t(event.appointment.source === "public_booking" ? "mobile.calendarOnlineBooking" : "mobile.calendarManualBooking")}, ${getAppointmentStatusLabel(event.status, t)}`
+      ? [
+          event.title,
+          event.subtitle,
+          t(
+            event.appointment.source === "public_booking"
+              ? "mobile.calendarOnlineBooking"
+              : "mobile.calendarManualBooking",
+          ),
+          shouldShowAppointmentStatus({
+            source: event.appointment.source,
+            status: event.status,
+          })
+            ? getAppointmentStatusLabel(event.status, t)
+            : null,
+        ]
+          .filter(Boolean)
+          .join(", ")
       : `${event.title}, ${event.subtitle || t("mobile.calendarBreak")}`;
   const content = (
     <>
