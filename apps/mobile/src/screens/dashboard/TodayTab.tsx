@@ -5,7 +5,7 @@ import {
   formatDuration,
   formatTime,
 } from "@schedule-app/i18n";
-import { memo, useRef, useState } from "react";
+import { memo, type ReactNode, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -69,6 +69,8 @@ type TodayTabProps = DashboardTabProps & {
   readonly onSelectAppointment?: (appointment: MasterAppointment) => void;
   readonly selectedDate: string;
   readonly workspace: Workspace;
+  /** Shown under the day summary, e.g. the first-steps checklist. */
+  readonly topCard?: ReactNode;
 };
 
 function TodayTabView({
@@ -96,6 +98,7 @@ function TodayTabView({
   hasActiveServices,
   selectedDate,
   t,
+  topCard,
   workspace,
 }: TodayTabProps) {
   const selectedDateValue = new Date(`${selectedDate}T12:00:00.000Z`);
@@ -260,6 +263,8 @@ function TodayTabView({
           ]}
         />
       ) : null}
+
+      {topCard}
 
       {hasBookingRequests ? bookingRequestsCard : null}
 
