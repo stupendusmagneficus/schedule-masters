@@ -1,6 +1,6 @@
 name: Pilot health
 
-# Hourly check of the hosted pilot: public booking page, booking email queue and
+# Hourly check of the hosted live project (GitHub environment production, Frankfurt): public booking page, booking email queue and
 # the daily data-retention job. A failed run is the alert: GitHub emails the
 # person who last changed this schedule (see docs/operations/pilot-health.md).
 
@@ -21,7 +21,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    environment: pilot
+    environment: production
     env:
       SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

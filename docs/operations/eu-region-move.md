@@ -45,7 +45,9 @@ becomes the test stand. Nothing paid is involved.
       `pilot`. `EXPO_PUBLIC_*` values are inlined in the JS bundle, so an OTA is
       enough; the app applies it on the second launch.
    5. Switch `db-backup.yml` and `pilot-health.yml` to the `production`
-      environment.
+      environment (done 16.12.2026). The London cron jobs were deactivated and
+      its Vault URLs renamed to `*_disabled_eu_move`; rename them back and
+      re-activate the jobs to roll back.
    6. Check: sign-in, Today, a booking from the app, a booking from the public
       page, the new-request push, payments, service translation.
 6. Keep London untouched for 7 days as the rollback (restore the old URL/key in
