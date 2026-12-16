@@ -1,4 +1,6 @@
-export const WEEK_CALENDAR_VISIBLE_SLOT_HEIGHT = 24;
+// Half an hour on the week grid. 30pt (was 24) with larger text, so bookings
+// are readable without pinch zoom (pilot feedback 16.12).
+export const WEEK_CALENDAR_VISIBLE_SLOT_HEIGHT = 30;
 const minimumTouchTargetHeight = 44;
 const minutesPerSlot = 30;
 
