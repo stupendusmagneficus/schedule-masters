@@ -4,22 +4,8 @@ import {
   formatDate,
   getDateTimeFormat,
 } from "@schedule-app/i18n";
-import {
-  type ReactNode,
-  type RefObject,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import {
-  Animated,
-  PanResponder,
-  Pressable,
-  type ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { getAppointmentStatusLabel } from "../../components/AppointmentStatusBadge";
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
@@ -36,6 +22,7 @@ import { colors } from "../../theme/tokens";
 import { CalendarEventLegend } from "./CalendarEventLegend";
 import { CalendarPeriodNavigation } from "./CalendarPeriodNavigation";
 import { CalendarWorkloadLegend } from "./CalendarWorkloadLegend";
+import { getWeekDragTarget, WEEK_DRAG_STEP_MINUTES } from "./weekCalendarDrag";
 import {
   groupWeekCalendarSlots,
   WEEK_CALENDAR_VISIBLE_SLOT_HEIGHT,
@@ -63,8 +50,11 @@ type WeekCalendarProps = {
   readonly onPressTime?: (date: string, minute: number) => void;
   readonly onPrevious: () => void;
   readonly onToday: () => void;
-  /** The page scroll view; it is frozen while a booking is dragged. */
-  readonly pageScrollRef?: RefObject<ScrollView | null>;
+  /**
+   * A booking drag started or ended. The page freezes its scroll through
+   * its `scrollEnabled` prop while a drag is active.
+   */
+  readonly onDragActiveChange?: (active: boolean) => void;
   readonly selectedDate: string;
   readonly t: (key: MessageKey) => string;
   readonly timezone: string;
@@ -83,24 +73,24 @@ export function WeekCalendar({
   onPressBlock,
   onPressDay,
   onPressTime,
+  onDragActiveChange,
   onPrevious,
   onToday,
-  pageScrollRef,
   selectedDate,
   t,
   timezone,
   weekLabel,
 }: WeekCalendarProps) {
   const [columnWidth, setColumnWidth] = useState(0);
-  const [draggingDate, setDraggingDate] = useState<string | null>(null);
-  const setPageScroll = (enabled: boolean) => {
-    // Freezes the page so the finger moves the booking, not the page (iOS).
-    try {
-      pageScrollRef?.current?.setNativeProps?.({ scrollEnabled: enabled });
-    } catch {
-      // Web has no native props; the page does not scroll on mouse drag.
-    }
-  };
+  // The lifted booking is drawn as a separate overlay above the columns.
+  // Nothing inside the touched column changes its z-order while the finger
+  // is down: on iOS (Fabric) a zIndex change re-inserts the native view and
+  // UIKit cancels the touch, which ended every drag right after it started.
+  const [drag, setDrag] = useState<WeekDragState | null>(null);
+  const dragActiveChange = useRef(onDragActiveChange);
+  dragActiveChange.current = onDragActiveChange;
+  // Leaving the week mid-drag must not leave the page frozen.
+  useEffect(() => () => dragActiveChange.current?.(false), []);
   const canDrag = Boolean(onMoveAppointment) && !disabled && columnWidth > 0;
   const todayDate = getTodayCalendarDate(timezone);
   const openDays = days.filter((day) => !day.isClosed);
@@ -226,7 +216,6 @@ export function WeekCalendar({
               style={[
                 styles.scheduleColumn,
                 day.isClosed && styles.closedColumn,
-                draggingDate === day.date && styles.draggingColumn,
               ]}
             >
               {timeSlotGroups.map((group) => (
@@ -277,12 +266,17 @@ export function WeekCalendar({
                     key={event.id}
                     locale={locale}
                     onDragEnd={() => {
-                      setDraggingDate(null);
-                      setPageScroll(true);
+                      setDrag(null);
+                      onDragActiveChange?.(false);
                     }}
-                    onDragStart={() => {
-                      setDraggingDate(day.date);
-                      setPageScroll(false);
+                    onDragMove={(target) =>
+                      setDrag((current) =>
+                        current ? { ...current, ...target } : current,
+                      )
+                    }
+                    onDragStart={(target) => {
+                      setDrag({ eventId: event.id, ...target });
+                      onDragActiveChange?.(true);
                     }}
                     onDrop={(date, minute) =>
                       onMoveAppointment(
@@ -322,6 +316,16 @@ export function WeekCalendar({
               )}
             </View>
           ))}
+          {drag ? (
+            <WeekDragPreview
+              columnWidth={columnWidth}
+              days={days}
+              drag={drag}
+              gridStartMinute={startMinute}
+              locale={locale}
+              timezone={timezone}
+            />
+          ) : null}
         </View>
       </View>
       <CalendarWorkloadLegend t={t} />
@@ -339,7 +343,6 @@ type DragProps = {
   readonly isDragging: boolean;
   readonly onLongPress: () => void;
   readonly onPressOut: () => void;
-  readonly targetLabel: string | null;
 };
 
 function WeekCalendarEventCard({
@@ -469,24 +472,84 @@ function WeekCalendarEventCard({
           ? styles.onlineAppointmentEvent
           : styles.appointmentEvent,
         dragProps ? styles.draggableEvent : { height, top },
-        dragProps && { height },
         pressed && !dragProps?.isDragging && styles.pressed,
         dragProps?.isDragging && styles.draggingEvent,
       ]}
     >
       {content}
-      {dragProps?.targetLabel ? (
-        <Text numberOfLines={1} style={styles.dragTarget}>
-          {dragProps.targetLabel}
-        </Text>
-      ) : null}
     </Pressable>
   );
 }
 
-const DRAG_STEP_MINUTES = 15;
+type WeekDragTarget = {
+  readonly dayIndex: number;
+  readonly minute: number;
+};
 
-/** Long press, then drag a booking to another day or time in the week. */
+type WeekDragState = WeekDragTarget & {
+  readonly durationMinutes: number;
+  readonly eventId: string;
+  readonly title: string;
+};
+
+/** Where the lifted booking will land: the target column and time. */
+function WeekDragPreview({
+  columnWidth,
+  days,
+  drag,
+  gridStartMinute,
+  locale,
+}: {
+  readonly columnWidth: number;
+  readonly days: readonly WeekCalendarDay[];
+  readonly drag: WeekDragState;
+  readonly gridStartMinute: number;
+  readonly locale: SupportedLocale;
+  readonly timezone: string;
+}) {
+  const day = days[drag.dayIndex];
+  const top = Math.max(
+    ((drag.minute - gridStartMinute) / 30) * WEEK_CALENDAR_VISIBLE_SLOT_HEIGHT,
+    0,
+  );
+  const height = Math.max(
+    (drag.durationMinutes / 30) * WEEK_CALENDAR_VISIBLE_SLOT_HEIGHT - 2,
+    22,
+  );
+
+  return (
+    <View
+      pointerEvents="none"
+      style={[
+        styles.dragPreview,
+        {
+          height,
+          left: drag.dayIndex * columnWidth + 1,
+          top,
+          width: Math.max(columnWidth - 2, 0),
+        },
+      ]}
+    >
+      <Text numberOfLines={1} style={styles.dragPreviewTime}>
+        {day
+          ? `${formatWeekday(day.date, locale)} ${formatTimelineTime(drag.minute)}`
+          : formatTimelineTime(drag.minute)}
+      </Text>
+      <Text numberOfLines={2} style={styles.dragPreviewTitle}>
+        {drag.title}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * Long press lifts a booking; moving the finger then picks another day or
+ * time in the week, and releasing opens the reschedule confirmation.
+ *
+ * The card's Pressable owns the touch until the long press fires. After that
+ * this wrapper captures the next move and keeps the touch until release. The
+ * wrapper keeps its size and z-order the whole time (see WeekCalendar).
+ */
 function DraggableAppointment({
   children,
   columnWidth,
@@ -495,8 +558,8 @@ function DraggableAppointment({
   event,
   gridEndMinute,
   gridStartMinute,
-  locale,
   onDragEnd,
+  onDragMove,
   onDragStart,
   onDrop,
   timezone,
@@ -510,70 +573,81 @@ function DraggableAppointment({
   readonly gridStartMinute: number;
   readonly locale: SupportedLocale;
   readonly onDragEnd: () => void;
-  readonly onDragStart: () => void;
+  readonly onDragMove: (target: WeekDragTarget) => void;
+  readonly onDragStart: (
+    target: WeekDragTarget & { durationMinutes: number; title: string },
+  ) => void;
   readonly onDrop: (date: string, minute: number) => void;
   readonly timezone: string;
 }) {
   const startMinute = getLocalMinutes(event.startAt, timezone);
   const durationMinutes = Math.max(
     getLocalMinutes(event.endAt, timezone) - startMinute,
-    DRAG_STEP_MINUTES,
+    WEEK_DRAG_STEP_MINUTES,
   );
   const top = Math.max(
     ((startMinute - gridStartMinute) / 30) * WEEK_CALENDAR_VISIBLE_SLOT_HEIGHT,
     0,
   );
-  const pan = useRef(new Animated.ValueXY()).current;
+  const height = Math.max(
+    (Math.max(durationMinutes, 30) / 30) * WEEK_CALENDAR_VISIBLE_SLOT_HEIGHT -
+      2,
+    22,
+  );
   const dragging = useRef(false);
   const granted = useRef(false);
-  const target = useRef<{ dayIndex: number; minute: number } | null>(null);
+  const target = useRef<WeekDragTarget | null>(null);
   const [isDragging, setDragging] = useState(false);
-  const [targetLabel, setTargetLabel] = useState<string | null>(null);
   const latest = useRef({
     columnWidth,
     dayIndex,
     days,
+    durationMinutes,
+    gridEndMinute,
+    gridStartMinute,
     onDragEnd,
+    onDragMove,
     onDragStart,
     onDrop,
+    startMinute,
+    title: event.title,
   });
   latest.current = {
     columnWidth,
     dayIndex,
     days,
+    durationMinutes,
+    gridEndMinute,
+    gridStartMinute,
     onDragEnd,
+    onDragMove,
     onDragStart,
     onDrop,
+    startMinute,
+    title: event.title,
   };
 
-  function targetFor(dx: number, dy: number) {
-    const { columnWidth: width, dayIndex: from, days: week } = latest.current;
-    const nextDay = Math.min(
-      Math.max(from + Math.round(dx / Math.max(width, 1)), 0),
-      week.length - 1,
-    );
-    const rawShift = (dy / WEEK_CALENDAR_VISIBLE_SLOT_HEIGHT) * 30;
-    const shift = Math.round(rawShift / DRAG_STEP_MINUTES) * DRAG_STEP_MINUTES;
-    const minute = Math.min(
-      Math.max(startMinute + shift, gridStartMinute),
-      Math.max(gridEndMinute - durationMinutes, gridStartMinute),
-    );
-    return { dayIndex: nextDay, minute };
-  }
-
   function finish(drop: boolean) {
+    if (!dragging.current) return;
     const result = target.current;
     dragging.current = false;
     granted.current = false;
     target.current = null;
     setDragging(false);
-    setTargetLabel(null);
-    pan.setValue({ x: 0, y: 0 });
-    latest.current.onDragEnd();
+    const {
+      dayIndex: from,
+      days: week,
+      onDragEnd: end,
+      onDrop: dropAt,
+      startMinute: originalMinute,
+    } = latest.current;
+    end();
     if (!drop || !result) return;
-    const { dayIndex: from, days: week, onDrop: dropAt } = latest.current;
     const day = week[result.dayIndex];
-    if (!day || (result.dayIndex === from && result.minute === startMinute)) {
+    if (
+      !day ||
+      (result.dayIndex === from && result.minute === originalMinute)
+    ) {
       return;
     }
     dropAt(day.date, result.minute);
@@ -589,58 +663,68 @@ function DraggableAppointment({
           granted.current = true;
         },
         onPanResponderMove: (_event, gesture) => {
-          pan.setValue({ x: gesture.dx, y: gesture.dy });
-          const next = targetFor(gesture.dx, gesture.dy);
+          const current = latest.current;
+          const next = getWeekDragTarget({
+            columnWidth: current.columnWidth,
+            dayCount: current.days.length,
+            dx: gesture.dx,
+            dy: gesture.dy,
+            durationMinutes: current.durationMinutes,
+            fromDayIndex: current.dayIndex,
+            gridEndMinute: current.gridEndMinute,
+            gridStartMinute: current.gridStartMinute,
+            startMinute: current.startMinute,
+          });
           const previous = target.current;
           if (
             previous?.dayIndex !== next.dayIndex ||
             previous.minute !== next.minute
           ) {
             target.current = next;
-            const day = latest.current.days[next.dayIndex];
-            setTargetLabel(
-              day
-                ? `${formatWeekday(day.date, locale)} ${formatTimelineTime(next.minute)}`
-                : null,
-            );
+            current.onDragMove(next);
           }
         },
         onPanResponderRelease: () => finish(true),
         onPanResponderTerminate: () => finish(false),
         onPanResponderTerminationRequest: () => false,
+        // Keeps native views (the page scroll) from taking this touch.
+        onShouldBlockNativeResponder: () => true,
       }),
     [],
   );
 
   return (
-    <Animated.View
+    <View
       {...responder.panHandlers}
-      style={[
-        styles.draggableWrapper,
-        {
-          top,
-          transform: pan.getTranslateTransform(),
-          zIndex: isDragging ? 10 : 1,
-        },
-      ]}
+      style={[styles.draggableWrapper, { height, top }]}
     >
       {children({
         isDragging,
         onLongPress: () => {
+          const current = latest.current;
+          const start = {
+            dayIndex: current.dayIndex,
+            minute: current.startMinute,
+          };
           dragging.current = true;
+          granted.current = false;
+          target.current = start;
           setDragging(true);
-          latest.current.onDragStart?.();
+          current.onDragStart({
+            ...start,
+            durationMinutes: current.durationMinutes,
+            title: current.title,
+          });
         },
         onPressOut: () => {
           // A long press released without moving ends the drag. When the
           // drag takes over the touch, the grant follows this press out.
           setTimeout(() => {
             if (dragging.current && !granted.current) finish(false);
-          }, 60);
+          }, 80);
         },
-        targetLabel,
       })}
-    </Animated.View>
+    </View>
   );
 }
 
@@ -715,27 +799,34 @@ const styles = StyleSheet.create({
   blockEventText: { color: colors.danger },
   closedColumn: { backgroundColor: colors.canvas },
   dayHeaderColumns: { flex: 1, flexDirection: "row", minWidth: 0 },
-  dragTarget: {
+  dragPreview: {
     backgroundColor: colors.selectedFill,
-    borderRadius: 3,
+    borderRadius: 4,
+    elevation: 6,
+    overflow: "hidden",
+    paddingHorizontal: 3,
+    paddingVertical: 2,
+    position: "absolute",
+    shadowColor: "#000",
+    shadowOffset: { height: 3, width: 0 },
+    shadowOpacity: 0.28,
+    shadowRadius: 6,
+  },
+  dragPreviewTime: {
     color: colors.actionText,
     fontSize: 9,
     fontWeight: "700",
-    lineHeight: 12,
-    marginTop: 2,
-    paddingHorizontal: 2,
+    lineHeight: 11,
   },
-  draggableEvent: { left: 0, right: 0, top: 0 },
+  dragPreviewTitle: {
+    color: colors.actionText,
+    fontSize: 9,
+    lineHeight: 11,
+  },
+  draggableEvent: { bottom: 0, left: 0, right: 0, top: 0 },
   draggableWrapper: { left: 1, position: "absolute", right: 1 },
-  draggingColumn: { overflow: "visible", zIndex: 5 },
-  draggingEvent: {
-    elevation: 6,
-    opacity: 0.92,
-    shadowColor: "#000",
-    shadowOffset: { height: 3, width: 0 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-  },
+  // The booking stays in place, faded, while its copy shows the new time.
+  draggingEvent: { opacity: 0.35 },
   event: {
     borderLeftWidth: 2,
     borderRadius: 4,

@@ -98,6 +98,8 @@ type CalendarTabProps = DashboardTabProps & {
   readonly onFeedback: (message: string) => void;
   readonly onWorkspaceSaved: () => void;
   readonly onDayMoreBelowChange?: (below: DayTimelineBelow | null) => void;
+  /** A week-view booking drag started or ended; the page stops scrolling. */
+  readonly onDragActiveChange?: (active: boolean) => void;
   readonly pageScrollEvents?: PageScrollEvents;
   readonly pageScrollRef?: RefObject<ScrollView | null>;
   readonly workspace: Workspace;
@@ -115,6 +117,7 @@ export function CalendarTab({
   onFeedback,
   onWorkspaceSaved,
   onDayMoreBelowChange,
+  onDragActiveChange,
   pageScrollEvents,
   pageScrollRef,
   t,
@@ -573,9 +576,9 @@ export function CalendarTab({
                         )
                     : undefined
                 }
+                onDragActiveChange={onDragActiveChange}
                 onNext={calendar.goToNext}
                 onPressAppointment={onSelectAppointment}
-                pageScrollRef={pageScrollRef}
                 onPressBlock={(block) =>
                   openBlockEditor(
                     getPersonalBlockDraft(block, workspace.timezone),
