@@ -114,6 +114,8 @@ export function DurationPickerField({
           locale={getIntlLocale(locale)}
           minuteInterval={5}
           mode="countdown"
+          // Fabric sizes the iOS wheel to its own width; centre it in the sheet.
+          style={styles.wheel}
           onChange={(_event, selected) => {
             if (selected) setDraft(selected);
           }}
@@ -159,4 +161,5 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: colors.subtleSurface },
   value: { ...typography.body, color: colors.primaryText },
+  wheel: { alignSelf: "center" },
 });
