@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
   chipTextSelected: { color: colors.accent, fontWeight: "700" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
   discount: { gap: 8 },
-  discountInput: { flex: 1, marginBottom: 0, marginTop: 0 },
+  discountInput: { flex: 1, marginBottom: 0, marginTop: 0, minWidth: 0 },
   discountRow: { alignItems: "center", flexDirection: "row", gap: 8 },
   eetError: { color: colors.danger },
   fieldLabel: {
