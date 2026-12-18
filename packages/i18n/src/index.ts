@@ -334,6 +334,15 @@ export type MessageKey =
   | "mobile.confirmBooking"
   | "mobile.cancelBooking"
   | "mobile.rescheduleBooking"
+  | "mobile.editBooking"
+  | "mobile.editBookingDescription"
+  | "mobile.editBookingSave"
+  | "mobile.editBookingSaved"
+  | "mobile.editBookingFailed"
+  | "mobile.editBookingLoadFailed"
+  | "mobile.editBookingDiscountKept"
+  | "mobile.editBookingConflictConfirm"
+  | "mobile.editBookingConflictYes"
   | "mobile.rescheduleBookingDescription"
   | "mobile.moveConflictPrompt"
   | "mobile.moveAnyway"
@@ -1302,6 +1311,18 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.confirmBooking": "Подтвердить запись",
     "mobile.cancelBooking": "Отменить запись",
     "mobile.rescheduleBooking": "Перенести",
+    "mobile.editBooking": "Изменить запись",
+    "mobile.editBookingDescription":
+      "Поменяйте услуги и цены. Время начала, клиент и скидка останутся прежними.",
+    "mobile.editBookingSave": "Сохранить изменения",
+    "mobile.editBookingSaved": "Запись изменена",
+    "mobile.editBookingFailed":
+      "Не удалось изменить запись. Попробуйте ещё раз.",
+    "mobile.editBookingLoadFailed": "Не удалось загрузить услуги записи.",
+    "mobile.editBookingDiscountKept": "Скидка записи применится к новой сумме.",
+    "mobile.editBookingConflictConfirm":
+      "С новыми услугами запись пересечётся с другой записью или выйдет за рабочие часы. Всё равно сохранить?",
+    "mobile.editBookingConflictYes": "Да, сохранить",
     "mobile.moveConflictPrompt":
       "Это время занято или вне рабочих часов. Всё равно перенести на {time}?",
     "mobile.moveAnyway": "Перенести",
@@ -2380,6 +2401,19 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.confirmBooking": "Potvrdit rezervaci",
     "mobile.cancelBooking": "Zrušit rezervaci",
     "mobile.rescheduleBooking": "Přesunout",
+    "mobile.editBooking": "Upravit rezervaci",
+    "mobile.editBookingDescription":
+      "Změňte služby a ceny. Začátek, klient a sleva zůstanou stejné.",
+    "mobile.editBookingSave": "Uložit změny",
+    "mobile.editBookingSaved": "Rezervace upravena",
+    "mobile.editBookingFailed":
+      "Rezervaci se nepodařilo upravit. Zkuste to znovu.",
+    "mobile.editBookingLoadFailed": "Služby rezervace se nepodařilo načíst.",
+    "mobile.editBookingDiscountKept":
+      "Sleva rezervace se použije na novou částku.",
+    "mobile.editBookingConflictConfirm":
+      "S novými službami se rezervace překryje s jinou nebo přesáhne pracovní dobu. Přesto uložit?",
+    "mobile.editBookingConflictYes": "Ano, uložit",
     "mobile.moveConflictPrompt":
       "Tento čas je obsazený nebo mimo pracovní dobu. Přesto přesunout na {time}?",
     "mobile.moveAnyway": "Přesunout",
@@ -3455,6 +3489,19 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.confirmBooking": "Confirm booking",
     "mobile.cancelBooking": "Cancel booking",
     "mobile.rescheduleBooking": "Reschedule",
+    "mobile.editBooking": "Edit booking",
+    "mobile.editBookingDescription":
+      "Change the services and prices. The start time, client and discount stay the same.",
+    "mobile.editBookingSave": "Save changes",
+    "mobile.editBookingSaved": "Booking updated",
+    "mobile.editBookingFailed":
+      "Could not update the booking. Please try again.",
+    "mobile.editBookingLoadFailed": "Could not load the booking's services.",
+    "mobile.editBookingDiscountKept":
+      "The booking's discount applies to the new total.",
+    "mobile.editBookingConflictConfirm":
+      "With the new services the booking overlaps another one or runs past working hours. Save anyway?",
+    "mobile.editBookingConflictYes": "Yes, save",
     "mobile.moveConflictPrompt":
       "This time is taken or outside working hours. Move to {time} anyway?",
     "mobile.moveAnyway": "Move",

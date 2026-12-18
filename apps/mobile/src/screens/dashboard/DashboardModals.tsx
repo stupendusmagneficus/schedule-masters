@@ -11,6 +11,7 @@ import {
 import { Linking } from "react-native";
 import { AppointmentDetailsModal } from "../../components/AppointmentDetailsModal";
 import { BookingRequestsModal } from "../../components/BookingRequestsModal";
+import { EditAppointmentServicesModal } from "../../components/EditAppointmentServicesModal";
 import { FreeSlotsModal } from "../../components/FreeSlotsModal";
 import { ManualBookingModal } from "../../components/ManualBookingModal";
 import { NewBookingNotice } from "../../components/NewBookingNotice";
@@ -184,6 +185,7 @@ export const DashboardModals = forwardRef<
   const afterRequestsDismissed = useRef<(() => void) | null>(null);
   const [rescheduleTarget, setRescheduleTarget] =
     useState<MasterAppointment | null>(null);
+  const [editTarget, setEditTarget] = useState<MasterAppointment | null>(null);
   const [rescheduleStartsAt, setRescheduleStartsAt] = useState<
     string | undefined
   >(undefined);
@@ -213,7 +215,8 @@ export const DashboardModals = forwardRef<
     isManualBookingVisible ||
     isNewBookingNoticeVisible ||
     Boolean(selectedAppointment) ||
-    Boolean(rescheduleTarget);
+    Boolean(rescheduleTarget) ||
+    Boolean(editTarget);
 
   const openManualBooking = useCallback(
     (
@@ -243,6 +246,7 @@ export const DashboardModals = forwardRef<
         setNewBookingNoticeVisible(false);
         setSelectedAppointment(null);
         setRescheduleTarget(null);
+        setEditTarget(null);
         return hadOpenModal;
       },
       openAppointment: setSelectedAppointment,
@@ -297,6 +301,14 @@ export const DashboardModals = forwardRef<
     } finally {
       setUpdatingAppointment(false);
     }
+  }
+
+  async function finishEdit() {
+    setEditTarget(null);
+    setSelectedAppointment(null);
+    bumpFinance();
+    await Promise.all([calendar.reload(), bookingRequests.reload()]);
+    setFeedback(t("mobile.editBookingSaved"));
   }
 
   async function finishReschedule() {
@@ -672,6 +684,20 @@ export const DashboardModals = forwardRef<
           workspace={workspace}
         />
       ) : null}
+      {client && editTarget ? (
+        <EditAppointmentServicesModal
+          appointment={editTarget}
+          client={client}
+          key={editTarget.id}
+          locale={locale}
+          onClose={() => setEditTarget(null)}
+          onSaved={finishEdit}
+          services={bookingServices}
+          t={t}
+          visible
+          workspaceId={workspace.id}
+        />
+      ) : null}
       {client && rescheduleTarget ? (
         <RescheduleAppointmentModal
           appointment={rescheduleTarget}
@@ -726,6 +752,18 @@ export const DashboardModals = forwardRef<
         onNoteSave={saveAppointmentNote}
         onCancelFutureSeries={cancelFutureSeriesAppointments}
         onLoadFutureSeriesAppointments={loadFutureSeriesAppointments}
+        onEdit={
+          client && selectedAppointment
+            ? () => {
+                // Same hand-over as reschedule: iOS shows the editor only
+                // after the details sheet is gone.
+                const target = selectedAppointment;
+                afterDetailsDismissed.current = () => setEditTarget(target);
+                setSelectedAppointment(null);
+                setAppointmentActionError(false);
+              }
+            : undefined
+        }
         onReschedule={
           client && selectedAppointment
             ? () => {

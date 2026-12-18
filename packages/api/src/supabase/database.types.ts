@@ -2405,6 +2405,16 @@ export type Database = {
         Args: { p_action: string; p_token: string }
         Returns: Json
       }
+      update_master_appointment_services: {
+        Args: {
+          p_allow_overlap?: boolean
+          p_appointment_id: string
+          p_price_amounts?: number[]
+          p_service_ids: string[]
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
       update_master_availability_block: {
         Args: {
           p_block_id: string
