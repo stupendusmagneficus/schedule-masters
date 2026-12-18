@@ -66,6 +66,8 @@ type AppointmentDetailsModalProps = {
   readonly onNoteSave?: (note: string) => Promise<boolean>;
   readonly onCancelFutureSeries?: () => Promise<boolean>;
   readonly onReschedule?: () => void;
+  /** Opens the service editor; hidden for cancelled visits. */
+  readonly onEdit?: () => void;
   readonly onLoadFutureSeriesAppointments?: () => Promise<
     FutureSeriesAppointment[]
   >;
@@ -102,6 +104,7 @@ export function AppointmentDetailsModal({
   onCancelFutureSeries,
   onLoadFutureSeriesAppointments,
   onReschedule,
+  onEdit,
   customerPhone,
   customerContactLoading,
   customerContactError,
@@ -150,6 +153,11 @@ export function AppointmentDetailsModal({
   const actions = appointment
     ? getAppointmentStatusActions(appointment.status, t, hasStarted)
     : [];
+  const canEdit =
+    Boolean(onEdit) &&
+    appointment !== null &&
+    appointment.status !== "cancelled_by_master" &&
+    appointment.status !== "cancelled_by_customer";
 
   async function loadFutureSeriesAppointments() {
     if (!onLoadFutureSeriesAppointments) return;
@@ -502,12 +510,20 @@ export function AppointmentDetailsModal({
               />
             ) : null}
 
-            {actions.length > 0 || error ? (
+            {actions.length > 0 || error || canEdit ? (
               <View style={styles.actions}>
                 {appointment.status === "confirmed" && !hasStarted ? (
                   <Text style={styles.helper}>
                     {t("mobile.completeAfterStartHint")}
                   </Text>
+                ) : null}
+                {canEdit && onEdit ? (
+                  <ActionButton
+                    disabled={isSaving || Boolean(activeStatusConfirmation)}
+                    label={t("mobile.editBooking")}
+                    onPress={onEdit}
+                    variant="secondary"
+                  />
                 ) : null}
                 {onReschedule && canRescheduleAppointment(appointment) ? (
                   <ActionButton

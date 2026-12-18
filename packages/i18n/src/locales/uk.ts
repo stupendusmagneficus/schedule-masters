@@ -390,6 +390,17 @@ export const ukrainianMessages: Messages = {
   "mobile.confirmBooking": "Підтвердити запис",
   "mobile.cancelBooking": "Скасувати запис",
   "mobile.rescheduleBooking": "Перенести",
+  "mobile.editBooking": "Змінити запис",
+  "mobile.editBookingDescription":
+    "Змініть послуги та ціни. Час початку, клієнт і знижка залишаться.",
+  "mobile.editBookingSave": "Зберегти зміни",
+  "mobile.editBookingSaved": "Запис змінено",
+  "mobile.editBookingFailed": "Не вдалося змінити запис. Спробуйте ще раз.",
+  "mobile.editBookingLoadFailed": "Не вдалося завантажити послуги запису.",
+  "mobile.editBookingDiscountKept": "Знижка запису застосується до нової суми.",
+  "mobile.editBookingConflictConfirm":
+    "З новими послугами запис перетнеться з іншим або вийде за робочі години. Все одно зберегти?",
+  "mobile.editBookingConflictYes": "Так, зберегти",
   "mobile.moveConflictPrompt":
     "Цей час зайнятий або поза робочими годинами. Все одно перенести на {time}?",
   "mobile.moveAnyway": "Перенести",

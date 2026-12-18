@@ -393,6 +393,18 @@ export const slovakMessages: Messages = {
   "mobile.confirmBooking": "Potvrdiť rezerváciu",
   "mobile.cancelBooking": "Zrušiť rezerváciu",
   "mobile.rescheduleBooking": "Presunúť",
+  "mobile.editBooking": "Upraviť rezerváciu",
+  "mobile.editBookingDescription":
+    "Zmeňte služby a ceny. Začiatok, klient a zľava zostanú rovnaké.",
+  "mobile.editBookingSave": "Uložiť zmeny",
+  "mobile.editBookingSaved": "Rezervácia upravená",
+  "mobile.editBookingFailed":
+    "Rezerváciu sa nepodarilo upraviť. Skúste to znova.",
+  "mobile.editBookingLoadFailed": "Služby rezervácie sa nepodarilo načítať.",
+  "mobile.editBookingDiscountKept": "Zľava rezervácie sa použije na novú sumu.",
+  "mobile.editBookingConflictConfirm":
+    "S novými službami sa rezervácia prekryje s inou alebo presiahne pracovný čas. Napriek tomu uložiť?",
+  "mobile.editBookingConflictYes": "Áno, uložiť",
   "mobile.moveConflictPrompt":
     "Tento čas je obsadený alebo mimo pracovného času. Napriek tomu presunúť na {time}?",
   "mobile.moveAnyway": "Presunúť",
