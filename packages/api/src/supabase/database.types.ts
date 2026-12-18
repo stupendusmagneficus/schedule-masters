@@ -315,6 +315,7 @@ export type Database = {
           list_price_amount_snapshot: number | null
           master_note: string | null
           occupied_range: unknown
+          overlap_allowed: boolean
           paid_amount: number
           price_amount_snapshot: number
           service_id: string | null
@@ -347,6 +348,7 @@ export type Database = {
           list_price_amount_snapshot?: number | null
           master_note?: string | null
           occupied_range: unknown
+          overlap_allowed?: boolean
           paid_amount?: number
           price_amount_snapshot: number
           service_id?: string | null
@@ -379,6 +381,7 @@ export type Database = {
           list_price_amount_snapshot?: number | null
           master_note?: string | null
           occupied_range?: unknown
+          overlap_allowed?: boolean
           paid_amount?: number
           price_amount_snapshot?: number
           service_id?: string | null
@@ -2287,6 +2290,7 @@ export type Database = {
       }
       reschedule_master_appointment: {
         Args: {
+          p_allow_overlap?: boolean
           p_appointment_id: string
           p_starts_at: string
           p_workspace_id: string

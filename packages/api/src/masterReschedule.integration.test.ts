@@ -170,6 +170,74 @@ contract(
         "Selected time is no longer available",
       );
 
+      // After the master confirms, the booking may overlap another one.
+      const forced = await owner.client.rpc("reschedule_master_appointment", {
+        p_allow_overlap: true,
+        p_appointment_id: appointmentId,
+        p_starts_at: "2030-01-07T10:00:00.000Z",
+        p_workspace_id: workspaceId,
+      });
+      expect(forced.error).toBeNull();
+      expect(forced.data).toMatchObject({
+        overlapAllowed: true,
+        startsAt: "2030-01-07T10:00:00+00:00",
+      });
+      // Its time is still busy for everyone else.
+      const afterForce = await owner.client.rpc(
+        "get_master_slot_options_for_services",
+        {
+          p_date: workDate,
+          p_service_ids: [serviceIds[1]],
+          p_workspace_id: workspaceId,
+        },
+      );
+      expect(
+        (afterForce.data ?? []).map((slot) =>
+          new Date(slot.starts_at).toISOString(),
+        ),
+      ).not.toContain("2030-01-07T10:30:00.000Z");
+      const intoForced = await owner.client.rpc(
+        "create_master_booking_with_services",
+        {
+          p_idempotency_key: `reschedule-into-forced-${suffix}`,
+          p_name: "Late Customer",
+          p_service_ids: [serviceIds[1]],
+          p_starts_at: "2030-01-07T10:30:00.000Z",
+          p_workspace_id: workspaceId,
+        },
+      );
+      expect(intoForced.error?.message).toContain(
+        "Selected time is no longer available",
+      );
+
+      // Outside working hours also needs the confirmation.
+      const lateMove = {
+        p_appointment_id: appointmentId,
+        p_starts_at: "2030-01-07T14:00:00.000Z",
+        p_workspace_id: workspaceId,
+      };
+      expect(
+        (await owner.client.rpc("reschedule_master_appointment", lateMove))
+          .error?.message,
+      ).toContain("Selected time is no longer available");
+      expect(
+        (
+          await owner.client.rpc("reschedule_master_appointment", {
+            ...lateMove,
+            p_allow_overlap: true,
+          })
+        ).error,
+      ).toBeNull();
+
+      // A normal move to a free time clears the mark again.
+      const back = await owner.client.rpc("reschedule_master_appointment", {
+        p_appointment_id: appointmentId,
+        p_starts_at: "2030-01-07T08:30:00.000Z",
+        p_workspace_id: workspaceId,
+      });
+      expect(back.error).toBeNull();
+      expect(back.data).toMatchObject({ overlapAllowed: false });
+
       const foreign = await outsider.client.rpc(
         "reschedule_master_appointment",
         {

@@ -11,10 +11,15 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import type { MasterAppointment } from "../features/appointments/manualBooking";
 import {
   listRescheduleSlots,
+  RescheduleConflictError,
   rescheduleMasterAppointment,
 } from "../features/appointments/rescheduleAppointment";
 import type { MasterSlotOption } from "../features/appointments/slotOptions";
 import { formatDateInTimeZone } from "../features/availability/personalBlocks";
+import {
+  getDayTimelineSlotStart,
+  timeToMinutes,
+} from "../features/calendar/dayTimeline";
 import { colors } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import { ActionButton } from "./ActionButton";
@@ -56,7 +61,10 @@ export function RescheduleAppointmentModal({
   );
   // The dropped time is offered once, on the first slot load of its date.
   const pendingDrop = useRef(initialStartsAt ?? null);
-  const [dropUnavailable, setDropUnavailable] = useState<string | null>(null);
+  // A taken (or out-of-hours) time the master picked: it needs a "move
+  // anyway" confirmation, after which the bookings may overlap.
+  const [conflictStartsAt, setConflictStartsAt] = useState<string | null>(null);
+  const [customTime, setCustomTime] = useState("");
   const [slots, setSlots] = useState<MasterSlotOption[]>([]);
   const [startsAt, setStartsAt] = useState("");
   const [isLoadingSlots, setLoadingSlots] = useState(false);
@@ -82,7 +90,7 @@ export function RescheduleAppointmentModal({
             (slot) => new Date(slot.starts_at).getTime() === droppedTime,
           );
           if (match) setStartsAt(match.starts_at);
-          else setDropUnavailable(dropped);
+          else setConflictStartsAt(dropped);
         }
       })
       .catch(() => {
@@ -98,8 +106,8 @@ export function RescheduleAppointmentModal({
     };
   }, [appointment.id, client, date, reloadVersion, visible, workspaceId]);
 
-  async function save() {
-    if (!startsAt) return;
+  async function save(target: string, allowOverlap: boolean) {
+    if (!target) return;
     setSaving(true);
     setError(false);
     try {
@@ -107,16 +115,52 @@ export function RescheduleAppointmentModal({
         client,
         workspaceId,
         appointment.id,
-        startsAt,
+        target,
+        { allowOverlap },
       );
+      setConflictStartsAt(null);
       await onRescheduled();
-    } catch {
-      setError(true);
+    } catch (saveError) {
+      if (!allowOverlap && saveError instanceof RescheduleConflictError) {
+        // Taken meanwhile: offer the same confirmation as for a busy time.
+        setConflictStartsAt(target);
+      } else {
+        setError(true);
+      }
       setReloadVersion((version) => version + 1);
     } finally {
       setSaving(false);
     }
   }
+
+  function pickCustomTime(value: string) {
+    setCustomTime(value);
+    setError(false);
+    if (!/^\d{2}:\d{2}$/.test(value)) return;
+    const target = getDayTimelineSlotStart(
+      date,
+      timeToMinutes(value),
+      timezone,
+    );
+    const targetTime = new Date(target).getTime();
+    const match = slots.find(
+      (slot) => new Date(slot.starts_at).getTime() === targetTime,
+    );
+    if (match) {
+      setConflictStartsAt(null);
+      setStartsAt(match.starts_at);
+    } else {
+      setStartsAt("");
+      setConflictStartsAt(target);
+    }
+  }
+
+  const formatSlotTime = (value: string) =>
+    formatDate(new Date(value), locale, {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: timezone,
+    });
 
   return (
     <FullscreenModal
@@ -131,10 +175,10 @@ export function RescheduleAppointmentModal({
             </Text>
           ) : null}
           <ActionButton
-            disabled={!startsAt || isSaving}
+            disabled={!startsAt || isSaving || Boolean(conflictStartsAt)}
             label={t("mobile.rescheduleBookingSave")}
-            loading={isSaving}
-            onPress={() => void save()}
+            loading={isSaving && !conflictStartsAt}
+            onPress={() => void save(startsAt, false)}
             variant="primary"
           />
         </View>
@@ -152,17 +196,35 @@ export function RescheduleAppointmentModal({
         <Text style={styles.description}>
           {t("mobile.rescheduleBookingDescription")}
         </Text>
-        {dropUnavailable ? (
-          <Text accessibilityRole="alert" style={styles.notice}>
-            {t("mobile.rescheduleDropUnavailable").replace(
-              "{time}",
-              formatDate(new Date(dropUnavailable), locale, {
-                hour: "2-digit",
-                minute: "2-digit",
-                timeZone: timezone,
-              }),
-            )}
-          </Text>
+        {conflictStartsAt ? (
+          <View accessibilityRole="alert" style={styles.notice}>
+            <Text style={styles.noticeText}>
+              {t("mobile.rescheduleConflictConfirm").replace(
+                "{time}",
+                formatSlotTime(conflictStartsAt),
+              )}
+            </Text>
+            <View style={styles.noticeActions}>
+              <ActionButton
+                disabled={isSaving}
+                label={t("common.cancel")}
+                onPress={() => {
+                  setConflictStartsAt(null);
+                  setCustomTime("");
+                }}
+                style={styles.noticeAction}
+                variant="neutral"
+              />
+              <ActionButton
+                disabled={isSaving}
+                label={t("mobile.rescheduleConflictYes")}
+                loading={isSaving}
+                onPress={() => void save(conflictStartsAt, true)}
+                style={styles.noticeAction}
+                variant="primary"
+              />
+            </View>
+          </View>
         ) : null}
         <DateTimePickerField
           label={t("mobile.manualBookingDate")}
@@ -170,7 +232,8 @@ export function RescheduleAppointmentModal({
           mode="date"
           onChange={(nextDate) => {
             setError(false);
-            setDropUnavailable(null);
+            setConflictStartsAt(null);
+            setCustomTime("");
             setDate(nextDate);
           }}
           placeholder={t("mobile.personalBlockDatePlaceholder")}
@@ -185,7 +248,8 @@ export function RescheduleAppointmentModal({
             isLoading={isLoadingSlots}
             locale={locale}
             onSelect={(next) => {
-              setDropUnavailable(null);
+              setConflictStartsAt(null);
+              setCustomTime("");
               setStartsAt(next);
             }}
             selectedStartsAt={startsAt}
@@ -194,6 +258,22 @@ export function RescheduleAppointmentModal({
             timezone={timezone}
           />
         </View>
+        {isLoadingSlots ? null : (
+          <View style={styles.customTime}>
+            <DateTimePickerField
+              label={t("mobile.rescheduleCustomTime")}
+              locale={locale}
+              mode="time"
+              onChange={pickCustomTime}
+              placeholder="--:--"
+              t={t}
+              value={customTime}
+            />
+            <Text style={styles.hint}>
+              {t("mobile.rescheduleCustomTimeHint")}
+            </Text>
+          </View>
+        )}
       </ScrollView>
     </FullscreenModal>
   );
@@ -203,14 +283,17 @@ const styles = StyleSheet.create({
   actions: { gap: 8 },
   description: { ...typography.body, color: colors.secondaryText },
   error: { ...typography.caption, color: colors.danger },
+  customTime: { gap: 6 },
+  hint: { ...typography.caption, color: colors.secondaryText },
   notice: {
-    ...typography.body,
     backgroundColor: colors.pendingSoft,
     borderRadius: 12,
-    color: colors.primaryText,
-    overflow: "hidden",
+    gap: 12,
     padding: 12,
   },
+  noticeAction: { flex: 1 },
+  noticeActions: { flexDirection: "row", gap: 10 },
+  noticeText: { ...typography.body, color: colors.primaryText },
   form: { gap: 18, padding: 20, paddingBottom: 32 },
   sectionTitle: {
     ...typography.label,

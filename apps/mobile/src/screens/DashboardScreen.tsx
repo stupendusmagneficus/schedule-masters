@@ -1,5 +1,9 @@
 import type { Database } from "@schedule-app/api";
-import { createTranslator, type SupportedLocale } from "@schedule-app/i18n";
+import {
+  createTranslator,
+  formatDate,
+  type SupportedLocale,
+} from "@schedule-app/i18n";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -19,10 +23,13 @@ import {
 } from "../components/BottomNavigation";
 import { FirstStepsCard } from "../components/FirstStepsCard";
 import { FloatingBookingAction } from "../components/FloatingBookingAction";
+import { MoveConfirmationBar } from "../components/MoveConfirmationBar";
 import { PushPrimerSheet } from "../components/PushPrimerSheet";
 import { TabErrorBoundary } from "../components/TabErrorBoundary";
 import { mobileEnv } from "../config/env";
+import { analytics, analyticsEvents } from "../lib/analytics";
 import type { DemoData } from "../demo/types";
+import { useCalendarMove } from "../features/appointments/useCalendarMove";
 import { useBookingRequests } from "../features/bookingRequests/useBookingRequests";
 import { createDayMoreBelowStore } from "../features/calendar/dayMoreBelowStore";
 import { createPageScrollEvents } from "../features/calendar/pageScrollEvents";
@@ -173,6 +180,35 @@ export function DashboardScreen({
     workspaceReloads.markExplicit("finance");
     setFinanceRefreshVersion((version) => version + 1);
   }, []);
+  // A booking dropped in the week view moves at once; a taken time waits
+  // for the master's confirmation in the bar above the navigation.
+  const onCalendarMoveFailed = useCallback(
+    () => setFeedback(t("mobile.rescheduleBookingFailed")),
+    [t],
+  );
+  const onCalendarMoved = useCallback(async () => {
+    analytics.track(analyticsEvents.appointmentRescheduled);
+    bumpFinance();
+    await Promise.all([calendar.reload(), bookingRequests.reload()]);
+    setFeedback(t("mobile.bookingRescheduled"));
+  }, [bookingRequests.reload, bumpFinance, calendar.reload, t]);
+  const calendarMove = useCalendarMove({
+    client,
+    onFailed: onCalendarMoveFailed,
+    onMoved: onCalendarMoved,
+    workspaceId: workspace.id,
+  });
+  const showMoveConfirmation =
+    (calendarMove.move?.phase === "conflict" ||
+      calendarMove.move?.phase === "forcing") &&
+    activeTab === "calendar" &&
+    calendar.view === "week";
+  const cancelCalendarMove = calendarMove.cancel;
+  useEffect(() => {
+    if (activeTab !== "calendar" || calendar.view !== "week") {
+      cancelCalendarMove();
+    }
+  }, [activeTab, calendar.view, cancelCalendarMove]);
   const bumpCustomerHistory = useCallback(() => {
     workspaceReloads.markExplicit("customerHistory");
     setCustomerHistoryRefreshVersion((version) => version + 1);
@@ -463,11 +499,14 @@ export function DashboardScreen({
               demoData={demoData}
               locale={locale}
               onSelectAppointment={client ? openAppointment : undefined}
-              onMoveAppointment={
-                client
-                  ? (appointment, startsAt) =>
-                      modalsRef.current?.openReschedule(appointment, startsAt)
-                  : undefined
+              onMoveAppointment={client ? calendarMove.start : undefined}
+              pendingMove={
+                calendarMove.move
+                  ? {
+                      appointmentId: calendarMove.move.appointment.id,
+                      startsAt: calendarMove.move.startsAt,
+                    }
+                  : null
               }
               onFeedback={setFeedback}
               onWorkspaceSaved={onWorkspaceSaved}
@@ -551,10 +590,31 @@ export function DashboardScreen({
         t={t}
         visible={activeTab === "calendar" && calendar.view === "day"}
       />
-      <FloatingBookingAction
-        label={t("mobile.newBooking")}
-        onPress={openNewBooking}
-      />
+      {calendarMove.move && showMoveConfirmation ? (
+        <MoveConfirmationBar
+          cancelLabel={t("common.cancel")}
+          confirmLabel={t("mobile.moveAnyway")}
+          isSaving={calendarMove.move.phase === "forcing"}
+          message={t("mobile.moveConflictPrompt").replace(
+            "{time}",
+            formatDate(new Date(calendarMove.move.startsAt), locale, {
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+              month: "short",
+              timeZone: workspace.timezone,
+              weekday: "short",
+            }),
+          )}
+          onCancel={calendarMove.cancel}
+          onConfirm={calendarMove.confirm}
+        />
+      ) : (
+        <FloatingBookingAction
+          label={t("mobile.newBooking")}
+          onPress={openNewBooking}
+        />
+      )}
       <SafeAreaView edges={["bottom"]} style={styles.bottomSafeArea}>
         <BottomNavigation
           activeTab={activeTab}

@@ -81,7 +81,7 @@ import { DayTimeline } from "./DayTimeline";
 import { MonthCalendar } from "./MonthCalendar";
 import { MonthDayCard, type MonthDayCardBooking } from "./MonthDayCard";
 import type { DashboardTabProps } from "./types";
-import { WeekCalendar } from "./WeekCalendar";
+import { WeekCalendar, type WeekPendingMove } from "./WeekCalendar";
 
 type CalendarTabProps = DashboardTabProps & {
   readonly calendar: CalendarDataController;
@@ -94,6 +94,8 @@ type CalendarTabProps = DashboardTabProps & {
     appointment: MasterAppointment,
     startsAt: string,
   ) => void;
+  /** A dropped booking still being saved or waiting for confirmation. */
+  readonly pendingMove?: WeekPendingMove | null;
   readonly onSelectTime?: (date: string, startsAt: string) => void;
   readonly onFeedback: (message: string) => void;
   readonly onWorkspaceSaved: () => void;
@@ -120,6 +122,7 @@ export function CalendarTab({
   onDragActiveChange,
   pageScrollEvents,
   pageScrollRef,
+  pendingMove,
   t,
   workspace,
 }: CalendarTabProps) {
@@ -577,6 +580,7 @@ export function CalendarTab({
                     : undefined
                 }
                 onDragActiveChange={onDragActiveChange}
+                pendingMove={pendingMove}
                 onNext={calendar.goToNext}
                 onPressAppointment={onSelectAppointment}
                 onPressBlock={(block) =>

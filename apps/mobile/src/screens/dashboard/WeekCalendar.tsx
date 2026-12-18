@@ -5,7 +5,14 @@ import {
   getDateTimeFormat,
 } from "@schedule-app/i18n";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  PanResponder,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type ViewStyle,
+} from "react-native";
 
 import { getAppointmentStatusLabel } from "../../components/AppointmentStatusBadge";
 import { shouldShowAppointmentStatus } from "../../features/appointments/appointmentStatusVisibility";
@@ -14,6 +21,11 @@ import { canRescheduleAppointment } from "../../features/appointments/reschedule
 import type { PersonalBlock } from "../../features/availability/personalBlocks";
 import { getAppointmentVisualState } from "../../features/calendar/appointmentVisualState";
 import { getTodayCalendarDate } from "../../features/calendar/calendar";
+import {
+  type EventLane,
+  getEventLanes,
+  getLaneFrame,
+} from "../../features/calendar/overlapLanes";
 import { getCalendarWorkloadLevel } from "../../features/calendar/calendarWorkload";
 import { formatTimelineTime } from "../../features/calendar/dayTimeline";
 import type {
@@ -58,6 +70,11 @@ type WeekCalendarProps = {
   readonly onPressDay?: (date: string) => void;
   readonly onPressTime?: (date: string, minute: number) => void;
   readonly onPrevious: () => void;
+  /**
+   * A dropped booking that is being saved or waits for the master to
+   * confirm a taken time: drawn at its new place until the move settles.
+   */
+  readonly pendingMove?: WeekPendingMove | null;
   readonly onToday: () => void;
   /**
    * A booking drag started or ended. The page freezes its scroll through
@@ -85,6 +102,7 @@ export function WeekCalendar({
   onDragActiveChange,
   onPrevious,
   onToday,
+  pendingMove,
   selectedDate,
   t,
   timezone,
@@ -113,6 +131,7 @@ export function WeekCalendar({
   const timeSlots = createCompactSlots(startMinute, endMinute);
   const timeSlotGroups = groupWeekCalendarSlots(timeSlots);
   const totalEvents = days.reduce((total, day) => total + day.bookingCount, 0);
+  const pendingPreview = getPendingPreview(pendingMove, days, timezone);
 
   return (
     <View
@@ -215,124 +234,139 @@ export function WeekCalendar({
           }
           style={styles.scheduleColumns}
         >
-          {days.map((day, dayIndex) => (
-            <View
-              accessibilityLabel={
-                day.isClosed
-                  ? `${formatDateLabel(day.date, locale, timezone)}, ${t("mobile.calendarClosed")}`
-                  : formatDateLabel(day.date, locale, timezone)
-              }
-              key={day.date}
-              style={[
-                styles.scheduleColumn,
-                day.isClosed && styles.closedColumn,
-              ]}
-            >
-              {timeSlotGroups.map((group) => (
-                <View
-                  key={group.startMinute}
-                  style={[
-                    styles.gridSlotGroup,
-                    { height: group.touchTargetHeight },
-                  ]}
-                >
-                  {group.minutes.length > 1 ? (
-                    <View
-                      pointerEvents="none"
-                      style={[
-                        styles.gridSlotHalfHourDivider,
-                        { top: WEEK_CALENDAR_VISIBLE_SLOT_HEIGHT },
+          {days.map((day, dayIndex) => {
+            const lanes = getEventLanes(
+              day.events.map((event) => ({
+                endMinute: getLocalMinutes(event.endAt, timezone),
+                id: event.id,
+                startMinute: getLocalMinutes(event.startAt, timezone),
+              })),
+            );
+            return (
+              <View
+                accessibilityLabel={
+                  day.isClosed
+                    ? `${formatDateLabel(day.date, locale, timezone)}, ${t("mobile.calendarClosed")}`
+                    : formatDateLabel(day.date, locale, timezone)
+                }
+                key={day.date}
+                style={[
+                  styles.scheduleColumn,
+                  day.isClosed && styles.closedColumn,
+                ]}
+              >
+                {timeSlotGroups.map((group) => (
+                  <View
+                    key={group.startMinute}
+                    style={[
+                      styles.gridSlotGroup,
+                      { height: group.touchTargetHeight },
+                    ]}
+                  >
+                    {group.minutes.length > 1 ? (
+                      <View
+                        pointerEvents="none"
+                        style={[
+                          styles.gridSlotHalfHourDivider,
+                          { top: WEEK_CALENDAR_VISIBLE_SLOT_HEIGHT },
+                        ]}
+                      />
+                    ) : null}
+                    <Pressable
+                      accessibilityHint={t("mobile.calendarTapToBook")}
+                      accessibilityLabel={`${formatTimelineTime(group.startMinute)}–${formatTimelineTime(group.endMinute)}, ${formatDateLabel(day.date, locale, timezone)}`}
+                      accessibilityRole="button"
+                      disabled={
+                        day.isClosed ||
+                        group.startMinute >= day.endMinute ||
+                        !onPressTime
+                      }
+                      onPress={() => onPressTime?.(day.date, group.startMinute)}
+                      style={({ pressed }) => [
+                        styles.gridSlot,
+                        pressed && onPressTime && styles.gridSlotPressed,
                       ]}
                     />
-                  ) : null}
-                  <Pressable
-                    accessibilityHint={t("mobile.calendarTapToBook")}
-                    accessibilityLabel={`${formatTimelineTime(group.startMinute)}–${formatTimelineTime(group.endMinute)}, ${formatDateLabel(day.date, locale, timezone)}`}
-                    accessibilityRole="button"
-                    disabled={
-                      day.isClosed ||
-                      group.startMinute >= day.endMinute ||
-                      !onPressTime
-                    }
-                    onPress={() => onPressTime?.(day.date, group.startMinute)}
-                    style={({ pressed }) => [
-                      styles.gridSlot,
-                      pressed && onPressTime && styles.gridSlotPressed,
-                    ]}
-                  />
-                </View>
-              ))}
-              {day.events.map((event) =>
-                canDrag &&
-                onMoveAppointment &&
-                event.appointment &&
-                canRescheduleAppointment(event.appointment) ? (
-                  <DraggableAppointment
-                    columnWidth={columnWidth}
-                    dayIndex={dayIndex}
-                    days={days}
-                    gridEndMinute={endMinute}
-                    gridStartMinute={startMinute}
-                    key={event.id}
-                    locale={locale}
-                    onDragEnd={() => {
-                      setDrag(null);
-                      onDragActiveChange?.(false);
-                    }}
-                    onDragMove={(target) =>
-                      setDrag((current) =>
-                        current ? { ...current, ...target } : current,
-                      )
-                    }
-                    onDragStart={(target) => {
-                      setDrag({ eventId: event.id, ...target });
-                      onDragActiveChange?.(true);
-                    }}
-                    onDrop={(date, minute) =>
-                      onMoveAppointment(
-                        event.appointment as MasterAppointment,
-                        date,
-                        minute,
-                      )
-                    }
-                    timezone={timezone}
-                    event={event}
-                  >
-                    {(dragProps) => (
-                      <WeekCalendarEventCard
-                        dragProps={dragProps}
-                        event={event}
-                        gridStartMinute={startMinute}
-                        locale={locale}
-                        now={now}
-                        onPressAppointment={onPressAppointment}
-                        onPressBlock={onPressBlock}
-                        t={t}
-                        timezone={timezone}
-                      />
-                    )}
-                  </DraggableAppointment>
-                ) : (
-                  <WeekCalendarEventCard
-                    event={event}
-                    gridStartMinute={startMinute}
-                    key={event.id}
-                    locale={locale}
-                    now={now}
-                    onPressAppointment={onPressAppointment}
-                    onPressBlock={onPressBlock}
-                    t={t}
-                    timezone={timezone}
-                  />
-                ),
-              )}
-            </View>
-          ))}
-          {drag ? (
+                  </View>
+                ))}
+                {day.events.map((event) =>
+                  canDrag &&
+                  onMoveAppointment &&
+                  event.appointment &&
+                  canRescheduleAppointment(event.appointment) ? (
+                    <DraggableAppointment
+                      columnWidth={columnWidth}
+                      dayIndex={dayIndex}
+                      days={days}
+                      gridEndMinute={endMinute}
+                      gridStartMinute={startMinute}
+                      key={event.id}
+                      lane={lanes.get(event.id)}
+                      locale={locale}
+                      onDragEnd={() => {
+                        setDrag(null);
+                        onDragActiveChange?.(false);
+                      }}
+                      onDragMove={(target) =>
+                        setDrag((current) =>
+                          current ? { ...current, ...target } : current,
+                        )
+                      }
+                      onDragStart={(target) => {
+                        setDrag({ eventId: event.id, ...target });
+                        onDragActiveChange?.(true);
+                      }}
+                      onDrop={(date, minute) =>
+                        onMoveAppointment(
+                          event.appointment as MasterAppointment,
+                          date,
+                          minute,
+                        )
+                      }
+                      timezone={timezone}
+                      event={event}
+                    >
+                      {(dragProps) => (
+                        <WeekCalendarEventCard
+                          dragProps={
+                            pendingMove?.appointmentId === event.id
+                              ? { ...dragProps, isDragging: true }
+                              : dragProps
+                          }
+                          event={event}
+                          gridStartMinute={startMinute}
+                          locale={locale}
+                          now={now}
+                          onPressAppointment={onPressAppointment}
+                          onPressBlock={onPressBlock}
+                          t={t}
+                          timezone={timezone}
+                        />
+                      )}
+                    </DraggableAppointment>
+                  ) : (
+                    <WeekCalendarEventCard
+                      event={event}
+                      gridStartMinute={startMinute}
+                      key={event.id}
+                      lane={lanes.get(event.id)}
+                      locale={locale}
+                      now={now}
+                      onPressAppointment={onPressAppointment}
+                      onPressBlock={onPressBlock}
+                      t={t}
+                      timezone={timezone}
+                    />
+                  ),
+                )}
+              </View>
+            );
+          })}
+          {(drag ?? pendingPreview) ? (
             <WeekDragPreview
               columnWidth={columnWidth}
               days={days}
-              drag={drag}
+              drag={(drag ?? pendingPreview) as WeekDragState}
               gridStartMinute={startMinute}
               locale={locale}
               timezone={timezone}
@@ -361,6 +395,7 @@ function WeekCalendarEventCard({
   dragProps,
   event,
   gridStartMinute,
+  lane,
   locale,
   now,
   onPressAppointment,
@@ -371,6 +406,7 @@ function WeekCalendarEventCard({
   readonly dragProps?: DragProps;
   readonly event: WeekCalendarEvent;
   readonly gridStartMinute: number;
+  readonly lane?: EventLane;
   readonly locale: SupportedLocale;
   readonly now: Date;
   readonly onPressAppointment?: (appointment: MasterAppointment) => void;
@@ -391,6 +427,8 @@ function WeekCalendarEventCard({
     ((endMinute - startMinute) / 30) * WEEK_CALENDAR_VISIBLE_SLOT_HEIGHT - 2,
     22,
   );
+  // A dragged card fills its wrapper, which carries the lane position.
+  const frame = dragProps ? null : getLanePositionStyle(lane);
   const visualState =
     event.kind === "appointment" && event.status
       ? getAppointmentVisualState(
@@ -478,6 +516,7 @@ function WeekCalendarEventCard({
             styles.event,
             styles.blockEvent,
             { height, top },
+            frame,
             pressed && styles.pressed,
           ]}
         >
@@ -489,7 +528,7 @@ function WeekCalendarEventCard({
     return (
       <View
         accessibilityLabel={accessibilityLabel}
-        style={[styles.event, styles.blockEvent, { height, top }]}
+        style={[styles.event, styles.blockEvent, { height, top }, frame]}
       >
         {content}
       </View>
@@ -504,6 +543,7 @@ function WeekCalendarEventCard({
           appointmentCardStyles[visualState ?? "upcoming"],
           getSourceBarStyle(event.appointment?.source),
           { height, top },
+          frame,
         ]}
       >
         {content}
@@ -523,7 +563,7 @@ function WeekCalendarEventCard({
         styles.event,
         appointmentCardStyles[visualState ?? "upcoming"],
         getSourceBarStyle(event.appointment?.source),
-        dragProps ? styles.draggableEvent : { height, top },
+        dragProps ? styles.draggableEvent : [{ height, top }, frame],
         pressed && !dragProps?.isDragging && styles.pressed,
         dragProps?.isDragging && styles.draggingEvent,
       ]}
@@ -610,6 +650,7 @@ function DraggableAppointment({
   event,
   gridEndMinute,
   gridStartMinute,
+  lane,
   onDragEnd,
   onDragMove,
   onDragStart,
@@ -623,6 +664,7 @@ function DraggableAppointment({
   readonly event: WeekCalendarEvent;
   readonly gridEndMinute: number;
   readonly gridStartMinute: number;
+  readonly lane?: EventLane;
   readonly locale: SupportedLocale;
   readonly onDragEnd: () => void;
   readonly onDragMove: (target: WeekDragTarget) => void;
@@ -748,7 +790,11 @@ function DraggableAppointment({
   return (
     <View
       {...responder.panHandlers}
-      style={[styles.draggableWrapper, { height, top }]}
+      style={[
+        styles.draggableWrapper,
+        { height, top },
+        getLanePositionStyle(lane),
+      ]}
     >
       {children({
         isDragging,
@@ -845,6 +891,59 @@ function getLocalMinutes(value: string, timezone: string): number {
   return values.hour * 60 + values.minute;
 }
 
+export type WeekPendingMove = {
+  readonly appointmentId: string;
+  readonly startsAt: string;
+};
+
+/** The pending move drawn like a lifted card at its new day and time. */
+function getPendingPreview(
+  pendingMove: WeekPendingMove | null | undefined,
+  days: readonly WeekCalendarDay[],
+  timezone: string,
+): WeekDragState | null {
+  if (!pendingMove) return null;
+  const dayIndex = days.findIndex(
+    (day) => day.date === getLocalDate(pendingMove.startsAt, timezone),
+  );
+  const event = days
+    .flatMap((day) => day.events)
+    .find((item) => item.id === pendingMove.appointmentId);
+  if (dayIndex < 0 || !event) return null;
+  const startMinute = getLocalMinutes(event.startAt, timezone);
+  return {
+    dayIndex,
+    durationMinutes: Math.max(
+      getLocalMinutes(event.endAt, timezone) - startMinute,
+      WEEK_DRAG_STEP_MINUTES,
+    ),
+    eventId: event.id,
+    minute: getLocalMinutes(pendingMove.startsAt, timezone),
+    title: event.title,
+  };
+}
+
+function getLocalDate(value: string, timezone: string): string {
+  return getDateTimeFormat("en-CA", {
+    day: "2-digit",
+    month: "2-digit",
+    timeZone: timezone,
+    year: "numeric",
+  }).format(new Date(value));
+}
+
+/** Overlapping cards: later lanes shift right and sit on top. */
+function getLanePositionStyle(lane: EventLane | undefined): ViewStyle {
+  if (!lane || lane.laneCount <= 1) return styles.eventFullWidth;
+  const { leftPercent, widthPercent } = getLaneFrame(lane);
+  return {
+    borderLeftColor: colors.surface,
+    borderLeftWidth: lane.lane > 0 ? 1 : 0,
+    left: `${leftPercent}%`,
+    width: `${widthPercent}%`,
+  };
+}
+
 const styles = StyleSheet.create({
   blockEvent: {
     backgroundColor: colors.dangerSoft,
@@ -878,19 +977,18 @@ const styles = StyleSheet.create({
     lineHeight: 13,
   },
   draggableEvent: { bottom: 0, left: 0, right: 0, top: 0 },
-  draggableWrapper: { left: 1, position: "absolute", right: 1 },
+  draggableWrapper: { position: "absolute" },
   // The booking stays in place, faded, while its copy shows the new time.
   draggingEvent: { opacity: 0.35 },
   event: {
     borderRadius: 4,
     borderTopWidth: 4,
-    left: 1,
     overflow: "hidden",
     paddingHorizontal: 2,
     paddingVertical: 0,
     position: "absolute",
-    right: 1,
   },
+  eventFullWidth: { left: 1, right: 1 },
   eventStatusDot: { borderRadius: 999, height: 4, width: 4 },
   eventSubtitle: { color: colors.secondaryText, fontSize: 9, lineHeight: 11 },
   eventTime: { color: colors.secondaryText, fontSize: 10, lineHeight: 11 },

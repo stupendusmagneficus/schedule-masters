@@ -17,6 +17,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type ViewStyle,
 } from "react-native";
 
 import {
@@ -28,6 +29,11 @@ import { shouldShowAppointmentStatus } from "../../features/appointments/appoint
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
 import type { PersonalBlock } from "../../features/availability/personalBlocks";
 import { getAppointmentVisualState } from "../../features/calendar/appointmentVisualState";
+import {
+  type EventLane,
+  getEventLanes,
+  getLaneFrame,
+} from "../../features/calendar/overlapLanes";
 import {
   type DayTimeline as DayTimelineData,
   type DayTimelineEvent,
@@ -178,6 +184,8 @@ export function DayTimeline({
 
   if (timeline.isClosed && timeline.events.length === 0) return closedNotice;
 
+  const lanes = getEventLanes(timeline.events);
+
   return (
     <View>
       {timeline.isClosed ? (
@@ -229,17 +237,20 @@ export function DayTimeline({
           ),
         )}
         <View pointerEvents="box-none" style={styles.eventLayer}>
-          {timeline.events.map((event) => (
-            <TimelineEvent
-              event={event}
-              key={event.id}
-              onPressAppointment={onPressAppointment}
-              now={now}
-              onPressBlock={onPressBlock}
-              t={t}
-              timeline={timeline}
-            />
-          ))}
+          <View pointerEvents="box-none" style={styles.eventLanes}>
+            {timeline.events.map((event) => (
+              <TimelineEvent
+                event={event}
+                key={event.id}
+                lane={lanes.get(event.id)}
+                onPressAppointment={onPressAppointment}
+                now={now}
+                onPressBlock={onPressBlock}
+                t={t}
+                timeline={timeline}
+              />
+            ))}
+          </View>
           {showCurrentTime ? (
             <View
               accessible
@@ -305,6 +316,7 @@ function getZonedTime(date: Date, timezone: string) {
 
 function TimelineEvent({
   event,
+  lane,
   now,
   onPressAppointment,
   onPressBlock,
@@ -312,6 +324,8 @@ function TimelineEvent({
   timeline,
 }: {
   readonly event: DayTimelineEvent;
+  /** Place among bookings that share minutes; full width when alone. */
+  readonly lane?: EventLane;
   readonly now: Date;
   readonly onPressAppointment?: (appointment: MasterAppointment) => void;
   readonly onPressBlock?: (block: PersonalBlock) => void;
@@ -328,6 +342,7 @@ function TimelineEvent({
     ((event.startMinute - timeline.startMinute) / timelineSlotMinutes) *
       timelineSlotHeight +
     3;
+  const frame = getLanePositionStyle(lane);
   const appointment = event.appointment;
   const visualState = appointment
     ? getAppointmentVisualState(
@@ -391,6 +406,7 @@ function TimelineEvent({
             styles.event,
             styles.blockEvent,
             { height, top },
+            frame,
             pressed && styles.eventPressed,
           ]}
         >
@@ -402,7 +418,7 @@ function TimelineEvent({
     return (
       <View
         accessibilityLabel={`${event.title}, ${t("mobile.calendarBreak")}`}
-        style={[styles.event, styles.blockEvent, { height, top }]}
+        style={[styles.event, styles.blockEvent, { height, top }, frame]}
       >
         {content}
       </View>
@@ -417,6 +433,7 @@ function TimelineEvent({
           appointmentCardStyles[visualState ?? "upcoming"],
           getSourceBarStyle(appointment?.source),
           { height, top },
+          frame,
         ]}
       >
         {content}
@@ -438,12 +455,25 @@ function TimelineEvent({
         appointmentCardStyles[visualState ?? "upcoming"],
         getSourceBarStyle(appointment?.source),
         { height, top },
+        frame,
         pressed && styles.eventPressed,
       ]}
     >
       {content}
     </Pressable>
   );
+}
+
+function getLanePositionStyle(lane: EventLane | undefined): ViewStyle {
+  if (!lane || lane.laneCount <= 1) return styles.eventFullWidth;
+  const { leftPercent, widthPercent } = getLaneFrame(lane);
+  return {
+    // A thin gap in the card colour keeps the upper card's edge visible.
+    borderLeftColor: colors.surface,
+    borderLeftWidth: lane.lane > 0 ? 2 : 0,
+    left: `${leftPercent}%`,
+    width: `${widthPercent}%`,
+  };
 }
 
 const styles = StyleSheet.create({
@@ -499,12 +529,11 @@ const styles = StyleSheet.create({
   },
   event: {
     borderTopWidth: 4,
-    left: infoCardPadding + 58,
     paddingHorizontal: 10,
     paddingVertical: 6,
     position: "absolute",
-    right: infoCardPadding,
   },
+  eventFullWidth: { left: 0, right: 0 },
   eventHeader: {
     alignItems: "center",
     flexDirection: "row",
@@ -546,6 +575,13 @@ const styles = StyleSheet.create({
     marginHorizontal: -infoCardPadding,
     overflow: "hidden",
     paddingTop: timelineLabelInset,
+  },
+  eventLanes: {
+    bottom: 0,
+    left: infoCardPadding + 58,
+    position: "absolute",
+    right: infoCardPadding,
+    top: 0,
   },
   eventLayer: {
     bottom: 0,
