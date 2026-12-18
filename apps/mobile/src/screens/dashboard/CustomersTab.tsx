@@ -378,7 +378,9 @@ function CustomersTabView({
                             <Text style={styles.visitOriginalPrice}>
                               {` ${formatCurrency(discount.originalAmount, visit.currency, locale)}`}
                             </Text>
-                            {` ${formatDiscountPercent(discount.percent, locale)}`}
+                            {discount.percent
+                              ? ` ${formatDiscountPercent(discount.percent, locale)}`
+                              : null}
                           </>
                         ) : null}
                       </Text>
