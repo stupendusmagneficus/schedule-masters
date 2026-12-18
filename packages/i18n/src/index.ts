@@ -530,6 +530,8 @@ export type MessageKey =
   | "mobile.manualBookingMoveServiceUp"
   | "mobile.manualBookingMoveServiceDown"
   | "mobile.manualBookingRemoveService"
+  | "mobile.manualBookingAddOneMore"
+  | "mobile.manualBookingRemoveOne"
   | "mobile.manualBookingNoServicesSelected"
   | "mobile.manualBookingServicesRequired"
   | "mobile.manualBookingServiceLimitReached"
@@ -1542,6 +1544,9 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingMoveServiceUp": "Переместить услугу выше",
     "mobile.manualBookingMoveServiceDown": "Переместить услугу ниже",
     "mobile.manualBookingRemoveService": "Убрать услугу",
+    "mobile.manualBookingAddOneMore":
+      "Нажмите ещё раз, чтобы добавить услугу повторно",
+    "mobile.manualBookingRemoveOne": "Убрать одну",
     "mobile.manualBookingNoServicesSelected":
       "Выберите одну или несколько услуг.",
     "mobile.manualBookingServicesRequired": "Выберите хотя бы одну услугу.",
@@ -2624,6 +2629,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingMoveServiceUp": "Posunout službu výše",
     "mobile.manualBookingMoveServiceDown": "Posunout službu níže",
     "mobile.manualBookingRemoveService": "Odebrat službu",
+    "mobile.manualBookingAddOneMore": "Dalším klepnutím přidáte službu znovu",
+    "mobile.manualBookingRemoveOne": "Odebrat jednu",
     "mobile.manualBookingNoServicesSelected": "Vyberte jednu nebo více služeb.",
     "mobile.manualBookingServicesRequired": "Vyberte alespoň jednu službu.",
     "mobile.manualBookingServiceLimitReached":
@@ -3702,6 +3709,8 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingMoveServiceUp": "Move service up",
     "mobile.manualBookingMoveServiceDown": "Move service down",
     "mobile.manualBookingRemoveService": "Remove service",
+    "mobile.manualBookingAddOneMore": "Tap again to add the service once more",
+    "mobile.manualBookingRemoveOne": "Remove one",
     "mobile.manualBookingNoServicesSelected": "Choose one or more services.",
     "mobile.manualBookingServicesRequired": "Choose at least one service.",
     "mobile.manualBookingServiceLimitReached":

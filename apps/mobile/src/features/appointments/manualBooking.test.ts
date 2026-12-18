@@ -15,7 +15,12 @@ import {
   shouldSearchManualBookingCustomers,
   validateManualBookingDraft,
 } from "./manualBooking";
-import { moveManualBookingService } from "./manualBookingServices";
+import {
+  countManualBookingService,
+  moveManualBookingService,
+  removeManualBookingServiceAt,
+  removeOneManualBookingService,
+} from "./manualBookingServices";
 
 const validDraft: ManualBookingDraft = {
   customerId: null,
@@ -184,17 +189,47 @@ describe("manual booking customer search", () => {
 });
 
 describe("manual booking service order", () => {
-  it("moves a selected service without losing the remaining order", () => {
-    expect(moveManualBookingService(["a", "b", "c"], "c", -1)).toEqual([
+  it("moves a selected line without losing the remaining order", () => {
+    expect(moveManualBookingService(["a", "b", "c"], 2, -1)).toEqual([
       "a",
       "c",
       "b",
     ]);
   });
 
-  it("keeps the order unchanged at its boundary or for an unknown service", () => {
-    expect(moveManualBookingService(["a", "b"], "a", -1)).toEqual(["a", "b"]);
-    expect(moveManualBookingService(["a", "b"], "x", 1)).toEqual(["a", "b"]);
+  it("moves one copy of a repeated service by its position", () => {
+    expect(moveManualBookingService(["a", "b", "a"], 2, -1)).toEqual([
+      "a",
+      "a",
+      "b",
+    ]);
+  });
+
+  it("keeps the order unchanged at its boundary or for an unknown line", () => {
+    expect(moveManualBookingService(["a", "b"], 0, -1)).toEqual(["a", "b"]);
+    expect(moveManualBookingService(["a", "b"], 5, 1)).toEqual(["a", "b"]);
+  });
+});
+
+describe("repeated services", () => {
+  it("removes only the line at the given position", () => {
+    expect(removeManualBookingServiceAt(["a", "b", "a"], 0)).toEqual([
+      "b",
+      "a",
+    ]);
+  });
+
+  it("removes the last copy of a service from the picker", () => {
+    expect(removeOneManualBookingService(["a", "b", "a"], "a")).toEqual([
+      "a",
+      "b",
+    ]);
+    expect(removeOneManualBookingService(["a"], "x")).toEqual(["a"]);
+  });
+
+  it("counts how many times a service is selected", () => {
+    expect(countManualBookingService(["a", "b", "a"], "a")).toBe(2);
+    expect(countManualBookingService(["a"], "b")).toBe(0);
   });
 });
 

@@ -144,6 +144,9 @@ export function DateTimePickerField({
             display="spinner"
             locale={getIntlLocale(locale)}
             mode="time"
+            // Fabric sizes the iOS wheel to its own width; without centring it
+            // sticks to the left edge of the sheet.
+            style={styles.wheel}
             onChange={(_event, selected) => {
               if (selected) setDraftTime(selected);
             }}
@@ -224,4 +227,5 @@ const styles = StyleSheet.create({
   },
   placeholder: { ...typography.body, color: colors.secondaryText },
   value: { ...typography.body, color: colors.primaryText },
+  wheel: { alignSelf: "center" },
 });
