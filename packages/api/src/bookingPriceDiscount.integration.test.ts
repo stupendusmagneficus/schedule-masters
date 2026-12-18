@@ -135,6 +135,27 @@ contract(
       expect(free.error).toBeNull();
       expect(free.data).toMatchObject({ discountPercent: 100, priceAmount: 0 });
 
+      // The same service can be booked twice: two lines, summed duration
+      // (a week later, outside the finance report below).
+      const repeated = await book("twice", "2030-01-14T12:00:00.000Z", {
+        p_service_ids: [serviceIds[0], serviceIds[0]],
+      });
+      expect(repeated.error).toBeNull();
+      expect(repeated.data).toMatchObject({
+        durationMinutes: 60,
+        endsAt: "2030-01-14T13:00:00+00:00",
+        priceAmount: 2000,
+      });
+      const repeatedLines = await admin
+        .from("appointment_services")
+        .select("position, service_id")
+        .eq("appointment_id", (repeated.data as { id: string }).id)
+        .order("position");
+      expect(repeatedLines.data?.map((line) => line.service_id)).toEqual([
+        serviceIds[0],
+        serviceIds[0],
+      ]);
+
       // Invalid inputs are rejected.
       const invalidCases: [string, Parameters<typeof book>[2]][] = [
         ["neg", { p_price_amounts: [-1, 10] }],
