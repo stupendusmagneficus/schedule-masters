@@ -745,6 +745,13 @@ export const ukrainianMessages: Messages = {
   "mobile.notificationsCloseDayHint":
     "Вечірнє нагадування про візити без позначки",
   "mobile.paymentReceived": "Отримано за запис",
+  "mobile.visitDiscount": "Знижка",
+  "mobile.visitDiscountPercent": "Знижка у відсотках",
+  "mobile.visitDiscountAmount": "Знижка сумою",
+  "mobile.visitDiscountApply": "Застосувати знижку",
+  "mobile.visitDiscountSaved": "Знижку збережено",
+  "mobile.visitDiscountSaveFailed": "Не вдалося зберегти знижку",
+  "mobile.visitDiscountInvalid": "Знижка: від 0 до 100 % або не більше ціни",
   "mobile.paymentAmountHint": "Ціна послуги",
   "mobile.paymentAmountInvalid":
     "Введіть суму від 0 до 99 999 999,99 (не більше 2 знаків після коми).",

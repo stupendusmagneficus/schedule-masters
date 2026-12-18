@@ -31,6 +31,10 @@ import type {
   MasterAppointment,
 } from "../features/appointments/manualBooking";
 import { canRescheduleAppointment } from "../features/appointments/rescheduleAppointment";
+import {
+  getVisitDiscountDraft,
+  type VisitDiscount,
+} from "../features/appointments/visitDiscount";
 import type {
   AppointmentPayment,
   PaymentChange,
@@ -63,6 +67,7 @@ type AppointmentDetailsModalProps = {
     method: SelectablePaymentMethod,
   ) => Promise<PaymentChange | null>;
   readonly onPaymentVoid?: (paymentId: string) => Promise<PaymentChange | null>;
+  readonly onDiscountSave?: (discount: VisitDiscount) => Promise<boolean>;
   readonly onNoteSave?: (note: string) => Promise<boolean>;
   readonly onCancelFutureSeries?: () => Promise<boolean>;
   readonly onReschedule?: () => void;
@@ -98,6 +103,7 @@ export function AppointmentDetailsModal({
   onLoadPayments,
   onPaymentRecord,
   onPaymentVoid,
+  onDiscountSave,
   onNoteSave,
   onCancelFutureSeries,
   onLoadFutureSeriesAppointments,
@@ -322,7 +328,15 @@ export function AppointmentDetailsModal({
                 {discount ? (
                   <DetailRow
                     label={t("mobile.appointmentDiscount")}
-                    value={formatDiscountPercent(discount.percent, locale)}
+                    value={
+                      discount.percent
+                        ? formatDiscountPercent(discount.percent, locale)
+                        : `−${formatCurrency(
+                            discount.amount,
+                            locale,
+                            appointment.currency.trim(),
+                          )}`
+                    }
                   />
                 ) : null}
               </View>
@@ -491,6 +505,11 @@ export function AppointmentDetailsModal({
               <AppointmentPaymentSection
                 appointmentId={appointment.id}
                 currency={appointment.currency.trim()}
+                discountDraft={getVisitDiscountDraft(appointment)}
+                listPrice={Number(
+                  appointment.list_price_amount ?? appointment.price_amount,
+                )}
+                onDiscountSave={onDiscountSave}
                 loadPayments={onLoadPayments}
                 locale={locale}
                 onRecord={onPaymentRecord}

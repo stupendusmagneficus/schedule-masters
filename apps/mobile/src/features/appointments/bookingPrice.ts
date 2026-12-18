@@ -75,13 +75,29 @@ export function formatDiscountPercent(percent: number, locale: string): string {
   return `−${percent}${locale === "en" ? "" : " "}%`;
 }
 
-/** Original price and percent to show next to a discounted appointment. */
+/**
+ * Original price to show struck through next to a discounted appointment,
+ * with its percent. A discount given as an amount has no percent: the
+ * difference between the two prices is the discount.
+ */
 export function getAppointmentDiscount(appointment: {
   readonly discount_percent?: number | null;
   readonly list_price_amount?: number | null;
-}): { readonly originalAmount: number; readonly percent: number } | null {
+  readonly price_amount?: number | null;
+}): {
+  readonly amount: number;
+  readonly originalAmount: number;
+  readonly percent: number | null;
+} | null {
   const percent = appointment.discount_percent;
   const original = appointment.list_price_amount;
-  if (!percent || original === null || original === undefined) return null;
-  return { originalAmount: Number(original), percent };
+  if (original === null || original === undefined) return null;
+  const originalAmount = Number(original);
+  const price = appointment.price_amount;
+  const amount =
+    price === null || price === undefined
+      ? 0
+      : Math.round((originalAmount - Number(price)) * 100) / 100;
+  if (percent) return { amount, originalAmount, percent };
+  return amount > 0 ? { amount, originalAmount, percent: null } : null;
 }

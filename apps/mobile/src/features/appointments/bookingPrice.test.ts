@@ -98,14 +98,35 @@ describe("formatDiscountPercent", () => {
 describe("getAppointmentDiscount", () => {
   it("returns the original price only for discounted appointments", () => {
     expect(
-      getAppointmentDiscount({ discount_percent: 10, list_price_amount: 1000 }),
-    ).toEqual({ originalAmount: 1000, percent: 10 });
+      getAppointmentDiscount({
+        discount_percent: 10,
+        list_price_amount: 1000,
+        price_amount: 900,
+      }),
+    ).toEqual({ amount: 100, originalAmount: 1000, percent: 10 });
     expect(getAppointmentDiscount({})).toBeNull();
     expect(
       getAppointmentDiscount({ discount_percent: null, list_price_amount: 5 }),
     ).toBeNull();
     expect(
       getAppointmentDiscount({ discount_percent: 10, list_price_amount: null }),
+    ).toBeNull();
+  });
+
+  it("shows a discount given as an amount without a percent", () => {
+    expect(
+      getAppointmentDiscount({
+        discount_percent: null,
+        list_price_amount: 1500,
+        price_amount: 1300,
+      }),
+    ).toEqual({ amount: 200, originalAmount: 1500, percent: null });
+    expect(
+      getAppointmentDiscount({
+        discount_percent: null,
+        list_price_amount: 1500,
+        price_amount: 1500,
+      }),
     ).toBeNull();
   });
 });
