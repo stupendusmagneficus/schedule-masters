@@ -88,9 +88,11 @@ contract(
           ...extra,
         });
 
-      expect((await discount({ p_discount_percent: 10 })).data).toMatchObject(
-        { discountPercent: 10, listPriceAmount: 1500, priceAmount: 1350 },
-      );
+      expect((await discount({ p_discount_percent: 10 })).data).toMatchObject({
+        discountPercent: 10,
+        listPriceAmount: 1500,
+        priceAmount: 1350,
+      });
       // An amount replaces the percent and is computed from the list price.
       expect((await discount({ p_discount_amount: 200 })).data).toMatchObject({
         discountPercent: null,
@@ -111,7 +113,10 @@ contract(
         { p_discount_amount: 10, p_discount_percent: 10 },
       ];
       for (const extra of invalid) {
-        expect((await discount(extra)).error, JSON.stringify(extra)).not.toBeNull();
+        expect(
+          (await discount(extra)).error,
+          JSON.stringify(extra),
+        ).not.toBeNull();
       }
 
       const foreign = await outsider.client.rpc(
