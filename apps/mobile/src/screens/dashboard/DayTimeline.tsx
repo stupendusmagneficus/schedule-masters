@@ -30,11 +30,6 @@ import type { MasterAppointment } from "../../features/appointments/manualBookin
 import type { PersonalBlock } from "../../features/availability/personalBlocks";
 import { getAppointmentVisualState } from "../../features/calendar/appointmentVisualState";
 import {
-  type EventLane,
-  getEventLanes,
-  getLaneFrame,
-} from "../../features/calendar/overlapLanes";
-import {
   type DayTimeline as DayTimelineData,
   type DayTimelineEvent,
   timelineSlotHeight,
@@ -44,6 +39,11 @@ import {
   type DayTimelineBelow,
   getDayTimelineBelow,
 } from "../../features/calendar/dayTimelineBelow";
+import {
+  type EventLane,
+  getEventLanes,
+  getLaneFrame,
+} from "../../features/calendar/overlapLanes";
 import type { PageScrollEvents } from "../../features/calendar/pageScrollEvents";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";

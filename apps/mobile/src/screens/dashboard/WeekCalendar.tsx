@@ -21,13 +21,13 @@ import { canRescheduleAppointment } from "../../features/appointments/reschedule
 import type { PersonalBlock } from "../../features/availability/personalBlocks";
 import { getAppointmentVisualState } from "../../features/calendar/appointmentVisualState";
 import { getTodayCalendarDate } from "../../features/calendar/calendar";
+import { getCalendarWorkloadLevel } from "../../features/calendar/calendarWorkload";
+import { formatTimelineTime } from "../../features/calendar/dayTimeline";
 import {
   type EventLane,
   getEventLanes,
   getLaneFrame,
 } from "../../features/calendar/overlapLanes";
-import { getCalendarWorkloadLevel } from "../../features/calendar/calendarWorkload";
-import { formatTimelineTime } from "../../features/calendar/dayTimeline";
 import type {
   WeekCalendarDay,
   WeekCalendarEvent,
