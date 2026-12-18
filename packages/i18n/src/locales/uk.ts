@@ -390,8 +390,15 @@ export const ukrainianMessages: Messages = {
   "mobile.confirmBooking": "Підтвердити запис",
   "mobile.cancelBooking": "Скасувати запис",
   "mobile.rescheduleBooking": "Перенести",
-  "mobile.rescheduleDropUnavailable":
-    "Час {time} зайнятий або поза робочими годинами. Оберіть інший час нижче.",
+  "mobile.moveConflictPrompt":
+    "Цей час зайнятий або поза робочими годинами. Все одно перенести на {time}?",
+  "mobile.moveAnyway": "Перенести",
+  "mobile.rescheduleCustomTime": "Будь-який час",
+  "mobile.rescheduleCustomTimeHint":
+    "Можна вибрати й зайнятий час: записи накладуться.",
+  "mobile.rescheduleConflictConfirm":
+    "Час {time} зайнятий або поза робочими годинами. Все одно перенести?",
+  "mobile.rescheduleConflictYes": "Так, перенести",
   "mobile.calendarDragHint":
     "Утримуйте запис, щоб перетягнути його на інший день або час.",
   "mobile.rescheduleBookingDescription":

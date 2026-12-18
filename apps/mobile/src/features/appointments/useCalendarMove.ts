@@ -1,0 +1,98 @@
+import type { Database } from "@schedule-app/api";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { useCallback, useRef, useState } from "react";
+
+import type { MasterAppointment } from "./manualBooking";
+import {
+  RescheduleConflictError,
+  rescheduleMasterAppointment,
+} from "./rescheduleAppointment";
+
+export type CalendarMove = {
+  readonly appointment: MasterAppointment;
+  /**
+   * "saving" while the server answers a plain move, "conflict" while the
+   * master decides, "forcing" while a confirmed overlap is saved.
+   */
+  readonly phase: "conflict" | "forcing" | "saving";
+  readonly startsAt: string;
+};
+
+type UseCalendarMoveOptions = {
+  readonly client: SupabaseClient<Database> | null;
+  /** Reloads the calendar; the moved card stays at its new place meanwhile. */
+  readonly onMoved: () => Promise<void>;
+  readonly onFailed: () => void;
+  readonly workspaceId: string;
+};
+
+/**
+ * A booking dropped in the week view moves right away. When the new time is
+ * taken or outside the schedule, the move waits for the master to confirm it
+ * or cancel it (owner feedback 18.12, as in Altegio).
+ */
+export function useCalendarMove({
+  client,
+  onFailed,
+  onMoved,
+  workspaceId,
+}: UseCalendarMoveOptions) {
+  const [move, setMove] = useState<CalendarMove | null>(null);
+  const busy = useRef(false);
+
+  const run = useCallback(
+    async (
+      appointment: MasterAppointment,
+      startsAt: string,
+      allowOverlap: boolean,
+    ) => {
+      if (!client || busy.current) return;
+      busy.current = true;
+      setMove({
+        appointment,
+        phase: allowOverlap ? "forcing" : "saving",
+        startsAt,
+      });
+      try {
+        await rescheduleMasterAppointment(
+          client,
+          workspaceId,
+          appointment.id,
+          startsAt,
+          { allowOverlap },
+        );
+        await onMoved();
+        setMove(null);
+      } catch (error) {
+        if (!allowOverlap && error instanceof RescheduleConflictError) {
+          setMove({ appointment, phase: "conflict", startsAt });
+        } else {
+          setMove(null);
+          onFailed();
+        }
+      } finally {
+        busy.current = false;
+      }
+    },
+    [client, onFailed, onMoved, workspaceId],
+  );
+
+  const start = useCallback(
+    (appointment: MasterAppointment, startsAt: string) => {
+      if (move) return;
+      void run(appointment, startsAt, false);
+    },
+    [move, run],
+  );
+
+  const confirm = useCallback(() => {
+    if (move?.phase !== "conflict") return;
+    void run(move.appointment, move.startsAt, true);
+  }, [move, run]);
+
+  const cancel = useCallback(() => {
+    if (!busy.current) setMove(null);
+  }, []);
+
+  return { cancel, confirm, move, start };
+}

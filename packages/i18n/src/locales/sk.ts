@@ -393,8 +393,15 @@ export const slovakMessages: Messages = {
   "mobile.confirmBooking": "Potvrdiť rezerváciu",
   "mobile.cancelBooking": "Zrušiť rezerváciu",
   "mobile.rescheduleBooking": "Presunúť",
-  "mobile.rescheduleDropUnavailable":
-    "Čas {time} je obsadený alebo mimo pracovného času. Vyberte iný čas nižšie.",
+  "mobile.moveConflictPrompt":
+    "Tento čas je obsadený alebo mimo pracovného času. Napriek tomu presunúť na {time}?",
+  "mobile.moveAnyway": "Presunúť",
+  "mobile.rescheduleCustomTime": "Ľubovoľný čas",
+  "mobile.rescheduleCustomTimeHint":
+    "Môžete zvoliť aj obsadený čas: rezervácie sa prekryjú.",
+  "mobile.rescheduleConflictConfirm":
+    "Čas {time} je obsadený alebo mimo pracovného času. Napriek tomu presunúť?",
+  "mobile.rescheduleConflictYes": "Áno, presunúť",
   "mobile.calendarDragHint":
     "Podržte rezerváciu a presuňte ju na iný deň alebo čas.",
   "mobile.rescheduleBookingDescription":

@@ -335,7 +335,12 @@ export type MessageKey =
   | "mobile.cancelBooking"
   | "mobile.rescheduleBooking"
   | "mobile.rescheduleBookingDescription"
-  | "mobile.rescheduleDropUnavailable"
+  | "mobile.moveConflictPrompt"
+  | "mobile.moveAnyway"
+  | "mobile.rescheduleCustomTime"
+  | "mobile.rescheduleCustomTimeHint"
+  | "mobile.rescheduleConflictConfirm"
+  | "mobile.rescheduleConflictYes"
   | "mobile.calendarDragHint"
   | "mobile.rescheduleBookingSave"
   | "mobile.rescheduleBookingFailed"
@@ -1290,8 +1295,15 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.confirmBooking": "Подтвердить запись",
     "mobile.cancelBooking": "Отменить запись",
     "mobile.rescheduleBooking": "Перенести",
-    "mobile.rescheduleDropUnavailable":
-      "Время {time} занято или вне рабочих часов. Выберите другое время ниже.",
+    "mobile.moveConflictPrompt":
+      "Это время занято или вне рабочих часов. Всё равно перенести на {time}?",
+    "mobile.moveAnyway": "Перенести",
+    "mobile.rescheduleCustomTime": "Любое время",
+    "mobile.rescheduleCustomTimeHint":
+      "Можно выбрать и занятое время: записи наложатся друг на друга.",
+    "mobile.rescheduleConflictConfirm":
+      "Время {time} занято или вне рабочих часов. Всё равно перенести?",
+    "mobile.rescheduleConflictYes": "Да, перенести",
     "mobile.calendarDragHint":
       "Удерживайте запись, чтобы перетащить её на другой день или время.",
     "mobile.rescheduleBookingDescription":
@@ -2354,8 +2366,15 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.confirmBooking": "Potvrdit rezervaci",
     "mobile.cancelBooking": "Zrušit rezervaci",
     "mobile.rescheduleBooking": "Přesunout",
-    "mobile.rescheduleDropUnavailable":
-      "Čas {time} je obsazený nebo mimo pracovní dobu. Vyberte jiný čas níže.",
+    "mobile.moveConflictPrompt":
+      "Tento čas je obsazený nebo mimo pracovní dobu. Přesto přesunout na {time}?",
+    "mobile.moveAnyway": "Přesunout",
+    "mobile.rescheduleCustomTime": "Libovolný čas",
+    "mobile.rescheduleCustomTimeHint":
+      "Můžete zvolit i obsazený čas: rezervace se překryjí.",
+    "mobile.rescheduleConflictConfirm":
+      "Čas {time} je obsazený nebo mimo pracovní dobu. Přesto přesunout?",
+    "mobile.rescheduleConflictYes": "Ano, přesunout",
     "mobile.calendarDragHint":
       "Podržte rezervaci a přetáhněte ji na jiný den nebo čas.",
     "mobile.rescheduleBookingDescription":
@@ -3415,8 +3434,15 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.confirmBooking": "Confirm booking",
     "mobile.cancelBooking": "Cancel booking",
     "mobile.rescheduleBooking": "Reschedule",
-    "mobile.rescheduleDropUnavailable":
-      "{time} is taken or outside working hours. Pick another time below.",
+    "mobile.moveConflictPrompt":
+      "This time is taken or outside working hours. Move to {time} anyway?",
+    "mobile.moveAnyway": "Move",
+    "mobile.rescheduleCustomTime": "Any time",
+    "mobile.rescheduleCustomTimeHint":
+      "You can also pick a taken time: the bookings will overlap.",
+    "mobile.rescheduleConflictConfirm":
+      "{time} is taken or outside working hours. Move anyway?",
+    "mobile.rescheduleConflictYes": "Yes, move",
     "mobile.calendarDragHint":
       "Press and hold a booking to drag it to another day or time.",
     "mobile.rescheduleBookingDescription":
