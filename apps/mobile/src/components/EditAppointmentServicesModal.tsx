@@ -173,7 +173,8 @@ export function EditAppointmentServicesModal({
             }}
             onChangePrice={(serviceId, price) =>
               setPriceOverrides((current) => {
-                const { [serviceId]: _removed, ...rest } = current;
+                const rest = { ...current };
+                delete rest[serviceId];
                 return price === null ? rest : { ...rest, [serviceId]: price };
               })
             }
