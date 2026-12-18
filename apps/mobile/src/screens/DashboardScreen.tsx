@@ -27,7 +27,6 @@ import { MoveConfirmationBar } from "../components/MoveConfirmationBar";
 import { PushPrimerSheet } from "../components/PushPrimerSheet";
 import { TabErrorBoundary } from "../components/TabErrorBoundary";
 import { mobileEnv } from "../config/env";
-import { analytics, analyticsEvents } from "../lib/analytics";
 import type { DemoData } from "../demo/types";
 import { useCalendarMove } from "../features/appointments/useCalendarMove";
 import { useBookingRequests } from "../features/bookingRequests/useBookingRequests";
@@ -56,6 +55,7 @@ import {
 } from "../features/realtime/workspaceChanges";
 import { useServiceCatalog } from "../features/services/useServiceCatalog";
 import { useWaitingList } from "../features/waitingList/useWaitingList";
+import { analytics, analyticsEvents } from "../lib/analytics";
 import { spacing } from "../theme/spacing";
 import { colors } from "../theme/tokens";
 import type { Service, Workspace } from "../types";
