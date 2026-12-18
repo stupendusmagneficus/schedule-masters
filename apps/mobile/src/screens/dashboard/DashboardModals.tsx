@@ -27,6 +27,10 @@ import {
   setMasterAppointmentNote,
   setMasterAppointmentStatus,
 } from "../../features/appointments/manualBooking";
+import {
+  setVisitDiscount,
+  type VisitDiscount,
+} from "../../features/appointments/visitDiscount";
 import { formatDateInTimeZone } from "../../features/availability/personalBlocks";
 import type { useBookingRequests } from "../../features/bookingRequests/useBookingRequests";
 import type { useCalendarData } from "../../features/calendar/useCalendarData";
@@ -480,6 +484,35 @@ export const DashboardModals = forwardRef<
     }
   }
 
+  async function saveAppointmentDiscount(
+    discount: VisitDiscount,
+  ): Promise<boolean> {
+    if (!client || !selectedAppointment) return false;
+    try {
+      const price = await setVisitDiscount(
+        client,
+        workspace.id,
+        selectedAppointment.id,
+        discount,
+      );
+      setSelectedAppointment((current) =>
+        current && current.id === selectedAppointment.id
+          ? {
+              ...current,
+              discount_percent: price.discountPercent,
+              list_price_amount: price.listPriceAmount,
+              price_amount: price.priceAmount,
+            }
+          : current,
+      );
+      bumpFinance();
+      void calendar.reload();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function voidAppointmentPayment(
     paymentId: string,
   ): Promise<PaymentChange | null> {
@@ -715,6 +748,7 @@ export const DashboardModals = forwardRef<
         onLoadPayments={client ? loadAppointmentPayments : undefined}
         onPaymentRecord={recordAppointmentPayment}
         onPaymentVoid={voidAppointmentPayment}
+        onDiscountSave={client ? saveAppointmentDiscount : undefined}
         onNoteSave={saveAppointmentNote}
         onCancelFutureSeries={cancelFutureSeriesAppointments}
         onLoadFutureSeriesAppointments={loadFutureSeriesAppointments}

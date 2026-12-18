@@ -2320,6 +2320,15 @@ export type Database = {
         }
         Returns: Json
       }
+      set_master_appointment_discount: {
+        Args: {
+          p_appointment_id: string
+          p_discount_amount?: number
+          p_discount_percent?: number
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
       set_master_appointment_note: {
         Args: {
           p_appointment_id: string
