@@ -19,7 +19,12 @@ import {
   resolveLinePrice,
 } from "../features/appointments/bookingPrice";
 import { MANUAL_BOOKING_MAX_SERVICES } from "../features/appointments/manualBooking";
-import { moveManualBookingService } from "../features/appointments/manualBookingServices";
+import {
+  countManualBookingService,
+  moveManualBookingService,
+  removeManualBookingServiceAt,
+  removeOneManualBookingService,
+} from "../features/appointments/manualBookingServices";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import type { Service } from "../types";
@@ -52,7 +57,10 @@ export function ManualBookingServicesField({
   const [category, setCategory] = useState<string | null>(null);
   const [limitReached, setLimitReached] = useState(false);
   const [currencyMismatch, setCurrencyMismatch] = useState(false);
-  const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
+  // Position of the line whose price is being edited; a service can repeat.
+  const [editingPriceIndex, setEditingPriceIndex] = useState<number | null>(
+    null,
+  );
   const [priceDraft, setPriceDraft] = useState("");
   const [priceInvalid, setPriceInvalid] = useState(false);
   const selectedServices = serviceIds
@@ -102,8 +110,8 @@ export function ManualBookingServicesField({
   );
   const currency = selectedServices[0]?.currency;
 
-  function startPriceEdit(service: Service) {
-    setEditingPriceId(service.id);
+  function startPriceEdit(service: Service, index: number) {
+    setEditingPriceIndex(index);
     setPriceDraft(String(resolveLinePrice(service, priceOverrides)));
     setPriceInvalid(false);
   }
@@ -115,7 +123,7 @@ export function ManualBookingServicesField({
       return;
     }
     onChangePrice(service.id, price === service.price_amount ? null : price);
-    setEditingPriceId(null);
+    setEditingPriceIndex(null);
     setPriceInvalid(false);
   }
 
@@ -127,31 +135,29 @@ export function ManualBookingServicesField({
     setCurrencyMismatch(false);
   }
 
-  function toggleService(service: Service) {
-    if (
-      !pendingServiceIds.includes(service.id) &&
-      pendingServiceIds.length >= MANUAL_BOOKING_MAX_SERVICES
-    ) {
+  /** Adds one more line of the service; the same service may repeat. */
+  function addService(service: Service) {
+    if (pendingServiceIds.length >= MANUAL_BOOKING_MAX_SERVICES) {
       setLimitReached(true);
       return;
     }
     const selectedCurrency = pendingServiceIds
       .map((id) => services.find((item) => item.id === id))
       .find((item): item is Service => Boolean(item))?.currency;
-    if (
-      !pendingServiceIds.includes(service.id) &&
-      selectedCurrency &&
-      service.currency !== selectedCurrency
-    ) {
+    if (selectedCurrency && service.currency !== selectedCurrency) {
       setCurrencyMismatch(true);
       return;
     }
     setLimitReached(false);
     setCurrencyMismatch(false);
+    setPendingServiceIds([...pendingServiceIds, service.id]);
+  }
+
+  function removeService(service: Service) {
+    setLimitReached(false);
+    setCurrencyMismatch(false);
     setPendingServiceIds(
-      pendingServiceIds.includes(service.id)
-        ? pendingServiceIds.filter((id) => id !== service.id)
-        : [...pendingServiceIds, service.id],
+      removeOneManualBookingService(pendingServiceIds, service.id),
     );
   }
 
@@ -185,13 +191,17 @@ export function ManualBookingServicesField({
       {selectedServices.length ? (
         <View style={styles.selectedList}>
           {selectedServices.map((service, index) => (
-            <View key={service.id} style={styles.selectedRow}>
+            <View
+              // biome-ignore lint/suspicious/noArrayIndexKey: a service can repeat, its position is the line identity.
+              key={`${service.id}:${index}`}
+              style={styles.selectedRow}
+            >
               <View style={styles.serviceCopy}>
                 <Text style={styles.serviceName}>{service.name}</Text>
                 <Text style={styles.detail}>
                   {formatDuration(service.duration_minutes, locale)}
                 </Text>
-                {editingPriceId === service.id ? (
+                {editingPriceIndex === index ? (
                   <View style={styles.priceEditor}>
                     <TextInput
                       accessibilityLabel={t("mobile.manualBookingServicePrice")}
@@ -223,7 +233,7 @@ export function ManualBookingServicesField({
                     )}`}
                     accessibilityRole="button"
                     hitSlop={{ bottom: 10, left: 8, right: 8, top: 10 }}
-                    onPress={() => startPriceEdit(service)}
+                    onPress={() => startPriceEdit(service, index)}
                     style={styles.priceButton}
                   >
                     <Text style={styles.priceText}>
@@ -249,7 +259,7 @@ export function ManualBookingServicesField({
                     />
                   </Pressable>
                 )}
-                {priceInvalid && editingPriceId === service.id ? (
+                {priceInvalid && editingPriceIndex === index ? (
                   <Text accessibilityRole="alert" style={styles.priceError}>
                     {t("mobile.manualBookingPriceInvalid")}
                   </Text>
@@ -265,7 +275,7 @@ export function ManualBookingServicesField({
                       quiet
                       onPress={() =>
                         onChange(
-                          moveManualBookingService(serviceIds, service.id, -1),
+                          moveManualBookingService(serviceIds, index, -1),
                         )
                       }
                     />
@@ -275,9 +285,7 @@ export function ManualBookingServicesField({
                       name="arrow-down"
                       quiet
                       onPress={() =>
-                        onChange(
-                          moveManualBookingService(serviceIds, service.id, 1),
-                        )
+                        onChange(moveManualBookingService(serviceIds, index, 1))
                       }
                     />
                   </>
@@ -287,7 +295,8 @@ export function ManualBookingServicesField({
                   name="close"
                   onPress={() => {
                     setCurrencyMismatch(false);
-                    onChange(serviceIds.filter((id) => id !== service.id));
+                    setEditingPriceIndex(null);
+                    onChange(removeManualBookingServiceAt(serviceIds, index));
                   }}
                 />
               </View>
@@ -391,13 +400,21 @@ export function ManualBookingServicesField({
                     <Text style={styles.categoryHeading}>{group}</Text>
                   ) : null}
                   {items.map((service) => {
-                    const selected = pendingServiceIds.includes(service.id);
+                    const count = countManualBookingService(
+                      pendingServiceIds,
+                      service.id,
+                    );
+                    const selected = count > 0;
                     return (
                       <Pressable
+                        accessibilityHint={t("mobile.manualBookingAddOneMore")}
                         accessibilityRole="button"
                         accessibilityState={{ selected }}
+                        accessibilityValue={
+                          selected ? { text: `× ${count}` } : undefined
+                        }
                         key={service.id}
-                        onPress={() => toggleService(service)}
+                        onPress={() => addService(service)}
                         style={[
                           styles.serviceOption,
                           selected && styles.optionSelected,
@@ -419,13 +436,38 @@ export function ManualBookingServicesField({
                             )}
                           </Text>
                         </View>
-                        <MaterialCommunityIcons
-                          color={selected ? colors.accent : colors.border}
-                          name={
-                            selected ? "check-circle" : "plus-circle-outline"
-                          }
-                          size={24}
-                        />
+                        {selected ? (
+                          <View style={styles.counter}>
+                            <Pressable
+                              accessibilityLabel={`${t("mobile.manualBookingRemoveOne")} ${service.name}`}
+                              accessibilityRole="button"
+                              hitSlop={8}
+                              onPress={() => removeService(service)}
+                              style={({ pressed }) => [
+                                styles.counterButton,
+                                pressed && styles.pressed,
+                              ]}
+                            >
+                              <MaterialCommunityIcons
+                                color={colors.accent}
+                                name="minus"
+                                size={18}
+                              />
+                            </Pressable>
+                            <Text style={styles.counterValue}>{count}</Text>
+                            <MaterialCommunityIcons
+                              color={colors.accent}
+                              name="plus-circle"
+                              size={24}
+                            />
+                          </View>
+                        ) : (
+                          <MaterialCommunityIcons
+                            color={colors.border}
+                            name="plus-circle-outline"
+                            size={24}
+                          />
+                        )}
                       </Pressable>
                     );
                   })}
@@ -548,6 +590,23 @@ const styles = StyleSheet.create({
   categoryText: { ...typography.caption, color: colors.primaryText },
   categoryTextActive: { color: colors.accent, fontWeight: "700" },
   container: { gap: 10, marginTop: 16 },
+  counter: { alignItems: "center", flexDirection: "row", gap: 10 },
+  counterButton: {
+    alignItems: "center",
+    borderColor: colors.accent,
+    borderRadius: 999,
+    borderWidth: 1,
+    height: 28,
+    justifyContent: "center",
+    width: 28,
+  },
+  counterValue: {
+    ...typography.label,
+    color: colors.accent,
+    fontWeight: "700",
+    minWidth: 14,
+    textAlign: "center",
+  },
   description: { ...typography.caption, color: colors.secondaryText },
   detail: { ...typography.caption, color: colors.secondaryText },
   group: { gap: 8 },

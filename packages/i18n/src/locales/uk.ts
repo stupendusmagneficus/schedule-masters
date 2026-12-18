@@ -611,6 +611,9 @@ export const ukrainianMessages: Messages = {
   "mobile.manualBookingMoveServiceUp": "Перемістити послугу вище",
   "mobile.manualBookingMoveServiceDown": "Перемістити послугу нижче",
   "mobile.manualBookingRemoveService": "Прибрати послугу",
+  "mobile.manualBookingAddOneMore":
+    "Натисніть ще раз, щоб додати послугу повторно",
+  "mobile.manualBookingRemoveOne": "Прибрати одну",
   "mobile.manualBookingNoServicesSelected": "Виберіть одну або кілька послуг.",
   "mobile.manualBookingServicesRequired": "Виберіть принаймні одну послугу.",
   "mobile.manualBookingServiceLimitReached":

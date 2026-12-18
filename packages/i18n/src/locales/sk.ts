@@ -615,6 +615,8 @@ export const slovakMessages: Messages = {
   "mobile.manualBookingMoveServiceUp": "Posunúť službu vyššie",
   "mobile.manualBookingMoveServiceDown": "Posunúť službu nižšie",
   "mobile.manualBookingRemoveService": "Odobrať službu",
+  "mobile.manualBookingAddOneMore": "Ďalším ťuknutím pridáte službu znova",
+  "mobile.manualBookingRemoveOne": "Odobrať jednu",
   "mobile.manualBookingNoServicesSelected": "Vyberte jednu alebo viac služieb.",
   "mobile.manualBookingServicesRequired": "Vyberte aspoň jednu službu.",
   "mobile.manualBookingServiceLimitReached":
