@@ -44,6 +44,7 @@ import {
   type SelectablePaymentMethod,
   voidMasterAppointmentPayment,
 } from "../../features/finance/appointmentPayments";
+import { setAppointmentsLocation } from "../../features/locations/workspaceLocations";
 import { AppointmentEmailStatusPanel } from "../../features/notifications/AppointmentEmailStatusPanel";
 import type { useWaitingList } from "../../features/waitingList/useWaitingList";
 import {
@@ -552,6 +553,32 @@ export const DashboardModals = forwardRef<
     }
   }
 
+  async function saveAppointmentLocation(
+    locationId: string | null,
+  ): Promise<boolean> {
+    if (!client || !selectedAppointment) return false;
+    const target = selectedAppointment;
+    // Show the choice at once; the calendar picks it up on reload.
+    setSelectedAppointment({ ...target, location_id: locationId });
+    try {
+      await setAppointmentsLocation(
+        client,
+        workspace.id,
+        [target.id],
+        locationId,
+      );
+      void calendar.reload();
+      return true;
+    } catch {
+      setSelectedAppointment((current) =>
+        current?.id === target.id
+          ? { ...current, location_id: target.location_id ?? null }
+          : current,
+      );
+      return false;
+    }
+  }
+
   async function cancelFutureSeriesAppointments(): Promise<boolean> {
     if (!client || !selectedAppointment?.appointment_series_id) return false;
     setUpdatingAppointment(true);
@@ -750,6 +777,7 @@ export const DashboardModals = forwardRef<
         onPaymentVoid={voidAppointmentPayment}
         onDiscountSave={client ? saveAppointmentDiscount : undefined}
         onNoteSave={saveAppointmentNote}
+        onLocationChange={client ? saveAppointmentLocation : undefined}
         onCancelFutureSeries={cancelFutureSeriesAppointments}
         onLoadFutureSeriesAppointments={loadFutureSeriesAppointments}
         onEdit={

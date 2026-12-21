@@ -50,12 +50,15 @@ import {
   listCustomerDirectory,
   listCustomerHistory,
 } from "../features/customers/customerDirectory";
+import { useWorkspaceLocations } from "../features/locations/WorkspaceLocationsContext";
+import { setAppointmentsLocation } from "../features/locations/workspaceLocations";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import type { Service, Workspace } from "../types";
 import { ActionButton } from "./ActionButton";
 import { DateTimePickerField } from "./DateTimePickerField";
 import { FullscreenModal } from "./FullscreenModal";
+import { LocationPickerField } from "./LocationPickerField";
 import { ManualBookingPriceSummary } from "./ManualBookingPriceSummary";
 import { ManualBookingServicesField } from "./ManualBookingServicesField";
 import { SlotGrid } from "./SlotGrid";
@@ -120,6 +123,9 @@ export function ManualBookingModal({
   const [isLoadingSlots, setLoadingSlots] = useState(false);
   const [isSaving, setSaving] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState(createIdempotencyKey);
+  const { locations } = useWorkspaceLocations();
+  // Optional place (salon) of the booking; none by default.
+  const [locationId, setLocationId] = useState<string | null>(null);
   const [isRecurring, setRecurring] = useState(false);
   const [recurrenceIntervalWeeks, setRecurrenceIntervalWeeks] = useState(1);
   const [recurrenceEndMode, setRecurrenceEndMode] = useState<"count" | "date">(
@@ -164,6 +170,7 @@ export function ManualBookingModal({
   useEffect(() => {
     if (!visible) {
       initializedKey.current = null;
+      setLocationId(null);
       setRecurring(false);
       setRecurrenceIntervalWeeks(1);
       setRecurrenceEndMode("count");
@@ -542,6 +549,16 @@ export function ManualBookingModal({
             ).id as string,
           ];
       if (!appointmentIds[0]) throw new Error("Booking response is invalid");
+      if (locationId && locations.some((place) => place.id === locationId)) {
+        // The booking already exists: a failed label must not fail it or
+        // invite a duplicate; the place can be set again in its details.
+        await setAppointmentsLocation(
+          client,
+          workspace.id,
+          appointmentIds,
+          locationId,
+        ).catch(() => undefined);
+      }
       await onCreated(appointmentIds[0]);
       onClose();
     } catch (nextError) {
@@ -718,6 +735,13 @@ export function ManualBookingModal({
 
           {step === "review" ? (
             <>
+              <LocationPickerField
+                hint={t("mobile.placeFieldHint")}
+                locations={locations}
+                onChange={setLocationId}
+                t={t}
+                value={locationId}
+              />
               <ManualBookingPriceSummary
                 breakdown={priceBreakdown}
                 currency={selectedServices[0]?.currency ?? "CZK"}

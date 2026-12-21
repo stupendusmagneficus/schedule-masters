@@ -40,6 +40,7 @@ import type {
   PaymentChange,
   SelectablePaymentMethod,
 } from "../features/finance/appointmentPayments";
+import { useWorkspaceLocations } from "../features/locations/WorkspaceLocationsContext";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import { ActionButton } from "./ActionButton";
@@ -50,6 +51,7 @@ import {
 } from "./AppointmentStatusBadge";
 import { FullscreenModal } from "./FullscreenModal";
 import { InfoCard } from "./InfoCard";
+import { LocationPickerField } from "./LocationPickerField";
 
 type AppointmentDetailsModalProps = {
   readonly emailStatus?: ReactNode;
@@ -69,6 +71,8 @@ type AppointmentDetailsModalProps = {
   readonly onPaymentVoid?: (paymentId: string) => Promise<PaymentChange | null>;
   readonly onDiscountSave?: (discount: VisitDiscount) => Promise<boolean>;
   readonly onNoteSave?: (note: string) => Promise<boolean>;
+  /** Sets or clears the booking's place; shown only when places exist. */
+  readonly onLocationChange?: (locationId: string | null) => Promise<boolean>;
   readonly onCancelFutureSeries?: () => Promise<boolean>;
   readonly onReschedule?: () => void;
   /** Opens the service editor; hidden for cancelled visits. */
@@ -107,6 +111,7 @@ export function AppointmentDetailsModal({
   onPaymentVoid,
   onDiscountSave,
   onNoteSave,
+  onLocationChange,
   onCancelFutureSeries,
   onLoadFutureSeriesAppointments,
   onReschedule,
@@ -122,6 +127,9 @@ export function AppointmentDetailsModal({
   visible,
 }: AppointmentDetailsModalProps) {
   const discount = appointment ? getAppointmentDiscount(appointment) : null;
+  const { locations } = useWorkspaceLocations();
+  const [isSavingLocation, setSavingLocation] = useState(false);
+  const [locationFailed, setLocationFailed] = useState(false);
   const [noteDraft, setNoteDraft] = useState(appointment?.master_note ?? "");
   const [noteMessage, setNoteMessage] = useState<string | null>(null);
   const [isSavingNote, setSavingNote] = useState(false);
@@ -348,6 +356,26 @@ export function AppointmentDetailsModal({
                   />
                 ) : null}
               </View>
+              {onLocationChange && locations.length > 0 ? (
+                <View style={styles.location}>
+                  <LocationPickerField
+                    disabled={isSavingLocation}
+                    hint={
+                      locationFailed ? t("mobile.placeChangeFailed") : undefined
+                    }
+                    locations={locations}
+                    onChange={(locationId) => {
+                      setSavingLocation(true);
+                      setLocationFailed(false);
+                      void onLocationChange(locationId)
+                        .then((saved) => setLocationFailed(!saved))
+                        .finally(() => setSavingLocation(false));
+                    }}
+                    t={t}
+                    value={appointment.location_id ?? null}
+                  />
+                </View>
+              ) : null}
             </InfoCard>
 
             {onNoteSave ? (
@@ -645,6 +673,12 @@ function DetailRow({
 }
 
 const styles = StyleSheet.create({
+  location: {
+    borderTopColor: colors.borderSubtle,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginTop: 16,
+    paddingTop: 16,
+  },
   actions: { gap: 10 },
   content: { gap: 16, padding: 16, paddingBottom: 32 },
   contactActions: { alignItems: "center", flexDirection: "row", gap: 4 },

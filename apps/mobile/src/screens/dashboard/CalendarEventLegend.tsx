@@ -2,6 +2,7 @@ import type { MessageKey } from "@schedule-app/i18n";
 import { StyleSheet, Text, View } from "react-native";
 
 import type { AppointmentVisualState } from "../../features/calendar/appointmentVisualState";
+import { useWorkspaceLocations } from "../../features/locations/WorkspaceLocationsContext";
 import { colors } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
 import {
@@ -14,9 +15,10 @@ export function CalendarEventLegend({
 }: {
   readonly t: (key: MessageKey) => string;
 }) {
+  const { locations } = useWorkspaceLocations();
   return (
     <View accessibilityRole="summary" style={styles.root}>
-      {/* Top bar: who booked. */}
+      {/* Top bar: who booked, or the place when the booking has one. */}
       <View style={styles.row}>
         <SourceItem
           label={t("mobile.calendarManualBooking")}
@@ -26,6 +28,17 @@ export function CalendarEventLegend({
           label={t("mobile.calendarOnlineBooking")}
           source="public_booking"
         />
+        {locations.map((location) => (
+          <View key={location.id} style={styles.item}>
+            <View
+              style={[
+                styles.sourceSwatch,
+                getSourceBarStyle(null, location.color),
+              ]}
+            />
+            <Text style={styles.label}>{location.name}</Text>
+          </View>
+        ))}
       </View>
       {/* Fill: where the visit stands. */}
       <View style={styles.row}>

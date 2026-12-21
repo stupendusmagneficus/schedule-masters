@@ -32,6 +32,8 @@ import type {
   WeekCalendarDay,
   WeekCalendarEvent,
 } from "../../features/calendar/weekCalendar";
+import { useWorkspaceLocations } from "../../features/locations/WorkspaceLocationsContext";
+import { findLocation } from "../../features/locations/workspaceLocations";
 import { colors } from "../../theme/tokens";
 import {
   appointmentCardStyles,
@@ -441,6 +443,8 @@ function WeekCalendarEventCard({
           now,
         )
       : null;
+  const { locations } = useWorkspaceLocations();
+  const location = findLocation(locations, event.appointment?.location_id);
   const statusColor = visualState
     ? getAppointmentDotColor(visualState)
     : colors.danger;
@@ -449,6 +453,7 @@ function WeekCalendarEventCard({
       ? [
           event.title,
           event.subtitle,
+          location?.name,
           t(
             event.appointment.source === "public_booking"
               ? "mobile.calendarOnlineBooking"
@@ -541,7 +546,7 @@ function WeekCalendarEventCard({
         style={[
           styles.event,
           appointmentCardStyles[visualState ?? "upcoming"],
-          getSourceBarStyle(event.appointment?.source),
+          getSourceBarStyle(event.appointment?.source, location?.color),
           { height, top },
           frame,
         ]}
@@ -562,7 +567,7 @@ function WeekCalendarEventCard({
       style={({ pressed }) => [
         styles.event,
         appointmentCardStyles[visualState ?? "upcoming"],
-        getSourceBarStyle(event.appointment?.source),
+        getSourceBarStyle(event.appointment?.source, location?.color),
         dragProps ? styles.draggableEvent : [{ height, top }, frame],
         pressed && !dragProps?.isDragging && styles.pressed,
         dragProps?.isDragging && styles.draggingEvent,

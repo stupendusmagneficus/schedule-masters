@@ -17,11 +17,13 @@ import {
   SettingsRow,
   SettingsToggleRow,
 } from "../../components/SettingsList";
+import { WorkspaceLocationsModal } from "../../components/WorkspaceLocationsModal";
 import { WorkspaceSettingsModal } from "../../components/WorkspaceSettingsModal";
 import {
   type EetSettings,
   getEetSettings,
 } from "../../features/eet/eetSettings";
+import { useWorkspaceLocations } from "../../features/locations/WorkspaceLocationsContext";
 import type { NotificationsRowState } from "../../features/notifications/masterPushState";
 import {
   defaultMasterPushPreferences,
@@ -80,6 +82,8 @@ export function ProfileTab({
   const [shareFailed, setShareFailed] = useState(false);
   const [isEetVisible, setEetVisible] = useState(false);
   const [eetSettings, setEetSettings] = useState<EetSettings | null>(null);
+  const [isPlacesVisible, setPlacesVisible] = useState(false);
+  const places = useWorkspaceLocations();
   const workingHours = summarizeWorkingHours(
     workspace.availabilityRules,
     locale,
@@ -243,6 +247,16 @@ export function ProfileTab({
           value={summarizePublicPage(workspace) || t("workspace.publicNotSet")}
         />
         <SettingsRow
+          icon="map-marker-outline"
+          label={t("mobile.placesRow")}
+          onPress={canEditWorkspace ? () => setPlacesVisible(true) : undefined}
+          value={
+            places.locations.length > 0
+              ? String(places.locations.length)
+              : t("mobile.placesNone")
+          }
+        />
+        <SettingsRow
           icon="cash-register"
           label={t("mobile.eetRow")}
           onPress={canEditWorkspace ? () => setEetVisible(true) : undefined}
@@ -338,6 +352,17 @@ export function ProfileTab({
           t={t}
           visible={isPublicPageVisible}
           workspace={workspace}
+        />
+      ) : null}
+      {canEditWorkspace && client ? (
+        <WorkspaceLocationsModal
+          client={client}
+          locations={places.locations}
+          onChanged={places.reload}
+          onClose={() => setPlacesVisible(false)}
+          t={t}
+          visible={isPlacesVisible}
+          workspaceId={workspace.id}
         />
       ) : null}
       {canEditWorkspace && client ? (
