@@ -1,16 +1,13 @@
-import type { Database } from "@schedule-app/api";
 import { StyleSheet } from "react-native";
 
 import type { AppointmentVisualState } from "../../features/calendar/appointmentVisualState";
 import type { LocationColor } from "../../features/locations/workspaceLocations";
 import { colors } from "../../theme/tokens";
 
-type AppointmentSource = Database["public"]["Enums"]["appointment_source"];
-
 /**
  * Calendar card fill per visual state, shared by the day and week grids.
  * Like Altegio (pilot feedback 16.12): the fill says where the visit stands,
- * a thick bar on top says who booked it (see {@link getSourceBarStyle}).
+ * a thick bar on top says where (see {@link getPlaceBarStyle}).
  * Ahead and confirmed: green, whoever booked it. Waiting for a
  * decision: amber. Now: solid green. Over but not closed: grey with amber
  * time (needs the master). Completed: grey. No-show: light red, struck out.
@@ -26,11 +23,6 @@ export const appointmentCardStyles = StyleSheet.create({
   upcoming: { backgroundColor: colors.scheduleConfirmed },
 } satisfies Record<AppointmentVisualState, object>);
 
-const sourceBarStyles = StyleSheet.create({
-  manual: { borderTopColor: colors.accent },
-  online: { borderTopColor: colors.scheduleOnline },
-});
-
 const locationBarStyles = StyleSheet.create({
   blue: { borderTopColor: colors.placeBlue },
   green: { borderTopColor: colors.accent },
@@ -41,17 +33,11 @@ const locationBarStyles = StyleSheet.create({
 
 /**
  * Top bar colour: the place colour when the booking has a place (owner
- * feedback 21.12), otherwise green when the master booked it and purple
- * when it came online.
+ * feedback 21.12), otherwise brand green. Online bookings carry a globe
+ * icon instead of their own bar colour, so place and source never compete.
  */
-export function getSourceBarStyle(
-  source: AppointmentSource | null | undefined,
-  locationColor?: LocationColor | null,
-) {
-  if (locationColor) return locationBarStyles[locationColor];
-  return source === "public_booking"
-    ? sourceBarStyles.online
-    : sourceBarStyles.manual;
+export function getPlaceBarStyle(locationColor?: LocationColor | null) {
+  return locationBarStyles[locationColor ?? "green"];
 }
 
 /** Title colour on the card. */
@@ -83,23 +69,3 @@ export const appointmentDetailStyles = StyleSheet.create({
   unclosed: { color: colors.pendingText },
   upcoming: { color: colors.primaryText },
 } satisfies Record<AppointmentVisualState, object>);
-
-/** Small dot in the corner of a week card. */
-export function getAppointmentDotColor(state: AppointmentVisualState): string {
-  switch (state) {
-    case "inProgress":
-      return colors.actionText;
-    case "pending":
-    case "unclosed":
-      return colors.pendingText;
-    case "noShow":
-      return colors.danger;
-    case "completed":
-    case "cancelled":
-      return colors.border;
-    case "online":
-      return colors.scheduleOnline;
-    case "upcoming":
-      return colors.accent;
-  }
-}

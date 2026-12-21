@@ -1,3 +1,4 @@
+import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import type { MessageKey, SupportedLocale } from "@schedule-app/i18n";
 import {
   formatAccessibleDate,
@@ -33,14 +34,17 @@ import type {
   WeekCalendarEvent,
 } from "../../features/calendar/weekCalendar";
 import { useWorkspaceLocations } from "../../features/locations/WorkspaceLocationsContext";
-import { findLocation } from "../../features/locations/workspaceLocations";
+import {
+  findLocation,
+  getLocationCode,
+} from "../../features/locations/workspaceLocations";
+import { getLocationColorValue } from "../../theme/locationColors";
 import { colors } from "../../theme/tokens";
 import {
   appointmentCardStyles,
   appointmentDetailStyles,
   appointmentTitleStyles,
-  getAppointmentDotColor,
-  getSourceBarStyle,
+  getPlaceBarStyle,
 } from "./appointmentVisualStyles";
 import { CalendarEventLegend } from "./CalendarEventLegend";
 import { CalendarPeriodNavigation } from "./CalendarPeriodNavigation";
@@ -445,9 +449,6 @@ function WeekCalendarEventCard({
       : null;
   const { locations } = useWorkspaceLocations();
   const location = findLocation(locations, event.appointment?.location_id);
-  const statusColor = visualState
-    ? getAppointmentDotColor(visualState)
-    : colors.danger;
   const accessibilityLabel =
     event.appointment && event.status
       ? [
@@ -469,24 +470,24 @@ function WeekCalendarEventCard({
           .filter(Boolean)
           .join(", ")
       : `${event.title}, ${event.subtitle || t("mobile.calendarBreak")}`;
+  const isOnline = event.appointment?.source === "public_booking";
+  // Narrow week card (owner feedback 21.12): time and name only; the place
+  // is the top bar plus a short code, online bookings get a globe. The
+  // service and the rest are one tap away in the booking.
   const content = (
     <>
-      <View style={styles.eventTopLine}>
-        <Text
-          numberOfLines={1}
-          style={[
-            styles.eventTime,
-            visualState && appointmentDetailStyles[visualState],
-          ]}
-        >
-          {formatTime(event.startAt, locale, timezone)}
-        </Text>
-        <View
-          style={[styles.eventStatusDot, { backgroundColor: statusColor }]}
-        />
-      </View>
       <Text
-        numberOfLines={height >= 48 ? 2 : 1}
+        numberOfLines={1}
+        style={[
+          styles.eventTime,
+          visualState && appointmentDetailStyles[visualState],
+        ]}
+      >
+        {formatTime(event.startAt, locale, timezone)}
+      </Text>
+      <Text
+        // One long word ("Svetlana") ends with "…" instead of breaking mid-word.
+        numberOfLines={height >= 48 && /\s/u.test(event.title.trim()) ? 2 : 1}
         style={[
           styles.eventTitle,
           visualState && appointmentTitleStyles[visualState],
@@ -495,17 +496,35 @@ function WeekCalendarEventCard({
       >
         {event.title}
       </Text>
-      {height >= 48 ? (
+      {event.kind === "block" && height >= 48 ? (
         <Text
           numberOfLines={1}
-          style={[
-            styles.eventSubtitle,
-            visualState && appointmentDetailStyles[visualState],
-            event.kind === "block" && styles.blockEventText,
-          ]}
+          style={[styles.eventSubtitle, styles.blockEventText]}
         >
           {event.subtitle || t("mobile.personalBlocks")}
         </Text>
+      ) : null}
+      {event.kind === "appointment" &&
+      height >= 36 &&
+      (location || isOnline) ? (
+        <View style={styles.eventFooter}>
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.eventPlaceCode,
+              location && { color: getLocationColorValue(location.color) },
+            ]}
+          >
+            {location ? getLocationCode(location.name) : ""}
+          </Text>
+          {isOnline ? (
+            <MaterialCommunityIcons
+              color={colors.scheduleOnline}
+              name="web"
+              size={11}
+            />
+          ) : null}
+        </View>
       ) : null}
     </>
   );
@@ -546,7 +565,7 @@ function WeekCalendarEventCard({
         style={[
           styles.event,
           appointmentCardStyles[visualState ?? "upcoming"],
-          getSourceBarStyle(event.appointment?.source, location?.color),
+          getPlaceBarStyle(location?.color),
           { height, top },
           frame,
         ]}
@@ -567,7 +586,7 @@ function WeekCalendarEventCard({
       style={({ pressed }) => [
         styles.event,
         appointmentCardStyles[visualState ?? "upcoming"],
-        getSourceBarStyle(event.appointment?.source, location?.color),
+        getPlaceBarStyle(location?.color),
         dragProps ? styles.draggableEvent : [{ height, top }, frame],
         pressed && !dragProps?.isDragging && styles.pressed,
         dragProps?.isDragging && styles.draggingEvent,
@@ -994,7 +1013,16 @@ const styles = StyleSheet.create({
     position: "absolute",
   },
   eventFullWidth: { left: 1, right: 1 },
-  eventStatusDot: { borderRadius: 999, height: 4, width: 4 },
+  eventFooter: {
+    alignItems: "center",
+    bottom: 1,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    left: 2,
+    position: "absolute",
+    right: 2,
+  },
+  eventPlaceCode: { fontSize: 9, fontWeight: "700", lineHeight: 11 },
   eventSubtitle: { color: colors.secondaryText, fontSize: 9, lineHeight: 11 },
   eventTime: { color: colors.secondaryText, fontSize: 10, lineHeight: 11 },
   eventTitle: {
@@ -1002,11 +1030,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     lineHeight: 12,
-  },
-  eventTopLine: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
   },
   gridSlot: {
     bottom: 0,

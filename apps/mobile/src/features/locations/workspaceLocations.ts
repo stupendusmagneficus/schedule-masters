@@ -51,6 +51,19 @@ export function suggestLocationColor(
   return locationColors.find((color) => !used.has(color)) ?? locationColors[0];
 }
 
+/**
+ * Short code of a place for narrow week cards: the first letters of its
+ * first two words ("Beauty Vinohrady" -> "BV"), or its first two letters.
+ */
+export function getLocationCode(name: string): string {
+  const words = name.match(/[\p{L}\p{N}]+/gu) ?? [];
+  const [first = "", second = ""] = words;
+  const code = second
+    ? `${[...first][0] ?? ""}${[...second][0] ?? ""}`
+    : [...first].slice(0, 2).join("");
+  return code.toLocaleUpperCase();
+}
+
 export function findLocation(
   locations: readonly WorkspaceLocation[],
   id: string | null | undefined,

@@ -1,13 +1,15 @@
+import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import type { MessageKey } from "@schedule-app/i18n";
 import { StyleSheet, Text, View } from "react-native";
 
 import type { AppointmentVisualState } from "../../features/calendar/appointmentVisualState";
 import { useWorkspaceLocations } from "../../features/locations/WorkspaceLocationsContext";
+import { getLocationCode } from "../../features/locations/workspaceLocations";
 import { colors } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
 import {
   appointmentCardStyles,
-  getSourceBarStyle,
+  getPlaceBarStyle,
 } from "./appointmentVisualStyles";
 
 export function CalendarEventLegend({
@@ -18,27 +20,26 @@ export function CalendarEventLegend({
   const { locations } = useWorkspaceLocations();
   return (
     <View accessibilityRole="summary" style={styles.root}>
-      {/* Top bar: who booked, or the place when the booking has one. */}
+      {/* Top bar: the place (green when none); globe: booked online. */}
       <View style={styles.row}>
-        <SourceItem
-          label={t("mobile.calendarManualBooking")}
-          source="master_created"
-        />
-        <SourceItem
-          label={t("mobile.calendarOnlineBooking")}
-          source="public_booking"
-        />
         {locations.map((location) => (
           <View key={location.id} style={styles.item}>
             <View
-              style={[
-                styles.sourceSwatch,
-                getSourceBarStyle(null, location.color),
-              ]}
+              style={[styles.sourceSwatch, getPlaceBarStyle(location.color)]}
             />
-            <Text style={styles.label}>{location.name}</Text>
+            <Text style={styles.label}>
+              {getLocationCode(location.name)} · {location.name}
+            </Text>
           </View>
         ))}
+        <View style={styles.item}>
+          <MaterialCommunityIcons
+            color={colors.scheduleOnline}
+            name="web"
+            size={14}
+          />
+          <Text style={styles.label}>{t("mobile.calendarOnlineBooking")}</Text>
+        </View>
       </View>
       {/* Fill: where the visit stands. */}
       <View style={styles.row}>
@@ -56,21 +57,6 @@ export function CalendarEventLegend({
           <Text style={styles.label}>{t("mobile.calendarBreak")}</Text>
         </View>
       </View>
-    </View>
-  );
-}
-
-function SourceItem({
-  label,
-  source,
-}: {
-  readonly label: string;
-  readonly source: "master_created" | "public_booking";
-}) {
-  return (
-    <View style={styles.item}>
-      <View style={[styles.sourceSwatch, getSourceBarStyle(source)]} />
-      <Text style={styles.label}>{label}</Text>
     </View>
   );
 }
