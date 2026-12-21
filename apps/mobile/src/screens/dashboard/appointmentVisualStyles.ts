@@ -2,10 +2,7 @@ import type { Database } from "@schedule-app/api";
 import { StyleSheet } from "react-native";
 
 import type { AppointmentVisualState } from "../../features/calendar/appointmentVisualState";
-import type { LocationColor } from "../../features/locations/workspaceLocations";
 import { colors } from "../../theme/tokens";
-
-type AppointmentSource = Database["public"]["Enums"]["appointment_source"];
 
 /**
  * Calendar card fill per visual state, shared by the day and week grids.
@@ -31,24 +28,13 @@ const sourceBarStyles = StyleSheet.create({
   online: { borderTopColor: colors.scheduleOnline },
 });
 
-const locationBarStyles = StyleSheet.create({
-  blue: { borderTopColor: colors.placeBlue },
-  green: { borderTopColor: colors.accent },
-  orange: { borderTopColor: colors.placeOrange },
-  raspberry: { borderTopColor: colors.placeRaspberry },
-  teal: { borderTopColor: colors.placeTeal },
-} satisfies Record<LocationColor, object>);
-
 /**
- * Top bar colour: the place colour when the booking has a place (owner
- * feedback 21.12), otherwise green when the master booked it and purple
- * when it came online.
+ * Top bar colour: who booked it, green for the master and violet online
+ * (owner decision 21.12). The place is written at the bottom of the card.
  */
 export function getSourceBarStyle(
-  source: AppointmentSource | null | undefined,
-  locationColor?: LocationColor | null,
+  source: Database["public"]["Enums"]["appointment_source"] | null | undefined,
 ) {
-  if (locationColor) return locationBarStyles[locationColor];
   return source === "public_booking"
     ? sourceBarStyles.online
     : sourceBarStyles.manual;
@@ -83,23 +69,3 @@ export const appointmentDetailStyles = StyleSheet.create({
   unclosed: { color: colors.pendingText },
   upcoming: { color: colors.primaryText },
 } satisfies Record<AppointmentVisualState, object>);
-
-/** Small dot in the corner of a week card. */
-export function getAppointmentDotColor(state: AppointmentVisualState): string {
-  switch (state) {
-    case "inProgress":
-      return colors.actionText;
-    case "pending":
-    case "unclosed":
-      return colors.pendingText;
-    case "noShow":
-      return colors.danger;
-    case "completed":
-    case "cancelled":
-      return colors.border;
-    case "online":
-      return colors.scheduleOnline;
-    case "upcoming":
-      return colors.accent;
-  }
-}

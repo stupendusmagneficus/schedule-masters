@@ -436,7 +436,7 @@ function TimelineEvent({
         style={[
           styles.event,
           appointmentCardStyles[visualState ?? "upcoming"],
-          getSourceBarStyle(appointment?.source, location?.color),
+          getSourceBarStyle(appointment?.source),
           { height, top },
           frame,
         ]}
@@ -458,7 +458,7 @@ function TimelineEvent({
       style={({ pressed }) => [
         styles.event,
         appointmentCardStyles[visualState ?? "upcoming"],
-        getSourceBarStyle(appointment?.source, location?.color),
+        getSourceBarStyle(appointment?.source),
         { height, top },
         frame,
         pressed && styles.eventPressed,
@@ -533,7 +533,7 @@ const styles = StyleSheet.create({
     top: 8,
   },
   event: {
-    borderTopWidth: 4,
+    borderTopWidth: 6,
     paddingHorizontal: 10,
     paddingVertical: 6,
     position: "absolute",

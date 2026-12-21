@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import type { AppointmentVisualState } from "../../features/calendar/appointmentVisualState";
 import { useWorkspaceLocations } from "../../features/locations/WorkspaceLocationsContext";
+import { getLocationColorValue } from "../../theme/locationColors";
 import { colors } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
 import {
@@ -18,7 +19,7 @@ export function CalendarEventLegend({
   const { locations } = useWorkspaceLocations();
   return (
     <View accessibilityRole="summary" style={styles.root}>
-      {/* Top bar: who booked, or the place when the booking has one. */}
+      {/* Top bar: who booked. */}
       <View style={styles.row}>
         <SourceItem
           label={t("mobile.calendarManualBooking")}
@@ -28,18 +29,23 @@ export function CalendarEventLegend({
           label={t("mobile.calendarOnlineBooking")}
           source="public_booking"
         />
-        {locations.map((location) => (
-          <View key={location.id} style={styles.item}>
-            <View
-              style={[
-                styles.sourceSwatch,
-                getSourceBarStyle(null, location.color),
-              ]}
-            />
-            <Text style={styles.label}>{location.name}</Text>
-          </View>
-        ))}
       </View>
+      {/* Bottom line: the place, in its colour. */}
+      {locations.length > 0 ? (
+        <View style={styles.row}>
+          {locations.map((location) => (
+            <View key={location.id} style={styles.item}>
+              <View
+                style={[
+                  styles.placeDot,
+                  { backgroundColor: getLocationColorValue(location.color) },
+                ]}
+              />
+              <Text style={styles.label}>{location.name}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {/* Fill: where the visit stands. */}
       <View style={styles.row}>
         <LegendItem label={t("mobile.confirmed")} state="upcoming" />
@@ -109,10 +115,11 @@ const styles = StyleSheet.create({
   sourceSwatch: {
     backgroundColor: colors.subtleSurface,
     borderRadius: 2,
-    borderTopWidth: 4,
+    borderTopWidth: 5,
     height: 12,
     width: 14,
   },
+  placeDot: { borderRadius: 999, height: 8, width: 8 },
   // A tiny calendar card in its fill.
   swatch: { borderRadius: 2, height: 12, width: 14 },
 });

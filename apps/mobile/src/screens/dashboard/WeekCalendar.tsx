@@ -34,12 +34,11 @@ import type {
 } from "../../features/calendar/weekCalendar";
 import { useWorkspaceLocations } from "../../features/locations/WorkspaceLocationsContext";
 import { findLocation } from "../../features/locations/workspaceLocations";
+import { getLocationColorValue } from "../../theme/locationColors";
 import { colors } from "../../theme/tokens";
 import {
   appointmentCardStyles,
-  appointmentDetailStyles,
   appointmentTitleStyles,
-  getAppointmentDotColor,
   getSourceBarStyle,
 } from "./appointmentVisualStyles";
 import { CalendarEventLegend } from "./CalendarEventLegend";
@@ -398,7 +397,6 @@ function WeekCalendarEventCard({
   event,
   gridStartMinute,
   lane,
-  locale,
   now,
   onPressAppointment,
   onPressBlock,
@@ -445,9 +443,6 @@ function WeekCalendarEventCard({
       : null;
   const { locations } = useWorkspaceLocations();
   const location = findLocation(locations, event.appointment?.location_id);
-  const statusColor = visualState
-    ? getAppointmentDotColor(visualState)
-    : colors.danger;
   const accessibilityLabel =
     event.appointment && event.status
       ? [
@@ -469,24 +464,14 @@ function WeekCalendarEventCard({
           .filter(Boolean)
           .join(", ")
       : `${event.title}, ${event.subtitle || t("mobile.calendarBreak")}`;
+  // Week card (owner decision 21.12): the name only; the time is on the
+  // left axis, the service and the rest open with the booking. The place
+  // name sits at the bottom in the place colour.
   const content = (
     <>
-      <View style={styles.eventTopLine}>
-        <Text
-          numberOfLines={1}
-          style={[
-            styles.eventTime,
-            visualState && appointmentDetailStyles[visualState],
-          ]}
-        >
-          {formatTime(event.startAt, locale, timezone)}
-        </Text>
-        <View
-          style={[styles.eventStatusDot, { backgroundColor: statusColor }]}
-        />
-      </View>
       <Text
-        numberOfLines={height >= 48 ? 2 : 1}
+        // One long word ("Svetlana") ends with "…" instead of breaking mid-word.
+        numberOfLines={height >= 48 && /\s/u.test(event.title.trim()) ? 2 : 1}
         style={[
           styles.eventTitle,
           visualState && appointmentTitleStyles[visualState],
@@ -495,16 +480,23 @@ function WeekCalendarEventCard({
       >
         {event.title}
       </Text>
-      {height >= 48 ? (
+      {event.kind === "block" && height >= 48 ? (
+        <Text
+          numberOfLines={1}
+          style={[styles.eventSubtitle, styles.blockEventText]}
+        >
+          {event.subtitle || t("mobile.personalBlocks")}
+        </Text>
+      ) : null}
+      {location && height >= 36 ? (
         <Text
           numberOfLines={1}
           style={[
-            styles.eventSubtitle,
-            visualState && appointmentDetailStyles[visualState],
-            event.kind === "block" && styles.blockEventText,
+            styles.eventPlace,
+            { color: getLocationColorValue(location.color) },
           ]}
         >
-          {event.subtitle || t("mobile.personalBlocks")}
+          {location.name}
         </Text>
       ) : null}
     </>
@@ -546,7 +538,7 @@ function WeekCalendarEventCard({
         style={[
           styles.event,
           appointmentCardStyles[visualState ?? "upcoming"],
-          getSourceBarStyle(event.appointment?.source, location?.color),
+          getSourceBarStyle(event.appointment?.source),
           { height, top },
           frame,
         ]}
@@ -567,7 +559,7 @@ function WeekCalendarEventCard({
       style={({ pressed }) => [
         styles.event,
         appointmentCardStyles[visualState ?? "upcoming"],
-        getSourceBarStyle(event.appointment?.source, location?.color),
+        getSourceBarStyle(event.appointment?.source),
         dragProps ? styles.draggableEvent : [{ height, top }, frame],
         pressed && !dragProps?.isDragging && styles.pressed,
         dragProps?.isDragging && styles.draggingEvent,
@@ -862,18 +854,6 @@ function formatDateLabel(
   );
 }
 
-function formatTime(
-  value: string,
-  locale: SupportedLocale,
-  timezone: string,
-): string {
-  return formatDate(new Date(value), locale, {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: timezone,
-  });
-}
-
 function formatWeekday(date: string, locale: SupportedLocale): string {
   return formatDate(new Date(`${date}T12:00:00.000Z`), locale, {
     timeZone: "UTC",
@@ -987,14 +967,22 @@ const styles = StyleSheet.create({
   draggingEvent: { opacity: 0.35 },
   event: {
     borderRadius: 4,
-    borderTopWidth: 4,
+    borderTopWidth: 6,
     overflow: "hidden",
     paddingHorizontal: 2,
     paddingVertical: 0,
     position: "absolute",
   },
   eventFullWidth: { left: 1, right: 1 },
-  eventStatusDot: { borderRadius: 999, height: 4, width: 4 },
+  eventPlace: {
+    bottom: 1,
+    fontSize: 9,
+    fontWeight: "700",
+    left: 2,
+    lineHeight: 11,
+    position: "absolute",
+    right: 2,
+  },
   eventSubtitle: { color: colors.secondaryText, fontSize: 9, lineHeight: 11 },
   eventTime: { color: colors.secondaryText, fontSize: 10, lineHeight: 11 },
   eventTitle: {
@@ -1002,11 +990,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     lineHeight: 12,
-  },
-  eventTopLine: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
   },
   gridSlot: {
     bottom: 0,

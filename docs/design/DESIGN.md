@@ -197,13 +197,13 @@ Motion is functional only: 160ms for micro-interactions and 220ms for panels or 
 3. Working-hours timeline with 30-minute tap rows, labelled on full hours
    (half-hour lines are lighter). The day view is full width. When bookings start below the visible part of the
    day, a "more below: N" chip above the add action scrolls to the nearest one.
-4. Appointment blocks sized according to service duration; manual bookings use
-   the established green, while online bookings use a muted palette-aligned
-   violet, with a shared legend in day and week views. A master who works in
-   several places can name them and give each one of five colours (green,
-   blue, raspberry, orange, teal); a booking with a place shows that colour in
-   the card's top bar instead of the source colour, and the legend lists the
-   places. Places are optional.
+4. Appointment blocks sized according to service duration. The fill shows
+   the visit state; a 6pt top bar shows who booked it (green: the master,
+   violet: online). Week cards are narrow, so they show only the client name
+   and, at the bottom, the place (salon) name in the place colour; the time
+   is on the left axis and the service opens with the booking. Places are
+   optional (name + one of five colours: green, blue, raspberry, orange,
+   teal); the shared legend in day and week views lists them.
 5. Master-created breaks and unavailable time use a soft danger surface and red
    edge/text to communicate that the time is blocked without turning the
    calendar into a high-saturation alert. This treatment remains distinct from
