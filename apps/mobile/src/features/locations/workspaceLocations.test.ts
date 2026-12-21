@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   findLocation,
-  getLocationCode,
   isLocationColor,
   normalizeLocationName,
   suggestLocationColor,
@@ -41,12 +40,5 @@ describe("workspace places", () => {
   it("accepts only the five colours", () => {
     expect(isLocationColor("teal")).toBe(true);
     expect(isLocationColor("black")).toBe(false);
-  });
-
-  it("builds a short code for week cards", () => {
-    expect(getLocationCode("Beauty Vinohrady")).toBe("BV");
-    expect(getLocationCode("Салон «Лотос»")).toBe("СЛ");
-    expect(getLocationCode("Лотос")).toBe("ЛО");
-    expect(getLocationCode("  ")).toBe("");
   });
 });

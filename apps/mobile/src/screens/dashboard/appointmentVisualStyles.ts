@@ -1,13 +1,13 @@
+import type { Database } from "@schedule-app/api";
 import { StyleSheet } from "react-native";
 
 import type { AppointmentVisualState } from "../../features/calendar/appointmentVisualState";
-import type { LocationColor } from "../../features/locations/workspaceLocations";
 import { colors } from "../../theme/tokens";
 
 /**
  * Calendar card fill per visual state, shared by the day and week grids.
  * Like Altegio (pilot feedback 16.12): the fill says where the visit stands,
- * a thick bar on top says where (see {@link getPlaceBarStyle}).
+ * a thick bar on top says who booked it (see {@link getSourceBarStyle}).
  * Ahead and confirmed: green, whoever booked it. Waiting for a
  * decision: amber. Now: solid green. Over but not closed: grey with amber
  * time (needs the master). Completed: grey. No-show: light red, struck out.
@@ -23,21 +23,21 @@ export const appointmentCardStyles = StyleSheet.create({
   upcoming: { backgroundColor: colors.scheduleConfirmed },
 } satisfies Record<AppointmentVisualState, object>);
 
-const locationBarStyles = StyleSheet.create({
-  blue: { borderTopColor: colors.placeBlue },
-  green: { borderTopColor: colors.accent },
-  orange: { borderTopColor: colors.placeOrange },
-  raspberry: { borderTopColor: colors.placeRaspberry },
-  teal: { borderTopColor: colors.placeTeal },
-} satisfies Record<LocationColor, object>);
+const sourceBarStyles = StyleSheet.create({
+  manual: { borderTopColor: colors.accent },
+  online: { borderTopColor: colors.scheduleOnline },
+});
 
 /**
- * Top bar colour: the place colour when the booking has a place (owner
- * feedback 21.12), otherwise brand green. Online bookings carry a globe
- * icon instead of their own bar colour, so place and source never compete.
+ * Top bar colour: who booked it, green for the master and violet online
+ * (owner decision 21.12). The place is written at the bottom of the card.
  */
-export function getPlaceBarStyle(locationColor?: LocationColor | null) {
-  return locationBarStyles[locationColor ?? "green"];
+export function getSourceBarStyle(
+  source: Database["public"]["Enums"]["appointment_source"] | null | undefined,
+) {
+  return source === "public_booking"
+    ? sourceBarStyles.online
+    : sourceBarStyles.manual;
 }
 
 /** Title colour on the card. */

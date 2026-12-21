@@ -1,4 +1,3 @@
-import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import type { MessageKey } from "@schedule-app/i18n";
 import {
   formatTime,
@@ -54,7 +53,7 @@ import {
   appointmentCardStyles,
   appointmentDetailStyles,
   appointmentTitleStyles,
-  getPlaceBarStyle,
+  getSourceBarStyle,
 } from "./appointmentVisualStyles";
 import { CalendarEventLegend } from "./CalendarEventLegend";
 
@@ -380,15 +379,6 @@ function TimelineEvent({
         >
           {event.title}
         </Text>
-        {appointment?.source === "public_booking" ? (
-          <MaterialCommunityIcons
-            accessibilityElementsHidden
-            color={colors.scheduleOnline}
-            importantForAccessibility="no"
-            name="web"
-            size={14}
-          />
-        ) : null}
         {appointment && shouldShowAppointmentStatus(appointment) ? (
           <AppointmentStatusBadge
             label={getAppointmentStatusLabel(appointment.status, t)}
@@ -446,7 +436,7 @@ function TimelineEvent({
         style={[
           styles.event,
           appointmentCardStyles[visualState ?? "upcoming"],
-          getPlaceBarStyle(location?.color),
+          getSourceBarStyle(appointment?.source),
           { height, top },
           frame,
         ]}
@@ -468,7 +458,7 @@ function TimelineEvent({
       style={({ pressed }) => [
         styles.event,
         appointmentCardStyles[visualState ?? "upcoming"],
-        getPlaceBarStyle(location?.color),
+        getSourceBarStyle(appointment?.source),
         { height, top },
         frame,
         pressed && styles.eventPressed,
@@ -543,7 +533,7 @@ const styles = StyleSheet.create({
     top: 8,
   },
   event: {
-    borderTopWidth: 4,
+    borderTopWidth: 6,
     paddingHorizontal: 10,
     paddingVertical: 6,
     position: "absolute",
