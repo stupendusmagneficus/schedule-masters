@@ -313,6 +313,7 @@ export type Database = {
           ends_at: string
           id: string
           list_price_amount_snapshot: number | null
+          location_id: string | null
           master_note: string | null
           occupied_range: unknown
           overlap_allowed: boolean
@@ -346,6 +347,7 @@ export type Database = {
           ends_at: string
           id?: string
           list_price_amount_snapshot?: number | null
+          location_id?: string | null
           master_note?: string | null
           occupied_range: unknown
           overlap_allowed?: boolean
@@ -379,6 +381,7 @@ export type Database = {
           ends_at?: string
           id?: string
           list_price_amount_snapshot?: number | null
+          location_id?: string | null
           master_note?: string | null
           occupied_range?: unknown
           overlap_allowed?: boolean
@@ -412,6 +415,13 @@ export type Database = {
             columns: ["workspace_id", "customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "appointments_location_same_workspace_fkey"
+            columns: ["workspace_id", "location_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_locations"
             referencedColumns: ["workspace_id", "id"]
           },
           {
@@ -1537,6 +1547,41 @@ export type Database = {
           },
         ]
       }
+      workspace_locations: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          color: string
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_locations_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workspace_members: {
         Row: {
           created_at: string
@@ -2097,6 +2142,7 @@ export type Database = {
           is_new_customer: boolean
           is_returning_customer: boolean
           list_price_amount: number | null
+          location_id: string | null
           master_note: string
           occupied_ends_at: string
           occupied_starts_at: string
@@ -2340,6 +2386,14 @@ export type Database = {
       set_master_appointment_paid_amount: {
         Args: { p_appointment_id: string; p_paid_amount: number }
         Returns: Json
+      }
+      set_master_appointments_location: {
+        Args: {
+          p_appointment_ids: string[]
+          p_location_id?: string
+          p_workspace_id: string
+        }
+        Returns: number
       }
       set_master_availability_date_override: {
         Args: {

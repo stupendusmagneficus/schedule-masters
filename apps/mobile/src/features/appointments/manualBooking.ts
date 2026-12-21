@@ -22,6 +22,7 @@ export type MasterAppointment = Omit<
   | "appointment_series_id"
   | "discount_percent"
   | "list_price_amount"
+  | "location_id"
 > & {
   readonly is_new_customer?: boolean;
   readonly is_returning_customer?: boolean;
@@ -32,6 +33,8 @@ export type MasterAppointment = Omit<
   /** Pre-discount total; null on bookings without a recorded discount. */
   readonly list_price_amount?: number | null;
   readonly discount_percent?: number | null;
+  /** The master's place (salon) for this visit; null or absent when unset. */
+  readonly location_id?: string | null;
 };
 export type AvailableSlot =
   Database["public"]["Functions"]["get_master_available_slots"]["Returns"][number];

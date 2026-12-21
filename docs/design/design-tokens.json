@@ -67,7 +67,11 @@
       "onlineBookingBorder": { "value": "#705983", "type": "color" },
       "break": { "value": "#F5F1E9", "type": "color" },
       "breakBorder": { "value": "#897C63", "type": "color" },
-      "free": { "value": "#FFFFFF", "type": "color" }
+      "free": { "value": "#FFFFFF", "type": "color" },
+      "placeBlue": { "value": "#2F64C8", "type": "color" },
+      "placeRaspberry": { "value": "#B8326A", "type": "color" },
+      "placeOrange": { "value": "#C8641A", "type": "color" },
+      "placeTeal": { "value": "#13828A", "type": "color" }
     }
   },
   "typography": {

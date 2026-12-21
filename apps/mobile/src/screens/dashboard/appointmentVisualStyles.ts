@@ -2,6 +2,7 @@ import type { Database } from "@schedule-app/api";
 import { StyleSheet } from "react-native";
 
 import type { AppointmentVisualState } from "../../features/calendar/appointmentVisualState";
+import type { LocationColor } from "../../features/locations/workspaceLocations";
 import { colors } from "../../theme/tokens";
 
 type AppointmentSource = Database["public"]["Enums"]["appointment_source"];
@@ -30,10 +31,24 @@ const sourceBarStyles = StyleSheet.create({
   online: { borderTopColor: colors.scheduleOnline },
 });
 
-/** Top bar colour: green when the master booked it, purple when online. */
+const locationBarStyles = StyleSheet.create({
+  blue: { borderTopColor: colors.placeBlue },
+  green: { borderTopColor: colors.accent },
+  orange: { borderTopColor: colors.placeOrange },
+  raspberry: { borderTopColor: colors.placeRaspberry },
+  teal: { borderTopColor: colors.placeTeal },
+} satisfies Record<LocationColor, object>);
+
+/**
+ * Top bar colour: the place colour when the booking has a place (owner
+ * feedback 21.12), otherwise green when the master booked it and purple
+ * when it came online.
+ */
 export function getSourceBarStyle(
   source: AppointmentSource | null | undefined,
+  locationColor?: LocationColor | null,
 ) {
+  if (locationColor) return locationBarStyles[locationColor];
   return source === "public_booking"
     ? sourceBarStyles.online
     : sourceBarStyles.manual;

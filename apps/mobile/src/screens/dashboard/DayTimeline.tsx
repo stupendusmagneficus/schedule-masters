@@ -45,6 +45,8 @@ import {
   getLaneFrame,
 } from "../../features/calendar/overlapLanes";
 import type { PageScrollEvents } from "../../features/calendar/pageScrollEvents";
+import { useWorkspaceLocations } from "../../features/locations/WorkspaceLocationsContext";
+import { findLocation } from "../../features/locations/workspaceLocations";
 import { colors, radii } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
 import {
@@ -355,6 +357,8 @@ function TimelineEvent({
         now,
       )
     : null;
+  const { locations } = useWorkspaceLocations();
+  const location = findLocation(locations, appointment?.location_id);
   const appointmentSource = appointment
     ? t(
         appointment.source === "public_booking"
@@ -391,6 +395,7 @@ function TimelineEvent({
         ]}
       >
         {event.subtitle || t("mobile.personalBlocks")}
+        {location ? ` · ${location.name}` : ""}
       </Text>
     </>
   );
@@ -431,7 +436,7 @@ function TimelineEvent({
         style={[
           styles.event,
           appointmentCardStyles[visualState ?? "upcoming"],
-          getSourceBarStyle(appointment?.source),
+          getSourceBarStyle(appointment?.source, location?.color),
           { height, top },
           frame,
         ]}
@@ -445,15 +450,15 @@ function TimelineEvent({
     <Pressable
       accessibilityLabel={
         shouldShowAppointmentStatus(appointment)
-          ? `${appointment.customer_name}, ${appointmentSource}, ${getAppointmentStatusLabel(appointment.status, t)}`
-          : `${appointment.customer_name}, ${appointmentSource}`
+          ? `${appointment.customer_name}, ${location ? `${location.name}, ` : ""}${appointmentSource}, ${getAppointmentStatusLabel(appointment.status, t)}`
+          : `${appointment.customer_name}, ${location ? `${location.name}, ` : ""}${appointmentSource}`
       }
       accessibilityRole="button"
       onPress={() => onPressAppointment(appointment)}
       style={({ pressed }) => [
         styles.event,
         appointmentCardStyles[visualState ?? "upcoming"],
-        getSourceBarStyle(appointment?.source),
+        getSourceBarStyle(appointment?.source, location?.color),
         { height, top },
         frame,
         pressed && styles.eventPressed,

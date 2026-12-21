@@ -22,6 +22,12 @@ export const lightColors = {
   overlay: "rgba(32, 37, 34, 0.32)",
   pendingSoft: "#FFF4D6",
   pendingText: "#8A5A12",
+  // Place colours (owner feedback 21.12): the top bar of a calendar card
+  // shows where the visit is. Green is the brand accent.
+  placeBlue: "#2F64C8",
+  placeOrange: "#C8641A",
+  placeRaspberry: "#B8326A",
+  placeTeal: "#13828A",
   primaryText: "#202522",
   // Fill of a confirmed booking ahead in the calendar grids: stronger than
   // accentSoft so it stands apart from closed (grey) cards.
@@ -61,6 +67,10 @@ export const darkColors: ColorTokens = {
   overlay: "rgba(0, 0, 0, 0.5)",
   pendingSoft: "#4A3D1F",
   pendingText: "#EBB866",
+  placeBlue: "#86AEF2",
+  placeOrange: "#F2A462",
+  placeRaspberry: "#F08DB5",
+  placeTeal: "#6CCAD0",
   primaryText: "#EDEFF0",
   scheduleConfirmed: "#2C5442",
   scheduleOnline: "#C9B6E0",

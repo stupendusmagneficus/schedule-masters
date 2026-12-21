@@ -660,6 +660,30 @@ export type MessageKey =
   | "mobile.paymentVoidFailed"
   | "mobile.paymentsLoadFailed"
   | "mobile.eetRow"
+  | "mobile.placesRow"
+  | "mobile.placesNone"
+  | "mobile.placesHint"
+  | "mobile.placesAdd"
+  | "mobile.placesEmpty"
+  | "mobile.placeEdit"
+  | "mobile.placeNew"
+  | "mobile.placeName"
+  | "mobile.placeNamePlaceholder"
+  | "mobile.placeColor"
+  | "mobile.placeDelete"
+  | "mobile.placeDeleteConfirm"
+  | "mobile.placeSaveFailed"
+  | "mobile.placeNameInvalid"
+  | "mobile.placeLimit"
+  | "mobile.placeField"
+  | "mobile.placeFieldHint"
+  | "mobile.placeNoneOption"
+  | "mobile.placeChangeFailed"
+  | "mobile.placeColorGreen"
+  | "mobile.placeColorBlue"
+  | "mobile.placeColorRaspberry"
+  | "mobile.placeColorOrange"
+  | "mobile.placeColorTeal"
   | "mobile.eetOn"
   | "mobile.eetOff"
   | "mobile.eetTitle"
@@ -1707,6 +1731,32 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.paymentVoidFailed": "Не удалось отменить оплату.",
     "mobile.paymentsLoadFailed": "Не удалось загрузить оплаты.",
     "mobile.eetRow": "EET",
+    "mobile.placesRow": "Места работы",
+    "mobile.placesNone": "Не заданы",
+    "mobile.placesHint":
+      "Работаете в нескольких салонах? Добавьте их здесь. При записи можно выбрать салон, и в календаре полоска сверху карточки будет его цвета. Это необязательно.",
+    "mobile.placesAdd": "Добавить место",
+    "mobile.placesEmpty": "Пока ни одного места.",
+    "mobile.placeEdit": "Изменить место",
+    "mobile.placeNew": "Новое место",
+    "mobile.placeName": "Название",
+    "mobile.placeNamePlaceholder": "Например, Салон «Лотос»",
+    "mobile.placeColor": "Цвет",
+    "mobile.placeDelete": "Удалить место",
+    "mobile.placeDeleteConfirm":
+      "Удалить место? Записи останутся, у них только пропадёт отметка места.",
+    "mobile.placeSaveFailed": "Не удалось сохранить место. Попробуйте ещё раз.",
+    "mobile.placeNameInvalid": "Введите название до 60 символов.",
+    "mobile.placeLimit": "Можно добавить до 10 мест.",
+    "mobile.placeField": "Место",
+    "mobile.placeFieldHint": "Необязательно. Запись будет в цвете места.",
+    "mobile.placeNoneOption": "Не указано",
+    "mobile.placeChangeFailed": "Не удалось изменить место записи.",
+    "mobile.placeColorGreen": "Зелёный",
+    "mobile.placeColorBlue": "Синий",
+    "mobile.placeColorRaspberry": "Малиновый",
+    "mobile.placeColorOrange": "Оранжевый",
+    "mobile.placeColorTeal": "Бирюзовый",
     "mobile.eetOn": "Включено",
     "mobile.eetOff": "Выключено",
     "mobile.eetTitle": "Электронная регистрация продаж",
@@ -2797,6 +2847,32 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.paymentVoidFailed": "Platbu se nepodařilo zrušit.",
     "mobile.paymentsLoadFailed": "Platby se nepodařilo načíst.",
     "mobile.eetRow": "EET",
+    "mobile.placesRow": "Místa práce",
+    "mobile.placesNone": "Nenastaveno",
+    "mobile.placesHint":
+      "Pracujete ve více salonech? Přidejte je sem. U rezervace pak vyberete salon a pruh nahoře na kartě v kalendáři bude v jeho barvě. Je to nepovinné.",
+    "mobile.placesAdd": "Přidat místo",
+    "mobile.placesEmpty": "Zatím žádné místo.",
+    "mobile.placeEdit": "Upravit místo",
+    "mobile.placeNew": "Nové místo",
+    "mobile.placeName": "Název",
+    "mobile.placeNamePlaceholder": "Například Salon Lotos",
+    "mobile.placeColor": "Barva",
+    "mobile.placeDelete": "Smazat místo",
+    "mobile.placeDeleteConfirm":
+      "Smazat místo? Rezervace zůstanou, jen ztratí označení místa.",
+    "mobile.placeSaveFailed": "Místo se nepodařilo uložit. Zkuste to znovu.",
+    "mobile.placeNameInvalid": "Zadejte název do 60 znaků.",
+    "mobile.placeLimit": "Můžete přidat až 10 míst.",
+    "mobile.placeField": "Místo",
+    "mobile.placeFieldHint": "Nepovinné. Rezervace bude v barvě místa.",
+    "mobile.placeNoneOption": "Neuvedeno",
+    "mobile.placeChangeFailed": "Místo rezervace se nepodařilo změnit.",
+    "mobile.placeColorGreen": "Zelená",
+    "mobile.placeColorBlue": "Modrá",
+    "mobile.placeColorRaspberry": "Malinová",
+    "mobile.placeColorOrange": "Oranžová",
+    "mobile.placeColorTeal": "Tyrkysová",
     "mobile.eetOn": "Zapnuto",
     "mobile.eetOff": "Vypnuto",
     "mobile.eetTitle": "Elektronická evidence tržeb",
@@ -3883,6 +3959,32 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.paymentVoidFailed": "Could not cancel the payment.",
     "mobile.paymentsLoadFailed": "Could not load payments.",
     "mobile.eetRow": "EET",
+    "mobile.placesRow": "Workplaces",
+    "mobile.placesNone": "Not set",
+    "mobile.placesHint":
+      "Work in more than one salon? Add them here. When booking you can pick the salon, and the bar on top of the calendar card takes its colour. This is optional.",
+    "mobile.placesAdd": "Add a place",
+    "mobile.placesEmpty": "No places yet.",
+    "mobile.placeEdit": "Edit place",
+    "mobile.placeNew": "New place",
+    "mobile.placeName": "Name",
+    "mobile.placeNamePlaceholder": "For example, Lotus Salon",
+    "mobile.placeColor": "Colour",
+    "mobile.placeDelete": "Delete place",
+    "mobile.placeDeleteConfirm":
+      "Delete this place? Bookings stay; they only lose the place label.",
+    "mobile.placeSaveFailed": "Could not save the place. Try again.",
+    "mobile.placeNameInvalid": "Enter a name of up to 60 characters.",
+    "mobile.placeLimit": "You can add up to 10 places.",
+    "mobile.placeField": "Place",
+    "mobile.placeFieldHint": "Optional. The booking shows in the place colour.",
+    "mobile.placeNoneOption": "Not set",
+    "mobile.placeChangeFailed": "Could not change the booking's place.",
+    "mobile.placeColorGreen": "Green",
+    "mobile.placeColorBlue": "Blue",
+    "mobile.placeColorRaspberry": "Raspberry",
+    "mobile.placeColorOrange": "Orange",
+    "mobile.placeColorTeal": "Teal",
     "mobile.eetOn": "On",
     "mobile.eetOff": "Off",
     "mobile.eetTitle": "Electronic sales registration",
