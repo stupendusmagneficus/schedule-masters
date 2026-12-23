@@ -130,6 +130,13 @@ test("master records a payment and sees it in Finances", async ({
     await masterPage
       .getByRole("button", { name: "Visit done", exact: true })
       .click();
+    // Leaving the payment step must not complete the visit.
+    await masterPage
+      .getByRole("button", { name: "Back to the booking", exact: true })
+      .click();
+    await masterPage
+      .getByRole("button", { name: "Visit done", exact: true })
+      .click();
     const paymentAmount = 375;
     await masterPage
       .getByRole("textbox", { name: "Amount", exact: true })

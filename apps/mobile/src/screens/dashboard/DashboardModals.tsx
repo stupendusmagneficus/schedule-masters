@@ -279,9 +279,7 @@ export const DashboardModals = forwardRef<
       await setMasterAppointmentStatus(client, selectedAppointment.id, status);
       bumpFinance();
       await Promise.all([calendar.reload(), bookingRequests.reload()]);
-      if (status === "completed") {
-        setSelectedAppointment({ ...selectedAppointment, status });
-      } else if (
+      if (
         status === "cancelled_by_master" ||
         status === "cancelled_by_customer"
       ) {
@@ -453,7 +451,11 @@ export const DashboardModals = forwardRef<
 
   // The details stay open so the master sees the payment in the list; the
   // calendar and finance totals refresh behind it.
-  function applyPaymentChange(appointmentId: string, change: PaymentChange) {
+  function applyPaymentChange(
+    appointmentId: string,
+    change: PaymentChange,
+    status?: AppointmentStatus,
+  ) {
     setSelectedAppointment((current) =>
       current && current.id === appointmentId
         ? {
@@ -462,6 +464,7 @@ export const DashboardModals = forwardRef<
             list_price_amount: change.listPriceAmount,
             paid_amount: change.paidAmount,
             price_amount: change.priceAmount,
+            status: status ?? current.status,
           }
         : current,
     );
@@ -479,7 +482,8 @@ export const DashboardModals = forwardRef<
         selectedAppointment.id,
         settlement,
       );
-      applyPaymentChange(selectedAppointment.id, change);
+      // Settling also completes the visit.
+      applyPaymentChange(selectedAppointment.id, change, "completed");
       return change;
     } catch {
       return null;
