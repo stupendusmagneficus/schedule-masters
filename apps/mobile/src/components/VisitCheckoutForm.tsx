@@ -7,7 +7,13 @@ import {
   type BookingLine,
   resolveBookingLines,
 } from "../features/appointments/bookingLines";
-import { getLineDiscountPercent } from "../features/appointments/linePrice";
+import {
+  editLinePriceDraft,
+  getLineDiscountPercent,
+  type LinePrice,
+  type LinePriceDraft,
+  toLinePriceDraft,
+} from "../features/appointments/linePrice";
 import { MANUAL_BOOKING_MAX_SERVICES } from "../features/appointments/manualBooking";
 import {
   type SelectablePaymentMethod,
@@ -23,9 +29,7 @@ import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import type { Service } from "../types";
 import { ActionButton } from "./ActionButton";
-import { DiscountBadge } from "./DiscountBadge";
 import { methodLabelKeys } from "./paymentMethodLabels";
-import { ServiceLinePriceEditor } from "./ServiceLinePriceEditor";
 import { ServicePickerModal } from "./ServicePickerModal";
 
 type VisitCheckoutFormProps = {
@@ -66,13 +70,14 @@ export function VisitCheckoutForm({
     tip: "",
   });
   const [method, setMethod] = useState<SelectablePaymentMethod | null>(null);
-  const [openKey, setOpenKey] = useState<string | null>(null);
-  const [isPriceInvalid, setPriceInvalid] = useState(false);
+  // Lines whose fields hold no valid price; nothing may be saved then.
+  const [invalidKeys, setInvalidKeys] = useState<readonly string[]>([]);
   const [isPicking, setPicking] = useState(false);
   const [isSaving, setSaving] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
   const view = getCheckoutView(draft, paidForServices);
   const isFree = view.checkout?.amount === 0;
+  const isPriceInvalid = invalidKeys.length > 0;
   const isBusy = disabled || isSaving;
   const formatMoney = (value: number) =>
     formatCurrency(value, locale, currency);
@@ -81,6 +86,24 @@ export function VisitCheckoutForm({
     // The total follows the services and the tip until it is typed itself.
     setDraft((current) => ({ ...current, amount: null, ...next }));
     setError(null);
+  }
+
+  function changePrice(key: string, price: LinePrice | null) {
+    setInvalidKeys((keys) => [
+      ...keys.filter((item) => item !== key),
+      ...(price ? [] : [key]),
+    ]);
+    if (!price) return;
+    edit({
+      lines: draft.lines.map((line) =>
+        line.key === key ? { ...line, price } : line,
+      ),
+    });
+  }
+
+  function removeLine(key: string) {
+    setInvalidKeys((keys) => keys.filter((item) => item !== key));
+    edit({ lines: draft.lines.filter((line) => line.key !== key) });
   }
 
   function addServices(added: readonly BookingLine[]) {
@@ -125,98 +148,27 @@ export function VisitCheckoutForm({
     <View style={styles.container}>
       <Text style={styles.sectionTitle}>{t("mobile.services")}</Text>
       <View>
-        {draft.lines.map((line) => {
-          const percent = getLineDiscountPercent(line.price);
-          const isOpen = openKey === line.key;
-          return (
-            <View key={line.key} style={styles.line}>
-              <Pressable
-                accessibilityLabel={`${line.name}, ${formatMoney(line.price.price)}`}
-                accessibilityRole="button"
-                accessibilityState={{
-                  disabled: isBusy || isPriceInvalid,
-                  expanded: isOpen,
-                }}
-                disabled={isBusy || isPriceInvalid}
-                onPress={() => setOpenKey(isOpen ? null : line.key)}
-                style={({ pressed }) => [
-                  styles.lineHeader,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <View style={styles.lineCopy}>
-                  <Text style={styles.lineName}>{line.name}</Text>
-                  <Text style={styles.meta}>
-                    {formatDuration(line.durationMinutes, locale)}
-                  </Text>
-                </View>
-                <View style={styles.linePrice}>
-                  <Text style={styles.price}>
-                    {formatMoney(line.price.price)}
-                  </Text>
-                  {percent > 0 ? (
-                    <View style={styles.discountRow}>
-                      <DiscountBadge locale={locale} percent={percent} />
-                      <Text style={styles.original}>
-                        {formatMoney(line.price.listPrice)}
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-                <MaterialCommunityIcons
-                  color={colors.secondaryText}
-                  name={isOpen ? "chevron-up" : "chevron-down"}
-                  size={22}
-                />
-              </Pressable>
-              {isOpen ? (
-                <View style={styles.editor}>
-                  <ServiceLinePriceEditor
-                    currency={currency}
-                    line={line.price}
-                    onChange={(price) =>
-                      edit({
-                        lines: draft.lines.map((item) =>
-                          item.key === line.key ? { ...item, price } : item,
-                        ),
-                      })
-                    }
-                    onDone={() => setOpenKey(null)}
-                    onInvalidChange={setPriceInvalid}
-                    t={t}
-                  />
-                  {draft.lines.length > 1 ? (
-                    <ActionButton
-                      accessibilityLabel={`${t("mobile.manualBookingRemoveService")} ${line.name}`}
-                      disabled={isBusy}
-                      label={t("mobile.manualBookingRemoveService")}
-                      onPress={() => {
-                        setOpenKey(null);
-                        edit({
-                          lines: draft.lines.filter(
-                            (item) => item.key !== line.key,
-                          ),
-                        });
-                      }}
-                      size="compact"
-                      variant="quiet"
-                    />
-                  ) : null}
-                </View>
-              ) : null}
-            </View>
-          );
-        })}
+        {draft.lines.map((line) => (
+          <CheckoutLineFields
+            currency={currency}
+            disabled={isBusy}
+            key={line.key}
+            line={line}
+            locale={locale}
+            onChange={(price) => changePrice(line.key, price)}
+            onRemove={
+              draft.lines.length > 1 ? () => removeLine(line.key) : undefined
+            }
+            t={t}
+          />
+        ))}
       </View>
       {services.length > 0 &&
       draft.lines.length < MANUAL_BOOKING_MAX_SERVICES ? (
         <ActionButton
-          disabled={isBusy || isPriceInvalid}
+          disabled={isBusy}
           label={t("mobile.manualBookingAddService")}
-          onPress={() => {
-            setOpenKey(null);
-            setPicking(true);
-          }}
+          onPress={() => setPicking(true)}
           size="compact"
           variant="secondary"
         />
@@ -334,6 +286,121 @@ export function VisitCheckoutForm({
   );
 }
 
+/** Price and discount of one service, always open; its total follows them. */
+function CheckoutLineFields({
+  currency,
+  disabled,
+  line,
+  locale,
+  onChange,
+  onRemove,
+  t,
+}: {
+  readonly currency: string;
+  readonly disabled: boolean;
+  readonly line: CheckoutLine;
+  readonly locale: SupportedLocale;
+  /** Null while the fields hold no valid price. */
+  readonly onChange: (price: LinePrice | null) => void;
+  readonly onRemove?: () => void;
+  readonly t: (key: MessageKey) => string;
+}) {
+  const [draft, setDraft] = useState(() => toLinePriceDraft(line.price));
+  const [invalidField, setInvalidField] = useState<"percent" | "price" | null>(
+    null,
+  );
+
+  function edit(field: "percent" | "price", value: string) {
+    const next = editLinePriceDraft(draft, field, value);
+    setDraft(next.draft);
+    setInvalidField(next.line ? null : field);
+    onChange(next.line);
+  }
+
+  const renderField = (
+    field: keyof Pick<LinePriceDraft, "percent" | "price">,
+    label: string,
+    unit: string,
+  ) => (
+    <View style={field === "price" ? styles.priceField : styles.percentField}>
+      <Text style={styles.meta}>{label}</Text>
+      <View
+        style={[
+          styles.inputBox,
+          styles.lineInput,
+          invalidField === field && styles.inputError,
+        ]}
+      >
+        <TextInput
+          accessibilityLabel={`${label}, ${unit}, ${line.name}`}
+          editable={!disabled}
+          keyboardType="decimal-pad"
+          onChangeText={(value) => edit(field, value)}
+          placeholder="0"
+          placeholderTextColor={colors.secondaryText}
+          selectTextOnFocus
+          style={[styles.input, styles.lineInputText]}
+          value={draft[field]}
+        />
+        <Text style={styles.meta}>{unit}</Text>
+      </View>
+    </View>
+  );
+
+  return (
+    <View style={styles.line}>
+      <View style={styles.lineHeader}>
+        <View style={styles.lineCopy}>
+          <Text style={styles.lineName}>{line.name}</Text>
+          <Text style={styles.meta}>
+            {formatDuration(line.durationMinutes, locale)}
+          </Text>
+        </View>
+        {onRemove ? (
+          <Pressable
+            accessibilityLabel={`${t("mobile.manualBookingRemoveService")} ${line.name}`}
+            accessibilityRole="button"
+            disabled={disabled}
+            onPress={onRemove}
+            style={({ pressed }) => [
+              styles.removeButton,
+              pressed && styles.pressed,
+            ]}
+          >
+            <MaterialCommunityIcons
+              color={colors.secondaryText}
+              name="close"
+              size={20}
+            />
+          </Pressable>
+        ) : null}
+      </View>
+      <View style={styles.lineFields}>
+        {renderField("price", t("mobile.linePrice"), currency)}
+        {renderField("percent", t("mobile.visitDiscount"), "%")}
+        <View style={styles.lineTotal}>
+          <Text style={styles.meta}>{t("mobile.lineTotal")}</Text>
+          <Text
+            adjustsFontSizeToFit
+            numberOfLines={1}
+            style={[
+              styles.lineTotalValue,
+              getLineDiscountPercent(line.price) > 0 && styles.discounted,
+            ]}
+          >
+            {formatCurrency(line.price.price, locale, currency)}
+          </Text>
+        </View>
+      </View>
+      {invalidField ? (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {t("mobile.linePriceInvalid")}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 function MoneyField({
   currency,
   disabled,
@@ -407,8 +474,6 @@ const styles = StyleSheet.create({
   chipTextSelected: { color: colors.accent, fontWeight: "700" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   container: { gap: 14 },
-  discountRow: { alignItems: "center", flexDirection: "row", gap: 6 },
-  editor: { gap: 4, paddingBottom: 8 },
   error: { ...typography.caption, color: colors.danger },
   fieldLabel: { ...typography.body, color: colors.primaryText, flex: 1 },
   fieldRow: { alignItems: "center", flexDirection: "row", gap: 12 },
@@ -434,28 +499,42 @@ const styles = StyleSheet.create({
     width: 168,
   },
   inputError: { borderColor: colors.danger },
+  discounted: { color: colors.accent },
   line: {
     borderBottomColor: colors.borderSubtle,
     borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 8,
+    paddingVertical: 14,
+  },
+  lineFields: { flexDirection: "row", gap: 10 },
+  lineHeader: { alignItems: "flex-start", flexDirection: "row", gap: 10 },
+  lineInput: { paddingHorizontal: 12, width: "100%" },
+  lineInputText: { textAlign: "left" },
+  lineName: {
+    ...typography.body,
+    color: colors.primaryText,
+    fontWeight: "600",
+  },
+  lineTotal: { alignItems: "flex-end", flex: 1, gap: 4, minWidth: 0 },
+  lineTotalValue: {
+    ...typography.body,
+    color: colors.primaryText,
+    fontWeight: "700",
+    lineHeight: 48,
+  },
+  percentField: { gap: 4, width: 84 },
+  priceField: { gap: 4, width: 124 },
+  removeButton: {
+    alignItems: "center",
+    height: 44,
+    justifyContent: "center",
+    marginRight: -12,
+    marginTop: -10,
+    width: 44,
   },
   lineCopy: { flex: 1, gap: 2, minWidth: 0 },
-  lineHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10,
-    minHeight: 56,
-    paddingVertical: 8,
-  },
-  lineName: { ...typography.body, color: colors.primaryText },
-  linePrice: { alignItems: "flex-end", gap: 4 },
   meta: { ...typography.caption, color: colors.secondaryText },
-  original: {
-    ...typography.caption,
-    color: colors.secondaryText,
-    textDecorationLine: "line-through",
-  },
   pressed: { opacity: 0.7 },
-  price: { ...typography.body, color: colors.primaryText, fontWeight: "600" },
   sectionTitle: { ...typography.section, color: colors.primaryText },
   summary: {
     borderTopColor: colors.borderSubtle,

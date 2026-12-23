@@ -233,6 +233,20 @@ export function AppointmentDetailsModal({
     }
   }
 
+  const [startTime, endTime] = [
+    appointment?.starts_at,
+    appointment?.ends_at,
+  ].map((value) =>
+    value
+      ? formatTime(new Date(value), locale, {
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: timezone,
+        })
+      : "",
+  );
+  const timeRange = `${startTime} – ${endTime}`;
+
   // What was just saved; shown as the last step instead of the details.
   const [completed, setCompleted] = useState<{
     readonly checkout: VisitCheckout;
@@ -353,7 +367,15 @@ export function AppointmentDetailsModal({
         >
           <View>
             <Text style={styles.customerName}>{appointment.customer_name}</Text>
-            <Text style={styles.serviceName}>{appointment.service_name}</Text>
+            <Text style={styles.serviceName}>
+              {formatDate(new Date(appointment.starts_at), locale, {
+                day: "numeric",
+                month: "long",
+                timeZone: timezone,
+              })}
+              {", "}
+              {timeRange}
+            </Text>
           </View>
           {paymentSection}
           <ActionButton
@@ -464,19 +486,7 @@ export function AppointmentDetailsModal({
                   />
                   <DetailRow
                     label={t("mobile.appointmentTime")}
-                    value={`${formatTime(
-                      new Date(appointment.starts_at),
-                      locale,
-                      {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        timeZone: timezone,
-                      },
-                    )} – ${formatTime(new Date(appointment.ends_at), locale, {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      timeZone: timezone,
-                    })}`}
+                    value={timeRange}
                   />
                   {showServiceLines ? (
                     <AppointmentServiceLines
