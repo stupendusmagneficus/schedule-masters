@@ -265,7 +265,7 @@ contract(
         },
       );
       expect(cancelled.error?.message).toContain(
-        "Only pending or confirmed appointments can be rescheduled",
+        "Cancelled appointments cannot be rescheduled",
       );
     } finally {
       await admin.from("workspaces").delete().eq("id", workspaceId);

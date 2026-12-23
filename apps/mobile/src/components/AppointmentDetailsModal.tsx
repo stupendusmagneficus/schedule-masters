@@ -25,13 +25,17 @@ import {
   formatDiscountPercent,
   getAppointmentDiscount,
 } from "../features/appointments/bookingPrice";
+import { canDeleteAppointment } from "../features/appointments/deleteAppointment";
 import type { AppointmentServiceLine } from "../features/appointments/editAppointmentServices";
 import type {
   AppointmentStatus,
   FutureSeriesAppointment,
   MasterAppointment,
 } from "../features/appointments/manualBooking";
-import { canRescheduleAppointment } from "../features/appointments/rescheduleAppointment";
+import {
+  canRescheduleAppointment,
+  hasReceivedPayment,
+} from "../features/appointments/rescheduleAppointment";
 import { getVisitDiscountDraft } from "../features/appointments/visitDiscount";
 import type {
   AppointmentPayment,
@@ -78,6 +82,8 @@ type AppointmentDetailsModalProps = {
   readonly onLocationChange?: (locationId: string | null) => Promise<boolean>;
   readonly onCancelFutureSeries?: () => Promise<boolean>;
   readonly onReschedule?: () => void;
+  /** Removes the visit for good, also from the client's history. */
+  readonly onDelete?: () => Promise<void>;
   /** Opens the service editor; hidden for cancelled visits. */
   readonly onEdit?: () => void;
   readonly onLoadFutureSeriesAppointments?: () => Promise<
@@ -97,7 +103,8 @@ type AppointmentDetailsModalProps = {
 type StatusConfirmation = {
   readonly appointmentId: string;
   readonly appointmentStatus: AppointmentStatus;
-  readonly status: AppointmentStatus;
+  /** The status to set, or the visit is deleted. */
+  readonly status: AppointmentStatus | "deleted";
 };
 
 export function AppointmentDetailsModal({
@@ -117,6 +124,7 @@ export function AppointmentDetailsModal({
   onLocationChange,
   onCancelFutureSeries,
   onLoadFutureSeriesAppointments,
+  onDelete,
   onReschedule,
   onEdit,
   customerPhone,
@@ -185,9 +193,9 @@ export function AppointmentDetailsModal({
     setNoteDraft(note);
     if (note !== savingNote.current) setNoteMessage(null);
   }, [appointment?.master_note]);
-  const [pendingStatus, setPendingStatus] = useState<AppointmentStatus | null>(
-    null,
-  );
+  const [pendingStatus, setPendingStatus] = useState<
+    StatusConfirmation["status"] | null
+  >(null);
   const [statusConfirmation, setStatusConfirmation] =
     useState<StatusConfirmation | null>(null);
   const activeStatusConfirmation =
@@ -208,6 +216,30 @@ export function AppointmentDetailsModal({
     appointment !== null &&
     appointment.status !== "cancelled_by_master" &&
     appointment.status !== "cancelled_by_customer";
+
+  const canDelete =
+    Boolean(onDelete) &&
+    appointment !== null &&
+    canDeleteAppointment(appointment);
+  const confirmationLines = [
+    activeStatusConfirmation?.status === "deleted"
+      ? t("mobile.deleteBookingConfirmDescription")
+      : appointment?.status === "completed" || appointment?.status === "no_show"
+        ? t("mobile.cancelFinishedConfirmDescription")
+        : t("mobile.cancelBookingConfirmDescription"),
+    ...(appointment && hasReceivedPayment(appointment)
+      ? [
+          t("mobile.paymentCancelledWithVisit").replace(
+            "{amount}",
+            formatCurrency(
+              Number(appointment.paid_amount),
+              locale,
+              appointment.currency.trim(),
+            ),
+          ),
+        ]
+      : []),
+  ];
 
   async function loadFutureSeriesAppointments() {
     if (!onLoadFutureSeriesAppointments) return;
@@ -263,10 +295,11 @@ export function AppointmentDetailsModal({
     onClose();
   }
 
-  async function saveStatus(status: AppointmentStatus) {
+  async function saveStatus(status: StatusConfirmation["status"]) {
     setPendingStatus(status);
     try {
-      await onStatusChange(status);
+      if (status === "deleted") await onDelete?.();
+      else await onStatusChange(status);
     } finally {
       setPendingStatus(null);
     }
@@ -656,7 +689,7 @@ export function AppointmentDetailsModal({
 
               {appointment.status === "completed" ? paymentSection : null}
 
-              {actions.length > 0 || error || canEdit ? (
+              {actions.length > 0 || error || canEdit || canDelete ? (
                 <View style={styles.actions}>
                   {appointment.status === "confirmed" && !hasStarted ? (
                     <Text style={styles.helper}>
@@ -704,11 +737,28 @@ export function AppointmentDetailsModal({
                       variant={action.variant}
                     />
                   ))}
+                  {canDelete ? (
+                    <ActionButton
+                      disabled={isSaving || Boolean(activeStatusConfirmation)}
+                      label={t("mobile.deleteBooking")}
+                      loading={isSaving && pendingStatus === "deleted"}
+                      onPress={() =>
+                        setStatusConfirmation({
+                          appointmentId: appointment.id,
+                          appointmentStatus: appointment.status,
+                          status: "deleted",
+                        })
+                      }
+                      variant="destructive"
+                    />
+                  ) : null}
                   {activeStatusConfirmation ? (
                     <View accessibilityRole="alert" style={styles.confirmation}>
-                      <Text style={styles.helper}>
-                        {t("mobile.cancelBookingConfirmDescription")}
-                      </Text>
+                      {confirmationLines.map((line) => (
+                        <Text key={line} style={styles.helper}>
+                          {line}
+                        </Text>
+                      ))}
                       <View style={styles.confirmationActions}>
                         <ActionButton
                           disabled={isSaving}
@@ -719,7 +769,11 @@ export function AppointmentDetailsModal({
                         />
                         <ActionButton
                           disabled={isSaving}
-                          label={t("mobile.cancelBooking")}
+                          label={t(
+                            activeStatusConfirmation.status === "deleted"
+                              ? "mobile.deleteBooking"
+                              : "mobile.cancelBooking",
+                          )}
                           loading={
                             isSaving &&
                             pendingStatus === activeStatusConfirmation.status
