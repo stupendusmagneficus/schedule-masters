@@ -25,6 +25,7 @@ import { DashboardPageHeader } from "../../components/DashboardPageHeader";
 import { PersonalBlockModal } from "../../components/PersonalBlockModal";
 import { WeeklyAvailabilityModal } from "../../components/WeeklyAvailabilityModal";
 import type { DemoData } from "../../demo/types";
+import { isCustomerlessAppointment } from "../../features/appointments/customerlessAppointment";
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
 import {
   type AvailabilityDateSelectionSnapshot,
@@ -365,7 +366,10 @@ export function CalendarTab({
       .sort((left, right) => left.startMinute - right.startMinute)
       .map((event) => ({
         id: event.id,
-        subtitle: event.subtitle,
+        subtitle:
+          event.appointment && isCustomerlessAppointment(event.appointment)
+            ? t("mobile.bookingWithoutCustomer")
+            : event.subtitle,
         time: formatMinuteOfDay(event.startMinute),
         title: event.title,
       }));

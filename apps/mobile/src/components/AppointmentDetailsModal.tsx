@@ -25,35 +25,39 @@ import {
   formatDiscountPercent,
   getAppointmentDiscount,
 } from "../features/appointments/bookingPrice";
+import { canDeleteAppointment } from "../features/appointments/deleteAppointment";
 import type { AppointmentServiceLine } from "../features/appointments/editAppointmentServices";
 import type {
   AppointmentStatus,
   FutureSeriesAppointment,
   MasterAppointment,
 } from "../features/appointments/manualBooking";
-import { canRescheduleAppointment } from "../features/appointments/rescheduleAppointment";
-import { getVisitDiscountDraft } from "../features/appointments/visitDiscount";
+import {
+  canRescheduleAppointment,
+  hasReceivedPayment,
+} from "../features/appointments/rescheduleAppointment";
 import type {
   AppointmentPayment,
   PaymentChange,
+  SelectablePaymentMethod,
 } from "../features/finance/appointmentPayments";
+import type { VisitCheckout } from "../features/finance/checkout";
 import { useWorkspaceLocations } from "../features/locations/WorkspaceLocationsContext";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
+import type { Service } from "../types";
 import { ActionButton } from "./ActionButton";
-import {
-  AppointmentPaymentSection,
-  methodLabelKeys,
-  type VisitSettlement,
-} from "./AppointmentPaymentSection";
+import { AppointmentPaymentSection } from "./AppointmentPaymentSection";
 import { AppointmentServiceLines } from "./AppointmentServiceLines";
 import {
   AppointmentStatusBadge,
   getAppointmentStatusLabel,
 } from "./AppointmentStatusBadge";
+import { DurationValueButton } from "./DurationValueButton";
 import { FullscreenModal } from "./FullscreenModal";
 import { InfoCard } from "./InfoCard";
 import { LocationPickerField } from "./LocationPickerField";
+import { methodLabelKeys } from "./paymentMethodLabels";
 import { VisitCompletedView } from "./VisitCompletedView";
 
 type AppointmentDetailsModalProps = {
@@ -68,16 +72,29 @@ type AppointmentDetailsModalProps = {
   readonly onStatusChange: (status: AppointmentStatus) => Promise<void>;
   readonly onLoadPayments?: () => Promise<AppointmentPayment[]>;
   readonly onSettle?: (
-    settlement: VisitSettlement,
+    checkout: VisitCheckout,
+    method: SelectablePaymentMethod | null,
   ) => Promise<PaymentChange | null>;
   readonly onPaymentVoid?: (paymentId: string) => Promise<PaymentChange | null>;
   /** Services of the visit with their prices and discounts. */
   readonly onLoadServiceLines?: () => Promise<AppointmentServiceLine[]>;
+  /** Catalog, to add a service while taking payment. */
+  readonly services: readonly Service[];
+  /**
+   * Saves how long each service of this visit takes. "conflict" asks the
+   * master to confirm an overlap.
+   */
+  readonly onDurationsChange?: (
+    durations: readonly number[],
+    allowOverlap: boolean,
+  ) => Promise<DurationsChangeResult>;
   readonly onNoteSave?: (note: string) => Promise<boolean>;
   /** Sets or clears the booking's place; shown only when places exist. */
   readonly onLocationChange?: (locationId: string | null) => Promise<boolean>;
   readonly onCancelFutureSeries?: () => Promise<boolean>;
   readonly onReschedule?: () => void;
+  /** Removes the visit for good, also from the client's history. */
+  readonly onDelete?: () => Promise<void>;
   /** Opens the service editor; hidden for cancelled visits. */
   readonly onEdit?: () => void;
   readonly onLoadFutureSeriesAppointments?: () => Promise<
@@ -94,10 +111,13 @@ type AppointmentDetailsModalProps = {
   readonly visible: boolean;
 };
 
+export type DurationsChangeResult = "conflict" | "failed" | "saved";
+
 type StatusConfirmation = {
   readonly appointmentId: string;
   readonly appointmentStatus: AppointmentStatus;
-  readonly status: AppointmentStatus;
+  /** The status to set, or the visit is deleted. */
+  readonly status: AppointmentStatus | "deleted";
 };
 
 export function AppointmentDetailsModal({
@@ -113,10 +133,13 @@ export function AppointmentDetailsModal({
   onSettle,
   onPaymentVoid,
   onLoadServiceLines,
+  services,
+  onDurationsChange,
   onNoteSave,
   onLocationChange,
   onCancelFutureSeries,
   onLoadFutureSeriesAppointments,
+  onDelete,
   onReschedule,
   onEdit,
   customerPhone,
@@ -141,13 +164,17 @@ export function AppointmentDetailsModal({
           )}`
       : null;
   const { locations } = useWorkspaceLocations();
-  const [serviceLines, setServiceLines] = useState<AppointmentServiceLine[]>(
-    [],
-  );
+  const [serviceLines, setServiceLines] = useState<
+    AppointmentServiceLine[] | null
+  >(null);
+  const [serviceLinesFailed, setServiceLinesFailed] = useState(false);
+  // Raised to read the services again: after a retry or a saved payment.
+  const [serviceLinesVersion, setServiceLinesVersion] = useState(0);
   const appointmentId = appointment?.id;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reload only when another appointment opens, not on every parent render.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload only for another appointment or on request, not on every parent render.
   useEffect(() => {
-    setServiceLines([]);
+    setServiceLines(null);
+    setServiceLinesFailed(false);
     if (!appointmentId || !onLoadServiceLines) return;
     let active = true;
     onLoadServiceLines()
@@ -155,15 +182,50 @@ export function AppointmentDetailsModal({
         if (active) setServiceLines(lines);
       })
       .catch(() => {
-        // The summary row below still names the services.
+        // The details still name the services; the payment form offers a retry.
+        if (active) setServiceLinesFailed(true);
       });
     return () => {
       active = false;
     };
-  }, [appointmentId]);
+  }, [appointmentId, serviceLinesVersion]);
+  const reloadServiceLines = () =>
+    setServiceLinesVersion((version) => version + 1);
   const showServiceLines =
-    serviceLines.length > 1 ||
-    serviceLines.some((line) => line.listPriceAmount !== null);
+    serviceLines !== null &&
+    (serviceLines.length > 1 ||
+      serviceLines.some((line) => line.listPriceAmount !== null));
+  const canChangeDurations =
+    Boolean(onDurationsChange) &&
+    serviceLines !== null &&
+    serviceLines.length > 0 &&
+    appointment?.status !== "cancelled_by_master" &&
+    appointment?.status !== "cancelled_by_customer";
+  const [isSavingDurations, setSavingDurations] = useState(false);
+  const [durationsFailed, setDurationsFailed] = useState(false);
+  // Longer durations that need the master's "save anyway".
+  const [conflictDurations, setConflictDurations] = useState<number[] | null>(
+    null,
+  );
+
+  async function changeDurations(durations: number[], allowOverlap = false) {
+    if (!onDurationsChange) return;
+    setSavingDurations(true);
+    setDurationsFailed(false);
+    const result = await onDurationsChange(durations, allowOverlap);
+    setSavingDurations(false);
+    setConflictDurations(result === "conflict" ? durations : null);
+    setDurationsFailed(result === "failed");
+    if (result === "saved") {
+      setServiceLines((lines) =>
+        (lines ?? []).map((line, index) => ({
+          ...line,
+          durationMinutes: durations[index] ?? line.durationMinutes,
+        })),
+      );
+    }
+  }
+
   const [isSavingLocation, setSavingLocation] = useState(false);
   const [locationFailed, setLocationFailed] = useState(false);
   const [noteDraft, setNoteDraft] = useState(appointment?.master_note ?? "");
@@ -185,9 +247,10 @@ export function AppointmentDetailsModal({
     setNoteDraft(note);
     if (note !== savingNote.current) setNoteMessage(null);
   }, [appointment?.master_note]);
-  const [pendingStatus, setPendingStatus] = useState<AppointmentStatus | null>(
-    null,
-  );
+  const detailsScroll = useRef<ScrollView>(null);
+  const [pendingStatus, setPendingStatus] = useState<
+    StatusConfirmation["status"] | null
+  >(null);
   const [statusConfirmation, setStatusConfirmation] =
     useState<StatusConfirmation | null>(null);
   const activeStatusConfirmation =
@@ -209,6 +272,30 @@ export function AppointmentDetailsModal({
     appointment.status !== "cancelled_by_master" &&
     appointment.status !== "cancelled_by_customer";
 
+  const canDelete =
+    Boolean(onDelete) &&
+    appointment !== null &&
+    canDeleteAppointment(appointment);
+  const confirmationLines = [
+    activeStatusConfirmation?.status === "deleted"
+      ? t("mobile.deleteBookingConfirmDescription")
+      : appointment?.status === "completed" || appointment?.status === "no_show"
+        ? t("mobile.cancelFinishedConfirmDescription")
+        : t("mobile.cancelBookingConfirmDescription"),
+    ...(appointment && hasReceivedPayment(appointment)
+      ? [
+          t("mobile.paymentCancelledWithVisit").replace(
+            "{amount}",
+            formatCurrency(
+              Number(appointment.paid_amount),
+              locale,
+              appointment.currency.trim(),
+            ),
+          ),
+        ]
+      : []),
+  ];
+
   async function loadFutureSeriesAppointments() {
     if (!onLoadFutureSeriesAppointments) return;
     setLoadingFutureSeries(true);
@@ -222,15 +309,35 @@ export function AppointmentDetailsModal({
     }
   }
 
-  // What was just received; shown as the last step instead of the details.
-  const [completedSettlement, setCompletedSettlement] =
-    useState<VisitSettlement | null>(null);
+  const [startTime, endTime] = [
+    appointment?.starts_at,
+    appointment?.ends_at,
+  ].map((value) =>
+    value
+      ? formatTime(new Date(value), locale, {
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: timezone,
+        })
+      : "",
+  );
+  const timeRange = `${startTime} – ${endTime}`;
 
-  async function settle(settlement: VisitSettlement) {
-    const change = (await onSettle?.(settlement)) ?? null;
+  // What was just saved; shown as the last step instead of the details.
+  const [completed, setCompleted] = useState<{
+    readonly checkout: VisitCheckout;
+    readonly method: SelectablePaymentMethod | null;
+  } | null>(null);
+
+  async function settle(
+    checkout: VisitCheckout,
+    method: SelectablePaymentMethod | null,
+  ) {
+    const change = (await onSettle?.(checkout, method)) ?? null;
     if (change) {
       setClosingVisit(false);
-      setCompletedSettlement(settlement);
+      setCompleted({ checkout, method });
+      reloadServiceLines();
     }
     return change;
   }
@@ -243,16 +350,18 @@ export function AppointmentDetailsModal({
       <AppointmentPaymentSection
         appointmentId={appointment.id}
         currency={appointment.currency.trim()}
-        discountDraft={getVisitDiscountDraft(appointment)}
-        listPrice={Number(
-          appointment.list_price_amount ?? appointment.price_amount,
-        )}
+        discountPercent={appointment.discount_percent ?? null}
+        isCompleted={appointment.status === "completed"}
         loadPayments={onLoadPayments}
         locale={locale}
+        onRetryServiceLines={reloadServiceLines}
         onSettle={settle}
         onVoid={onPaymentVoid}
         paidAmount={Number(appointment.paid_amount ?? 0)}
         price={Number(appointment.price_amount)}
+        serviceLines={serviceLines}
+        serviceLinesFailed={serviceLinesFailed}
+        services={services}
         t={t}
         timezone={timezone}
       />
@@ -263,10 +372,45 @@ export function AppointmentDetailsModal({
     onClose();
   }
 
-  async function saveStatus(status: AppointmentStatus) {
+  function getCompletedRows(
+    { amount, discount, lines, tip }: VisitCheckout,
+    method: SelectablePaymentMethod | null,
+  ) {
+    const formatMoney = (value: number) =>
+      formatCurrency(value, locale, appointment?.currency.trim());
+    return [
+      ...lines.map((line) => ({
+        key: line.key,
+        label: line.name,
+        value: formatMoney(line.price.listPrice),
+      })),
+      ...(discount > 0
+        ? [
+            {
+              key: "discount",
+              label: t("mobile.visitDiscount"),
+              value: `−${formatMoney(discount)}`,
+            },
+          ]
+        : []),
+      ...(tip > 0
+        ? [{ key: "tip", label: t("mobile.tip"), value: formatMoney(tip) }]
+        : []),
+      {
+        key: "received",
+        label: t("mobile.visitCompletedReceived"),
+        value: method
+          ? `${formatMoney(amount)} · ${t(methodLabelKeys[method])}`
+          : formatMoney(amount),
+      },
+    ];
+  }
+
+  async function saveStatus(status: StatusConfirmation["status"]) {
     setPendingStatus(status);
     try {
-      await onStatusChange(status);
+      if (status === "deleted") await onDelete?.();
+      else await onStatusChange(status);
     } finally {
       setPendingStatus(null);
     }
@@ -283,22 +427,12 @@ export function AppointmentDetailsModal({
       )}
       visible={visible}
     >
-      {appointment && completedSettlement ? (
+      {appointment && completed ? (
         <VisitCompletedView
           customerName={appointment.customer_name}
-          discount={discountLabel}
-          onBack={() => setCompletedSettlement(null)}
+          onBack={() => setCompleted(null)}
           onDone={close}
-          received={
-            completedSettlement.method
-              ? `${formatCurrency(
-                  completedSettlement.amount,
-                  locale,
-                  appointment.currency.trim(),
-                )} · ${t(methodLabelKeys[completedSettlement.method])}`
-              : formatCurrency(0, locale, appointment.currency.trim())
-          }
-          serviceName={appointment.service_name}
+          rows={getCompletedRows(completed.checkout, completed.method)}
           t={t}
         />
       ) : appointment && isClosingVisit ? (
@@ -310,7 +444,15 @@ export function AppointmentDetailsModal({
         >
           <View>
             <Text style={styles.customerName}>{appointment.customer_name}</Text>
-            <Text style={styles.serviceName}>{appointment.service_name}</Text>
+            <Text style={styles.serviceName}>
+              {formatDate(new Date(appointment.starts_at), locale, {
+                day: "numeric",
+                month: "long",
+                timeZone: timezone,
+              })}
+              {", "}
+              {timeRange}
+            </Text>
           </View>
           {paymentSection}
           <ActionButton
@@ -321,6 +463,7 @@ export function AppointmentDetailsModal({
         </ScrollView>
       ) : (
         <ScrollView
+          ref={detailsScroll}
           automaticallyAdjustKeyboardInsets
           keyboardDismissMode="interactive"
           contentContainerStyle={styles.content}
@@ -421,33 +564,87 @@ export function AppointmentDetailsModal({
                   />
                   <DetailRow
                     label={t("mobile.appointmentTime")}
-                    value={`${formatTime(
-                      new Date(appointment.starts_at),
-                      locale,
-                      {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        timeZone: timezone,
-                      },
-                    )} – ${formatTime(new Date(appointment.ends_at), locale, {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      timeZone: timezone,
-                    })}`}
+                    value={timeRange}
                   />
                   {showServiceLines ? (
                     <AppointmentServiceLines
                       currency={appointment.currency.trim()}
                       label={t("mobile.services")}
+                      durationsDisabled={isSaving || isSavingDurations}
                       lines={serviceLines}
                       locale={locale}
+                      onChangeDurations={
+                        canChangeDurations
+                          ? (next) => void changeDurations(next)
+                          : undefined
+                      }
+                      t={t}
                     />
                   ) : (
-                    <DetailRow
-                      label={t("mobile.appointmentService")}
-                      value={`${appointment.service_name} · ${formatDuration(appointment.duration_minutes, locale)}`}
-                    />
+                    <>
+                      <DetailRow
+                        label={t("mobile.appointmentService")}
+                        value={appointment.service_name}
+                      />
+                      <View style={styles.detailRow}>
+                        <Text style={styles.detailLabel}>
+                          {t("mobile.visitDuration")}
+                        </Text>
+                        {canChangeDurations ? (
+                          <View style={styles.durationValue}>
+                            <DurationValueButton
+                              disabled={isSaving || isSavingDurations}
+                              locale={locale}
+                              minutes={appointment.duration_minutes}
+                              onChange={(minutes) =>
+                                void changeDurations([minutes])
+                              }
+                              serviceName={appointment.service_name}
+                              t={t}
+                            />
+                          </View>
+                        ) : (
+                          <Text style={styles.detailValue}>
+                            {formatDuration(
+                              appointment.duration_minutes,
+                              locale,
+                            )}
+                          </Text>
+                        )}
+                      </View>
+                    </>
                   )}
+                  {conflictDurations ? (
+                    <View accessibilityRole="alert" style={styles.confirmation}>
+                      <Text style={styles.helper}>
+                        {t("mobile.visitDurationConflictConfirm")}
+                      </Text>
+                      <View style={styles.confirmationActions}>
+                        <ActionButton
+                          disabled={isSavingDurations}
+                          label={t("common.cancel")}
+                          onPress={() => setConflictDurations(null)}
+                          style={styles.confirmationAction}
+                          variant="neutral"
+                        />
+                        <ActionButton
+                          disabled={isSavingDurations}
+                          label={t("mobile.editBookingConflictYes")}
+                          loading={isSavingDurations}
+                          onPress={() =>
+                            void changeDurations(conflictDurations, true)
+                          }
+                          style={styles.confirmationAction}
+                          variant="primary"
+                        />
+                      </View>
+                    </View>
+                  ) : null}
+                  {durationsFailed ? (
+                    <Text accessibilityRole="alert" style={styles.error}>
+                      {t("mobile.editBookingFailed")}
+                    </Text>
+                  ) : null}
                   <DetailRow
                     label={t("mobile.appointmentPrice")}
                     original={
@@ -656,7 +853,7 @@ export function AppointmentDetailsModal({
 
               {appointment.status === "completed" ? paymentSection : null}
 
-              {actions.length > 0 || error || canEdit ? (
+              {actions.length > 0 || error || canEdit || canDelete ? (
                 <View style={styles.actions}>
                   {appointment.status === "confirmed" && !hasStarted ? (
                     <Text style={styles.helper}>
@@ -704,11 +901,35 @@ export function AppointmentDetailsModal({
                       variant={action.variant}
                     />
                   ))}
+                  {canDelete ? (
+                    <ActionButton
+                      disabled={isSaving || Boolean(activeStatusConfirmation)}
+                      label={t("mobile.deleteBooking")}
+                      loading={isSaving && pendingStatus === "deleted"}
+                      onPress={() =>
+                        setStatusConfirmation({
+                          appointmentId: appointment.id,
+                          appointmentStatus: appointment.status,
+                          status: "deleted",
+                        })
+                      }
+                      variant="destructive"
+                    />
+                  ) : null}
                   {activeStatusConfirmation ? (
-                    <View accessibilityRole="alert" style={styles.confirmation}>
-                      <Text style={styles.helper}>
-                        {t("mobile.cancelBookingConfirmDescription")}
-                      </Text>
+                    <View
+                      accessibilityRole="alert"
+                      // It opens below the buttons, often off the screen.
+                      onLayout={() =>
+                        detailsScroll.current?.scrollToEnd({ animated: true })
+                      }
+                      style={styles.confirmation}
+                    >
+                      {confirmationLines.map((line) => (
+                        <Text key={line} style={styles.helper}>
+                          {line}
+                        </Text>
+                      ))}
                       <View style={styles.confirmationActions}>
                         <ActionButton
                           disabled={isSaving}
@@ -719,7 +940,11 @@ export function AppointmentDetailsModal({
                         />
                         <ActionButton
                           disabled={isSaving}
-                          label={t("mobile.cancelBooking")}
+                          label={t(
+                            activeStatusConfirmation.status === "deleted"
+                              ? "mobile.deleteBooking"
+                              : "mobile.cancelBooking",
+                          )}
                           loading={
                             isSaving &&
                             pendingStatus === activeStatusConfirmation.status
@@ -785,6 +1010,7 @@ const styles = StyleSheet.create({
     paddingTop: 16,
   },
   actions: { gap: 10 },
+  durationValue: { flexDirection: "row" },
   content: { gap: 16, padding: 16, paddingBottom: 32 },
   contactActions: { alignItems: "center", flexDirection: "row", gap: 4 },
   confirmationActions: { flexDirection: "row", gap: 10, marginTop: 12 },
@@ -847,7 +1073,7 @@ const styles = StyleSheet.create({
   noteInput: {
     ...typography.body,
     borderColor: colors.border,
-    borderRadius: radii.surface,
+    borderRadius: radii.field,
     borderWidth: 1,
     color: colors.primaryText,
     marginBottom: 12,

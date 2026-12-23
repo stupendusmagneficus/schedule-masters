@@ -27,6 +27,7 @@ import { InfoCard } from "../../components/InfoCard";
 import { SummaryMetrics } from "../../components/SummaryMetrics";
 import type { DemoAppointment, DemoData } from "../../demo/types";
 import { shouldShowAppointmentStatus } from "../../features/appointments/appointmentStatusVisibility";
+import { isCustomerlessAppointment } from "../../features/appointments/customerlessAppointment";
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
 import { getTodayCalendarDate } from "../../features/calendar/calendar";
 import {
@@ -801,8 +802,10 @@ function MasterAppointmentRow({
         ) : null}
         <Text style={styles.serviceName}>{appointment.customer_name}</Text>
         <Text style={styles.helper}>
-          {appointment.service_name} ·{" "}
-          {formatDuration(appointment.duration_minutes, locale)}
+          {isCustomerlessAppointment(appointment)
+            ? t("mobile.bookingWithoutCustomer")
+            : appointment.service_name}{" "}
+          · {formatDuration(appointment.duration_minutes, locale)}
         </Text>
         {progress !== null ? (
           <View style={styles.progressTrack}>

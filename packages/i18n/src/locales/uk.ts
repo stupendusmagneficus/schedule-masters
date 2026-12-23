@@ -392,7 +392,7 @@ export const ukrainianMessages: Messages = {
   "mobile.rescheduleBooking": "Перенести",
   "mobile.editBooking": "Змінити запис",
   "mobile.editBookingDescription":
-    "Змініть послуги, ціни та знижки. Час початку й клієнт залишаться.",
+    "Змініть послуги, їхню тривалість, ціни та знижки. Час початку й клієнт залишаться.",
   "mobile.editBookingSave": "Зберегти зміни",
   "mobile.editBookingSaved": "Запис змінено",
   "mobile.editBookingFailed": "Не вдалося змінити запис. Спробуйте ще раз.",
@@ -418,6 +418,18 @@ export const ukrainianMessages: Messages = {
   "mobile.rescheduleBookingFailed":
     "Не вдалося перенести запис. Виберіть інший час і спробуйте ще раз.",
   "mobile.bookingRescheduled": "Запис перенесено",
+  "mobile.deleteBooking": "Видалити запис",
+  "mobile.bookingDeleted": "Запис видалено",
+  "mobile.deleteBookingConfirmDescription":
+    "Запис зникне з календаря та історії клієнта. Повернути його буде неможливо.",
+  "mobile.cancelFinishedConfirmDescription":
+    "Візит залишиться в історії клієнта як скасований. Повідомлення клієнту не надсилається.",
+  "mobile.paymentCancelledWithVisit":
+    "Оплату {amount} буде скасовано, і вона зникне з фінансів. Якщо її надіслано до EET, туди надійде й скасування.",
+  "mobile.movePaidPrompt":
+    "Візит уже оплачено. Після перенесення на {time} він знову стане майбутнім, а оплату буде скасовано. Перенести?",
+  "mobile.rescheduleFinishedDescription":
+    "Виберіть правильний час візиту. Якщо перенести його на майбутнє, він знову стане майбутнім.",
   "mobile.cancelBookingConfirmDescription": "Справді скасувати цей запис?",
   "mobile.completeBooking": "Візит відбувся",
   "mobile.markNoShow": "Позначити як неявку",
@@ -601,6 +613,23 @@ export const ukrainianMessages: Messages = {
   "mobile.newBookingNoticeDescription":
     "Форму створення запису буде додано в наступному кроці MVP.",
   "mobile.newBookingNoticeClose": "Закрити",
+  "mobile.bookingWithCustomer": "З клієнтом",
+  "mobile.bookingWithoutCustomer": "Без клієнта",
+  "mobile.customerlessDescription":
+    "Для справ без клієнта, наприклад бокс або манікюр одна одній. Цей час буде зайнятий, але у звіти запис не потрапить.",
+  "mobile.customerlessTitle": "Назва *",
+  "mobile.customerlessTitlePlaceholder": "Наприклад, бокс",
+  "mobile.customerlessTitleRequired": "Вкажіть назву запису.",
+  "mobile.customerlessDurationInvalid":
+    "Вкажіть тривалість щонайменше 5 хвилин.",
+  "mobile.customerlessEndsNextDay": "Запис має закінчитися того самого дня.",
+  "mobile.customerlessConflict":
+    "Цей час зайнятий іншим записом або перервою. Усе одно зберегти?",
+  "mobile.customerlessConflictYes": "Так, зберегти",
+  "mobile.customerlessEditTitle": "Запис без клієнта",
+  "mobile.customerlessDeleteConfirm":
+    "Запис буде видалено, і цей час знову стане доступним для запису.",
+  "mobile.customerlessDeleted": "Запис видалено",
   "mobile.manualBookingTitle": "Новий запис",
   "mobile.manualBookingDescription":
     "Створіть підтверджений запис для клієнта з календаря або повідомлень.",
@@ -769,9 +798,13 @@ export const ukrainianMessages: Messages = {
     "Вечірнє нагадування про візити без позначки",
   "mobile.paymentReceived": "Отримано за запис",
   "mobile.visitDiscount": "Знижка",
-  "mobile.visitDiscountPercent": "Знижка у відсотках",
-  "mobile.visitDiscountAmount": "Знижка сумою",
-  "mobile.visitDiscountInvalid": "Знижка: від 0 до 100 % або не більше ціни",
+  "mobile.tip": "Чайові",
+  "mobile.tipInvalid": "Чайові: сума не менше 0",
+  "mobile.checkoutToPay": "До сплати",
+  "mobile.checkoutWithoutDiscount": "Без знижки",
+  "mobile.checkoutPaidEarlier": "Отримано раніше",
+  "mobile.checkoutAutomaticTip":
+    "Більше за підсумок на {amount}: різниця стане чайовими.",
   "mobile.paymentAmountHint": "Ціна послуги",
   "mobile.paymentAmountInvalid":
     "Введіть суму від 0 до 99 999 999,99 (не більше 2 знаків після коми).",
@@ -983,7 +1016,15 @@ export const ukrainianMessages: Messages = {
     "Послуга зникне з нових записів, але наявні записи залишаться.",
   "mobile.serviceLoadFailed": "Не вдалося завантажити послуги.",
   "mobile.serviceNameInvalid": "Введіть назву довжиною до 120 символів.",
-  "mobile.serviceDurationInvalid": "Тривалість має бути від 1 до 1440 хвилин.",
+  "mobile.durationNoTime": "Не займає часу · 0 хв",
+  "mobile.visitDuration": "Тривалість",
+  "mobile.visitDurationHint": "Змінити тривалість лише для цього запису",
+  "mobile.visitDurationRequired":
+    "Вибрані послуги не займають часу. Вкажіть тривалість хоча б однієї з них.",
+  "mobile.visitDurationConflictConfirm":
+    "З новою тривалістю запис перетнеться з іншим або вийде за робочі години. Все одно зберегти?",
+  "booking.addTimedService": "Додайте основну послугу, щоб вибрати час",
+  "mobile.serviceDurationInvalid": "Тривалість має бути від 0 до 1440 хвилин.",
   "mobile.servicePriceInvalid": "Ціна має бути числом від 0 до 1 000 000.",
   "mobile.serviceCurrencyInvalid": "Використовуйте трилітерний код валюти.",
   "mobile.serviceBufferInvalid":

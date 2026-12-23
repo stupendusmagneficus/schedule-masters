@@ -81,9 +81,15 @@ describe("service catalog validation", () => {
   });
 
   it("validates duration, buffers, and price", () => {
-    expect(validateServiceDraft({ ...validDraft, durationMinutes: "0" })).toBe(
-      "durationMinutes",
-    );
+    // An add-on may take no time of its own.
+    expect(
+      validateServiceDraft({ ...validDraft, durationMinutes: "0" }),
+    ).toBeNull();
+    for (const durationMinutes of ["", "-5", "1441"]) {
+      expect(validateServiceDraft({ ...validDraft, durationMinutes })).toBe(
+        "durationMinutes",
+      );
+    }
     expect(
       validateServiceDraft({ ...validDraft, bufferAfterMinutes: "241" }),
     ).toBe("bufferAfterMinutes");

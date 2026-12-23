@@ -17,12 +17,17 @@ import {
   type BookingLine,
   buildListPriceAmounts,
   createBookingLine,
+  getDurationOverride,
   resolveBookingLines,
 } from "../features/appointments/bookingLines";
 import {
   computeBookingPrice,
   parseDiscountInput,
 } from "../features/appointments/bookingPrice";
+import {
+  createCustomerlessAppointment,
+  createCustomerlessDraft,
+} from "../features/appointments/customerlessAppointment";
 import { getLastCustomerServiceIds } from "../features/appointments/lastCustomerService";
 import { saveLineListPrices } from "../features/appointments/linePrice";
 import {
@@ -51,6 +56,8 @@ import {
   previousManualBookingStep,
 } from "../features/appointments/manualBookingFlow";
 import type { MasterSlotOption } from "../features/appointments/slotOptions";
+import { useCustomerlessForm } from "../features/appointments/useCustomerlessForm";
+import { getVisitDuration } from "../features/appointments/visitDurations";
 import { useClosedDay } from "../features/availability/useClosedDay";
 import {
   type CustomerProfile,
@@ -64,6 +71,10 @@ import { typography } from "../theme/typography";
 import type { Service, Workspace } from "../types";
 import { ActionButton } from "./ActionButton";
 import { ClosedDayNotice } from "./ClosedDayNotice";
+import {
+  CustomerlessAppointmentActions,
+  CustomerlessAppointmentFields,
+} from "./CustomerlessAppointmentForm";
 import { DateTimePickerField } from "./DateTimePickerField";
 import { FullscreenModal } from "./FullscreenModal";
 import { LocationPickerField } from "./LocationPickerField";
@@ -74,6 +85,8 @@ import { SlotGrid } from "./SlotGrid";
 type ManualBookingModalProps = {
   readonly client: SupabaseClient<Database>;
   readonly initialDate: string;
+  /** Day open in the calendar: a booking without a client starts there. */
+  readonly shownDate?: string;
   readonly initialStartsAt?: string;
   readonly locale: SupportedLocale;
   readonly onClose: () => void;
@@ -105,6 +118,7 @@ export function ManualBookingModal({
   onDayOpened,
   initialServiceId,
   services,
+  shownDate = initialDate,
   t,
   visible,
   workspace,
@@ -156,6 +170,28 @@ export function ManualBookingModal({
   >([]);
   const [isLoadingRecurrencePreview, setLoadingRecurrencePreview] =
     useState(false);
+  // A booking the master names, without a client or services: one screen.
+  const [isCustomerless, setCustomerless] = useState(false);
+  const customerlessForm = useCustomerlessForm({
+    initialDraft: createCustomerlessDraft(
+      shownDate,
+      initialStartsAt,
+      workspace.timezone,
+    ),
+    onSave: async (customerlessDraft, options) => {
+      const appointmentId = await createCustomerlessAppointment(
+        client,
+        workspace.id,
+        workspace.timezone,
+        customerlessDraft,
+        idempotencyKey,
+        options,
+      );
+      await onCreated(appointmentId);
+      onClose();
+    },
+  });
+  const resetCustomerlessForm = customerlessForm.reset;
   const [error, setError] = useState<string | null>(null);
   const [validationError, setValidationError] =
     useState<ManualBookingValidationError | null>(null);
@@ -169,6 +205,10 @@ export function ManualBookingModal({
     () => (serviceIdsKey ? serviceIdsKey.split(",") : []),
     [serviceIdsKey],
   );
+  const totalDuration = getVisitDuration(
+    selectedLines.map((line) => line.durationMinutes),
+  );
+  const durationOverride = getDurationOverride(selectedLines);
   const initialSlotResolved = useRef(false);
   const closedDay = useClosedDay({
     client,
@@ -178,6 +218,8 @@ export function ManualBookingModal({
     rules: workspace.availabilityRules,
     workspaceId: workspace.id,
   });
+  // The time chosen before a duration changed; kept when it is still offered.
+  const startsAtToKeep = useRef("");
   const recurrenceCount =
     recurrenceEndMode === "count"
       ? Math.max(2, Math.min(24, Number(recurrenceOccurrenceCount) || 4))
@@ -230,16 +272,24 @@ export function ManualBookingModal({
     setPopularCustomers(null);
     setSlots([]);
     initialSlotResolved.current = false;
+    startsAtToKeep.current = "";
     setError(null);
     setValidationError(null);
     setIdempotencyKey(createIdempotencyKey());
+    setCustomerless(false);
+    resetCustomerlessForm(
+      createCustomerlessDraft(shownDate, initialStartsAt, workspace.timezone),
+    );
   }, [
     initialCustomer,
     initialDate,
     initialServiceId,
     initialStartsAt,
+    resetCustomerlessForm,
     services,
+    shownDate,
     visible,
+    workspace.timezone,
   ]);
 
   // Booking for a known client: suggest the service of their last visit,
@@ -378,6 +428,7 @@ export function ManualBookingModal({
         draft.startsAt,
         recurrenceIntervalWeeks,
         recurrenceCount,
+        durationOverride,
       )
         .then((preview) => {
           if (recurrencePreviewRequest.current !== request) return;
@@ -402,6 +453,7 @@ export function ManualBookingModal({
   }, [
     client,
     draft.startsAt,
+    durationOverride,
     isRecurring,
     recurrenceCount,
     recurrenceIntervalWeeks,
@@ -419,11 +471,17 @@ export function ManualBookingModal({
     setLoadingSlots(true);
     setSlots([]);
     setDraft((current) => ({ ...current, startsAt: "" }));
+    // Only services without a duration of their own: there is no time to pick.
+    if (durationOverride === 0) {
+      setLoadingSlots(false);
+      return;
+    }
     void listMasterAvailableSlots(
       client,
       workspace.id,
       serviceIdsForAvailability,
       draft.date,
+      durationOverride,
     )
       .then((nextSlots) => {
         if (!active) return;
@@ -437,7 +495,17 @@ export function ManualBookingModal({
             startsAt: matchingSlot?.starts_at ?? "",
           }));
           initialSlotResolved.current = true;
+        } else if (startsAtToKeep.current) {
+          const kept = startsAtToKeep.current;
+          const matchingSlot = nextSlots.find((slot) =>
+            sameInstant(slot.starts_at, kept),
+          );
+          setDraft((current) => ({
+            ...current,
+            startsAt: matchingSlot?.starts_at ?? "",
+          }));
         }
+        startsAtToKeep.current = "";
       })
       .catch(() => {
         if (active) setError(t("mobile.manualBookingLoadFailed"));
@@ -452,6 +520,7 @@ export function ManualBookingModal({
     client,
     closedDay.openedVersion,
     draft.date,
+    durationOverride,
     initialStartsAt,
     serviceIdsForAvailability,
     t,
@@ -476,6 +545,10 @@ export function ManualBookingModal({
     // The same services in the same order keep the chosen time.
     const sameServices =
       lines.map((line) => line.serviceId).join(",") === serviceIdsKey;
+    // Another duration reloads the times; the chosen one is picked again.
+    startsAtToKeep.current = sameServices
+      ? draft.startsAt || startsAtToKeep.current
+      : "";
     updateDraft(sameServices ? { lines } : { lines, startsAt: "" });
     setStep("time");
   }
@@ -632,6 +705,49 @@ export function ManualBookingModal({
   const stepLabels = steps.map((item) => t(stepLabelKeys[item]));
   const stepIndex = manualBookingStepIndex(step, order);
 
+  // Booking a known client or a waiting-list service leaves nothing to choose.
+  const customerModeSwitch =
+    step === firstStep && !initialCustomer && !initialServiceId ? (
+      <View style={styles.customerMode}>
+        <ModeButton
+          active={!isCustomerless}
+          label={t("mobile.bookingWithCustomer")}
+          onPress={() => setCustomerless(false)}
+        />
+        <ModeButton
+          active={isCustomerless}
+          label={t("mobile.bookingWithoutCustomer")}
+          onPress={() => setCustomerless(true)}
+        />
+      </View>
+    ) : null;
+
+  if (isCustomerless) {
+    return (
+      <FullscreenModal
+        closeDisabled={customerlessForm.isSaving}
+        closeLabel={t("common.cancel")}
+        footer={
+          <CustomerlessAppointmentActions
+            form={customerlessForm}
+            saveLabel={t("mobile.manualBookingCreate")}
+            t={t}
+          />
+        }
+        onClose={onClose}
+        title={t("mobile.manualBookingTitle")}
+        visible={visible}
+      >
+        <CustomerlessAppointmentFields
+          form={customerlessForm}
+          header={customerModeSwitch}
+          locale={locale}
+          t={t}
+        />
+      </FullscreenModal>
+    );
+  }
+
   return (
     <FullscreenModal
       closeLabel={step === firstStep ? t("common.cancel") : t("common.back")}
@@ -705,6 +821,7 @@ export function ManualBookingModal({
           contentContainerStyle={styles.form}
           keyboardShouldPersistTaps="handled"
         >
+          {customerModeSwitch}
           <View style={styles.progress}>
             {stepLabels.map((label, index) => (
               <View key={label} style={styles.progressItem}>
@@ -752,6 +869,7 @@ export function ManualBookingModal({
               services={services}
               slots={slots}
               t={t}
+              takesNoTime={totalDuration === 0}
               workspace={workspace}
             />
           ) : step === "customer" ? (
@@ -780,6 +898,7 @@ export function ManualBookingModal({
           ) : (
             <ReviewStep
               draft={draft}
+              duration={totalDuration}
               locale={locale}
               selectedServices={selectedLines.map(({ service }) => service)}
               slots={slots}
@@ -990,6 +1109,7 @@ function TimeStep({
   services,
   slots,
   t,
+  takesNoTime,
   workspace,
 }: {
   readonly closedDay: ReturnType<typeof useClosedDay>;
@@ -1006,6 +1126,7 @@ function TimeStep({
   readonly services: readonly Service[];
   readonly slots: readonly MasterSlotOption[];
   readonly t: (key: MessageKey) => string;
+  readonly takesNoTime: boolean;
   readonly workspace: Workspace;
 }) {
   return (
@@ -1056,6 +1177,8 @@ function TimeStep({
             locale={locale}
             t={t}
           />
+        ) : draft.lines.length && takesNoTime ? (
+          <Text style={styles.helper}>{t("mobile.visitDurationRequired")}</Text>
         ) : draft.lines.length ? (
           <SlotGrid
             isLoading={isLoadingSlots || closedDay.isLoading}
@@ -1248,6 +1371,7 @@ function CustomerOptions({
 
 function ReviewStep({
   draft,
+  duration,
   locale,
   selectedServices,
   slots,
@@ -1255,6 +1379,7 @@ function ReviewStep({
   workspace,
 }: {
   readonly draft: ManualBookingDraft;
+  readonly duration: number;
   readonly locale: SupportedLocale;
   readonly selectedServices: readonly Service[];
   readonly slots: readonly MasterSlotOption[];
@@ -1263,10 +1388,6 @@ function ReviewStep({
 }) {
   const selectedSlot = slots.find((slot) =>
     sameInstant(slot.starts_at, draft.startsAt),
-  );
-  const duration = selectedServices.reduce(
-    (total, service) => total + service.duration_minutes,
-    0,
   );
   const fallbackEndsAt = new Date(
     new Date(draft.startsAt).getTime() + duration * 60_000,
@@ -1485,6 +1606,12 @@ const styles = StyleSheet.create({
   activeModeButtonText: { color: colors.actionText },
   body: { flex: 1 },
   customerList: { gap: 8, marginTop: 8 },
+  customerMode: {
+    backgroundColor: colors.subtleSurface,
+    borderRadius: radii.control,
+    flexDirection: "row",
+    padding: 4,
+  },
   customerSection: { gap: 4 },
   dateField: { marginTop: 20 },
   description: {
@@ -1500,7 +1627,7 @@ const styles = StyleSheet.create({
   input: {
     ...typography.input,
     borderColor: colors.border,
-    borderRadius: radii.control,
+    borderRadius: radii.field,
     borderWidth: StyleSheet.hairlineWidth,
     color: colors.primaryText,
     height: 48,
@@ -1529,7 +1656,7 @@ const styles = StyleSheet.create({
   },
   multilineInput: {
     lineHeight: typography.body.lineHeight,
-    borderRadius: radii.surface,
+    borderRadius: radii.field,
     minHeight: 96,
     paddingTop: 14,
     textAlignVertical: "top",
@@ -1551,6 +1678,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     marginBottom: 18,
+    marginTop: 14,
   },
   progressDot: {
     alignItems: "center",

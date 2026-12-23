@@ -9,9 +9,12 @@ import {
   useState,
 } from "react";
 import { Linking } from "react-native";
-import { AppointmentDetailsModal } from "../../components/AppointmentDetailsModal";
-import type { VisitSettlement } from "../../components/AppointmentPaymentSection";
+import {
+  AppointmentDetailsModal,
+  type DurationsChangeResult,
+} from "../../components/AppointmentDetailsModal";
 import { BookingRequestsModal } from "../../components/BookingRequestsModal";
+import { CustomerlessAppointmentModal } from "../../components/CustomerlessAppointmentModal";
 import { EditAppointmentServicesModal } from "../../components/EditAppointmentServicesModal";
 import { FreeSlotsModal } from "../../components/FreeSlotsModal";
 import { ManualBookingModal } from "../../components/ManualBookingModal";
@@ -20,6 +23,9 @@ import { RescheduleAppointmentModal } from "../../components/RescheduleAppointme
 import { WaitingListMatchesModal } from "../../components/WaitingListMatchesModal";
 import { WaitingListModal } from "../../components/WaitingListModal";
 import type { DemoData } from "../../demo/types";
+import { hasAppointmentStarted } from "../../features/appointments/appointmentActions";
+import { isCustomerlessAppointment } from "../../features/appointments/customerlessAppointment";
+import { deleteMasterAppointment } from "../../features/appointments/deleteAppointment";
 import { loadAppointmentServiceLines } from "../../features/appointments/editAppointmentServices";
 import {
   type AppointmentStatus,
@@ -29,6 +35,8 @@ import {
   setMasterAppointmentNote,
   setMasterAppointmentStatus,
 } from "../../features/appointments/manualBooking";
+import { RescheduleConflictError } from "../../features/appointments/rescheduleAppointment";
+import { setAppointmentDurations } from "../../features/appointments/visitDurations";
 import { formatDateInTimeZone } from "../../features/availability/personalBlocks";
 import type { useBookingRequests } from "../../features/bookingRequests/useBookingRequests";
 import type { useCalendarData } from "../../features/calendar/useCalendarData";
@@ -36,11 +44,13 @@ import { buildCustomerPhoneUrl } from "../../features/customers/customerContact"
 import type { CustomerProfile } from "../../features/customers/customerDirectory";
 import { useCustomerPhone } from "../../features/customers/useCustomerPhone";
 import {
+  checkoutMasterAppointment,
   listMasterAppointmentPayments,
   type PaymentChange,
-  settleMasterAppointment,
+  type SelectablePaymentMethod,
   voidMasterAppointmentPayment,
 } from "../../features/finance/appointmentPayments";
+import type { VisitCheckout } from "../../features/finance/checkout";
 import { setAppointmentsLocation } from "../../features/locations/workspaceLocations";
 import { AppointmentEmailStatusPanel } from "../../features/notifications/AppointmentEmailStatusPanel";
 import type { useWaitingList } from "../../features/waitingList/useWaitingList";
@@ -184,6 +194,8 @@ export const DashboardModals = forwardRef<
   const [rescheduleTarget, setRescheduleTarget] =
     useState<MasterAppointment | null>(null);
   const [editTarget, setEditTarget] = useState<MasterAppointment | null>(null);
+  const [customerlessTarget, setCustomerlessTarget] =
+    useState<MasterAppointment | null>(null);
   const [rescheduleStartsAt, setRescheduleStartsAt] = useState<
     string | undefined
   >(undefined);
@@ -214,7 +226,8 @@ export const DashboardModals = forwardRef<
     isNewBookingNoticeVisible ||
     Boolean(selectedAppointment) ||
     Boolean(rescheduleTarget) ||
-    Boolean(editTarget);
+    Boolean(editTarget) ||
+    Boolean(customerlessTarget);
 
   const openManualBooking = useCallback(
     (
@@ -245,9 +258,15 @@ export const DashboardModals = forwardRef<
         setSelectedAppointment(null);
         setRescheduleTarget(null);
         setEditTarget(null);
+        setCustomerlessTarget(null);
         return hadOpenModal;
       },
-      openAppointment: setSelectedAppointment,
+      openAppointment: (appointment) => {
+        // No client, payment or status there: only the booking itself.
+        if (isCustomerlessAppointment(appointment)) {
+          setCustomerlessTarget(appointment);
+        } else setSelectedAppointment(appointment);
+      },
       openBookingRequests: () => {
         setBookingRequestActionError(false);
         setBookingRequestsVisible(true);
@@ -283,15 +302,50 @@ export const DashboardModals = forwardRef<
         status === "cancelled_by_master" ||
         status === "cancelled_by_customer"
       ) {
-        afterDetailsDismissed.current = prepareWaitingListMatches(
-          selectedAppointment.id,
-          t("mobile.appointmentStatusUpdated"),
-        );
+        // A finished visit frees no time worth offering to anyone.
+        if (hasAppointmentStarted(selectedAppointment.starts_at, new Date())) {
+          setFeedback(t("mobile.appointmentStatusUpdated"));
+        } else {
+          afterDetailsDismissed.current = prepareWaitingListMatches(
+            selectedAppointment.id,
+            t("mobile.appointmentStatusUpdated"),
+          );
+        }
+        bumpCustomerHistory();
         setSelectedAppointment(null);
       } else {
         setSelectedAppointment(null);
         setFeedback(t("mobile.appointmentStatusUpdated"));
       }
+    } catch {
+      setAppointmentActionError(true);
+    } finally {
+      setUpdatingAppointment(false);
+    }
+  }
+
+  async function finishCustomerlessChange(feedback: string) {
+    setCustomerlessTarget(null);
+    await calendar.reload();
+    setFeedback(feedback);
+  }
+
+  async function deleteAppointment() {
+    if (!client || !selectedAppointment) return;
+
+    setUpdatingAppointment(true);
+    setAppointmentActionError(false);
+    try {
+      await deleteMasterAppointment(
+        client,
+        workspace.id,
+        selectedAppointment.id,
+      );
+      bumpFinance();
+      bumpCustomerHistory();
+      await Promise.all([calendar.reload(), bookingRequests.reload()]);
+      setSelectedAppointment(null);
+      setFeedback(t("mobile.bookingDeleted"));
     } catch {
       setAppointmentActionError(true);
     } finally {
@@ -464,6 +518,7 @@ export const DashboardModals = forwardRef<
             list_price_amount: change.listPriceAmount,
             paid_amount: change.paidAmount,
             price_amount: change.priceAmount,
+            service_name: change.serviceName,
             status: status ?? current.status,
           }
         : current,
@@ -473,14 +528,16 @@ export const DashboardModals = forwardRef<
   }
 
   async function settleAppointment(
-    settlement: VisitSettlement,
+    checkout: VisitCheckout,
+    method: SelectablePaymentMethod | null,
   ): Promise<PaymentChange | null> {
     if (!client || !selectedAppointment) return null;
     try {
-      const change = await settleMasterAppointment(
+      const change = await checkoutMasterAppointment(
         client,
         selectedAppointment.id,
-        settlement,
+        checkout,
+        method,
       );
       // Settling also completes the visit.
       applyPaymentChange(selectedAppointment.id, change, "completed");
@@ -526,6 +583,37 @@ export const DashboardModals = forwardRef<
       return false;
     } finally {
       setUpdatingAppointment(false);
+    }
+  }
+
+  async function saveAppointmentDurations(
+    durations: readonly number[],
+    allowOverlap: boolean,
+  ): Promise<DurationsChangeResult> {
+    if (!client || !selectedAppointment) return "failed";
+    const targetId = selectedAppointment.id;
+    try {
+      const change = await setAppointmentDurations(
+        client,
+        workspace.id,
+        targetId,
+        durations,
+        { allowOverlap },
+      );
+      setSelectedAppointment((current) =>
+        current?.id === targetId
+          ? {
+              ...current,
+              duration_minutes: change.durationMinutes,
+              ends_at: change.endsAt,
+            }
+          : current,
+      );
+      bumpFinance();
+      void calendar.reload();
+      return "saved";
+    } catch (error) {
+      return error instanceof RescheduleConflictError ? "conflict" : "failed";
     }
   }
 
@@ -642,6 +730,7 @@ export const DashboardModals = forwardRef<
             formatDateInTimeZone(new Date(), workspace.timezone)
           }
           initialStartsAt={manualBookingStartAt ?? undefined}
+          shownDate={manualBookingDate ?? calendar.selectedDate}
           initialServiceId={manualBookingServiceId ?? undefined}
           initialCustomer={manualBookingCustomer ?? undefined}
           locale={locale}
@@ -702,6 +791,22 @@ export const DashboardModals = forwardRef<
           workspaceId={workspace.id}
         />
       ) : null}
+      {client && customerlessTarget ? (
+        <CustomerlessAppointmentModal
+          appointment={customerlessTarget}
+          client={client}
+          key={customerlessTarget.id}
+          locale={locale}
+          onClose={() => setCustomerlessTarget(null)}
+          onDeleted={() =>
+            finishCustomerlessChange(t("mobile.customerlessDeleted"))
+          }
+          onSaved={() => finishCustomerlessChange(t("mobile.editBookingSaved"))}
+          t={t}
+          timezone={workspace.timezone}
+          workspaceId={workspace.id}
+        />
+      ) : null}
       {client && rescheduleTarget ? (
         <RescheduleAppointmentModal
           appointment={rescheduleTarget}
@@ -751,6 +856,7 @@ export const DashboardModals = forwardRef<
         onStatusChange={updateAppointmentStatus}
         onLoadPayments={client ? loadAppointmentPayments : undefined}
         onSettle={settleAppointment}
+        services={bookingServices}
         onPaymentVoid={voidAppointmentPayment}
         onLoadServiceLines={
           client && selectedAppointment
@@ -762,6 +868,7 @@ export const DashboardModals = forwardRef<
                 )
             : undefined
         }
+        onDurationsChange={client ? saveAppointmentDurations : undefined}
         onNoteSave={saveAppointmentNote}
         onLocationChange={client ? saveAppointmentLocation : undefined}
         onCancelFutureSeries={cancelFutureSeriesAppointments}
@@ -778,6 +885,7 @@ export const DashboardModals = forwardRef<
               }
             : undefined
         }
+        onDelete={client ? deleteAppointment : undefined}
         onReschedule={
           client && selectedAppointment
             ? () => {

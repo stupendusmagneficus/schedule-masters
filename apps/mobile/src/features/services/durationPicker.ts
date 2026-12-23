@@ -19,8 +19,18 @@ export function durationToPickerDate(value: string): Date {
   return new Date(2000, 0, 1, Math.floor(rounded / 60), rounded % 60, 0, 0);
 }
 
-/** Whole minutes chosen on the wheel; never zero, so a service always lasts. */
+/** Whole minutes chosen on the wheel; the iOS wheel cannot stop at zero. */
 export function durationFromPickerDate(value: Date): number {
   const minutes = value.getHours() * 60 + value.getMinutes();
   return Math.max(pickerStepMinutes, minutes);
+}
+
+/** Typed minutes; null while they are not a duration of up to a day. */
+export function parseDurationMinutes(
+  value: string,
+  allowZero: boolean,
+): number | null {
+  if (!/^\d{1,4}$/.test(value)) return null;
+  const minutes = Number(value);
+  return minutes >= (allowZero ? 0 : 1) && minutes <= 1440 ? minutes : null;
 }

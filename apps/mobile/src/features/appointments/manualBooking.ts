@@ -1,9 +1,10 @@
 import type { Database } from "@schedule-app/api";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Service } from "../../types";
 import { collectCustomerPages } from "../customers/customerPagination";
 import {
+  type BookableService,
   type BookingLine,
+  buildDurationMinutes,
   buildPriceAmounts,
   resolveBookingLines,
 } from "./bookingLines";
@@ -178,9 +179,14 @@ export async function listMasterAvailableSlots(
   workspaceId: string,
   serviceIds: readonly string[],
   date: string,
+  /** The visit's minutes when they differ from the catalog. */
+  durationMinutes?: number,
 ): Promise<MasterSlotOption[]> {
   const params = {
     p_date: date,
+    ...(durationMinutes === undefined
+      ? {}
+      : { p_duration_minutes: durationMinutes }),
     p_service_ids: [...serviceIds],
     p_workspace_id: workspaceId,
   };
@@ -223,23 +229,25 @@ export async function listMasterShareableFreeSlots(
   return data ?? [];
 }
 
-type ManualBookingPricing = {
+type ManualBookingOverrides = {
   readonly p_discount_percent?: number;
+  readonly p_duration_minutes?: number[];
   readonly p_price_amounts?: number[];
 };
 
-/** Price overrides and discount for the RPCs; only what differs from catalog. */
-function buildPricingPayload(
+/** Prices, durations and discount for the RPCs; only what differs from catalog. */
+function buildOverridesPayload(
   draft: ManualBookingDraft,
-  services: readonly Pick<Service, "id" | "price_amount">[],
-): ManualBookingPricing {
+  services: readonly BookableService[],
+): ManualBookingOverrides {
+  const lines = resolveBookingLines(draft.lines, services);
+  const durations = buildDurationMinutes(lines);
   const discount = parseDiscountInput(draft.discountPercent);
   return {
     p_discount_percent:
       discount.valid && discount.percent ? discount.percent : undefined,
-    p_price_amounts: buildPriceAmounts(
-      resolveBookingLines(draft.lines, services),
-    ),
+    ...(durations ? { p_duration_minutes: durations } : {}),
+    p_price_amounts: buildPriceAmounts(lines),
   };
 }
 
@@ -247,13 +255,13 @@ export async function createMasterBooking(
   client: ManualBookingClient,
   workspaceId: string,
   draft: ManualBookingDraft,
-  services: readonly Pick<Service, "id" | "price_amount">[],
+  services: readonly BookableService[],
   idempotencyKey = createIdempotencyKey(),
 ): Promise<Record<string, unknown>> {
   const { data, error } = await client.rpc(
     "create_master_booking_with_services",
     {
-      ...buildPricingPayload(draft, services),
+      ...buildOverridesPayload(draft, services),
       p_customer_id: draft.customerId ?? undefined,
       p_email: draft.email.trim() || undefined,
       p_idempotency_key: idempotencyKey,
@@ -276,14 +284,14 @@ export async function createMasterRecurringBookings(
   client: ManualBookingClient,
   workspaceId: string,
   draft: ManualBookingDraft,
-  services: readonly Pick<Service, "id" | "price_amount">[],
+  services: readonly BookableService[],
   intervalWeeks: number,
   occurrenceCount: number,
   excludedDates: readonly string[] = [],
   idempotencyKey = createIdempotencyKey(),
 ): Promise<string[]> {
   const { data, error } = await client.rpc("create_master_recurring_bookings", {
-    ...buildPricingPayload(draft, services),
+    ...buildOverridesPayload(draft, services),
     p_customer_id: draft.customerId ?? undefined,
     p_email: draft.email.trim() || undefined,
     p_excluded_dates: [...excludedDates],
@@ -328,10 +336,15 @@ export async function previewMasterRecurringBookings(
   startsAt: string,
   intervalWeeks: number,
   occurrenceCount: number,
+  /** The visit's minutes when they differ from the catalog. */
+  durationMinutes?: number,
 ): Promise<RecurringAppointmentPreview[]> {
   const { data, error } = await client.rpc(
     "preview_master_recurring_bookings",
     {
+      ...(durationMinutes === undefined
+        ? {}
+        : { p_duration_minutes: durationMinutes }),
       p_interval_weeks: intervalWeeks,
       p_occurrence_count: occurrenceCount,
       p_service_ids: [...serviceIds],

@@ -88,6 +88,14 @@ test("master records a payment and sees it in Finances", async ({
     );
     const startsAt = start.toISOString();
     const endsAt = new Date(start.getTime() + 60 * 60_000).toISOString();
+    const added = await admin.from("services").insert({
+      workspace_id: workspaceId,
+      name: "Added service",
+      currency: "CZK",
+      duration_minutes: 30,
+      price_amount: 300,
+    });
+    expect(added.error).toBeNull();
     const appointment = await admin.from("appointments").insert({
       workspace_id: workspaceId,
       customer_id: customerId,
@@ -137,16 +145,29 @@ test("master records a payment and sees it in Finances", async ({
     await masterPage
       .getByRole("button", { name: "Visit done", exact: true })
       .click();
-    const paymentAmount = 375;
+    // One more service was done on the spot, the client leaves a tip of 50 and
+    // pays 625 in total instead of 850: the rest is a discount, not a debt.
     await masterPage
-      .getByRole("textbox", { name: "Amount", exact: true })
-      .fill(String(paymentAmount));
+      .getByRole("button", { name: "Add service", exact: true })
+      .click();
+    await masterPage.getByRole("button", { name: /Added service/ }).click();
+    await masterPage.getByRole("button", { name: "Done", exact: true }).click();
+    await masterPage
+      .getByRole("textbox", { name: "Tip", exact: true })
+      .fill("50");
+    const total = masterPage.getByRole("textbox", {
+      name: "To pay",
+      exact: true,
+    });
+    await expect(total).toHaveValue("850");
+    const paymentAmount = 625;
+    await total.fill(String(paymentAmount));
     await masterPage.getByRole("radio", { name: "Cash", exact: true }).click();
     const [payment] = await Promise.all([
       masterPage.waitForResponse(
         (response) =>
           new URL(response.url()).pathname ===
-          "/rest/v1/rpc/settle_master_appointment",
+          "/rest/v1/rpc/checkout_master_appointment",
       ),
       masterPage
         .getByRole("button", { name: "Accept payment", exact: true })
@@ -155,10 +176,10 @@ test("master records a payment and sees it in Finances", async ({
     expect(payment.ok()).toBe(true);
     expect(await payment.json()).toMatchObject({
       paidAmount: paymentAmount,
-      payment: { amount: paymentAmount, method: "cash" },
-      // Less than the price of 500: the rest is a discount, not a debt.
-      listPriceAmount: 500,
-      priceAmount: paymentAmount,
+      payment: { amount: paymentAmount, method: "cash", tipAmount: 50 },
+      listPriceAmount: 800,
+      priceAmount: 575,
+      serviceName: "Fixture service + Added service",
     });
     // The last step confirms the closed visit; the details list the payment.
     await expect(
