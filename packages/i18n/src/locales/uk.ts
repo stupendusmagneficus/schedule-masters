@@ -764,9 +764,6 @@ export const ukrainianMessages: Messages = {
   "mobile.visitDiscount": "Знижка",
   "mobile.visitDiscountPercent": "Знижка у відсотках",
   "mobile.visitDiscountAmount": "Знижка сумою",
-  "mobile.visitDiscountApply": "Застосувати знижку",
-  "mobile.visitDiscountSaved": "Знижку збережено",
-  "mobile.visitDiscountSaveFailed": "Не вдалося зберегти знижку",
   "mobile.visitDiscountInvalid": "Знижка: від 0 до 100 % або не більше ціни",
   "mobile.paymentAmountHint": "Ціна послуги",
   "mobile.paymentAmountInvalid":
@@ -783,6 +780,13 @@ export const ukrainianMessages: Messages = {
   "mobile.paymentMethodRequired": "Оберіть спосіб оплати.",
   "mobile.paymentAccept": "Прийняти оплату",
   "mobile.paymentPaidOf": "Отримано {paid} з {price}",
+  "mobile.paymentAddMore": "Додати оплату",
+  "mobile.paymentAutomaticDiscount":
+    "Менше ціни: {amount} стане знижкою, боргу не буде.",
+  "mobile.paymentFinishFree": "Завершити без оплати",
+  "mobile.visitCompletedTitle": "Візит завершено",
+  "mobile.visitCompletedReceived": "Отримано",
+  "mobile.visitCompletedBack": "Повернутися до запису",
   "mobile.paymentVoid": "Скасувати",
   "mobile.paymentVoided": "Скасовано",
   "mobile.paymentVoidFailed": "Не вдалося скасувати оплату.",

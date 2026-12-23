@@ -1,6 +1,8 @@
 import type { Database } from "@schedule-app/api";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import type { VisitDiscount } from "../appointments/visitDiscount";
+
 type PaymentsClient = SupabaseClient<Database>;
 
 export type PaymentMethod = Database["public"]["Enums"]["payment_method"];
@@ -51,9 +53,14 @@ function parseEet(value: unknown): PaymentEet | null {
   };
 }
 
+/** State of the visit after a payment was accepted or cancelled. */
 export type PaymentChange = {
-  readonly payment: AppointmentPayment;
+  readonly discountPercent: number | null;
+  readonly listPriceAmount: number;
   readonly paidAmount: number;
+  /** Null when the visit was closed for 0. */
+  readonly payment: AppointmentPayment | null;
+  readonly priceAmount: number;
 };
 
 /** A positive payment with whether a later row cancelled it. */
@@ -108,11 +115,29 @@ function parsePayment(value: unknown): AppointmentPayment {
 
 export function parsePaymentChange(value: unknown): PaymentChange {
   if (!isRecord(value)) throw new Error("Payment response is invalid");
-  const { payment, paidAmount } = value;
-  if (typeof paidAmount !== "number" || !Number.isFinite(paidAmount)) {
+  const {
+    discountPercent,
+    listPriceAmount,
+    paidAmount,
+    payment = null,
+    priceAmount,
+  } = value;
+  if (
+    typeof paidAmount !== "number" ||
+    !Number.isFinite(paidAmount) ||
+    typeof priceAmount !== "number" ||
+    typeof listPriceAmount !== "number"
+  ) {
     throw new Error("Payment response is invalid");
   }
-  return { payment: parsePayment(payment), paidAmount };
+  return {
+    discountPercent:
+      typeof discountPercent === "number" ? discountPercent : null,
+    listPriceAmount,
+    paidAmount,
+    payment: payment === null ? null : parsePayment(payment),
+    priceAmount,
+  };
 }
 
 export function parsePaymentList(value: unknown): AppointmentPayment[] {
@@ -153,16 +178,27 @@ export async function listMasterAppointmentPayments(
   return parsePaymentList(data);
 }
 
-export async function recordMasterAppointmentPayment(
+/** Saves the discount and the payment of a completed visit together. */
+export async function settleMasterAppointment(
   client: PaymentsClient,
   appointmentId: string,
-  amount: number,
-  method: SelectablePaymentMethod,
+  settlement: {
+    readonly amount: number;
+    readonly discount: VisitDiscount;
+    readonly method: SelectablePaymentMethod | null;
+  },
 ): Promise<PaymentChange> {
-  const { data, error } = await client.rpc(
-    "record_master_appointment_payment",
-    { p_amount: amount, p_appointment_id: appointmentId, p_method: method },
-  );
+  const { amount, discount, method } = settlement;
+  const { data, error } = await client.rpc("settle_master_appointment", {
+    p_amount: amount,
+    p_appointment_id: appointmentId,
+    ...(method && amount > 0 ? { p_method: method } : {}),
+    ...(discount?.unit === "percent"
+      ? { p_discount_percent: discount.value }
+      : discount?.unit === "amount"
+        ? { p_discount_amount: discount.value }
+        : {}),
+  });
   if (error) throw new Error(error.message);
   return parsePaymentChange(data);
 }
@@ -171,9 +207,10 @@ export async function voidMasterAppointmentPayment(
   client: PaymentsClient,
   paymentId: string,
 ): Promise<PaymentChange> {
-  const { data, error } = await client.rpc("void_master_appointment_payment", {
-    p_payment_id: paymentId,
-  });
+  const { data, error } = await client.rpc(
+    "unsettle_master_appointment_payment",
+    { p_payment_id: paymentId },
+  );
   if (error) throw new Error(error.message);
   return parsePaymentChange(data);
 }

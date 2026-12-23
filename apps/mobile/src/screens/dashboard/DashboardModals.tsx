@@ -10,6 +10,7 @@ import {
 } from "react";
 import { Linking } from "react-native";
 import { AppointmentDetailsModal } from "../../components/AppointmentDetailsModal";
+import type { VisitSettlement } from "../../components/AppointmentPaymentSection";
 import { BookingRequestsModal } from "../../components/BookingRequestsModal";
 import { EditAppointmentServicesModal } from "../../components/EditAppointmentServicesModal";
 import { FreeSlotsModal } from "../../components/FreeSlotsModal";
@@ -28,10 +29,6 @@ import {
   setMasterAppointmentNote,
   setMasterAppointmentStatus,
 } from "../../features/appointments/manualBooking";
-import {
-  setVisitDiscount,
-  type VisitDiscount,
-} from "../../features/appointments/visitDiscount";
 import { formatDateInTimeZone } from "../../features/availability/personalBlocks";
 import type { useBookingRequests } from "../../features/bookingRequests/useBookingRequests";
 import type { useCalendarData } from "../../features/calendar/useCalendarData";
@@ -41,8 +38,7 @@ import { useCustomerPhone } from "../../features/customers/useCustomerPhone";
 import {
   listMasterAppointmentPayments,
   type PaymentChange,
-  recordMasterAppointmentPayment,
-  type SelectablePaymentMethod,
+  settleMasterAppointment,
   voidMasterAppointmentPayment,
 } from "../../features/finance/appointmentPayments";
 import { setAppointmentsLocation } from "../../features/locations/workspaceLocations";
@@ -457,71 +453,46 @@ export const DashboardModals = forwardRef<
 
   // The details stay open so the master sees the payment in the list; the
   // calendar and finance totals refresh behind it.
-  function applyPaymentChange(change: PaymentChange) {
+  function applyPaymentChange(appointmentId: string, change: PaymentChange) {
     setSelectedAppointment((current) =>
-      current && current.id === change.payment.appointmentId
-        ? { ...current, paid_amount: change.paidAmount }
+      current && current.id === appointmentId
+        ? {
+            ...current,
+            discount_percent: change.discountPercent,
+            list_price_amount: change.listPriceAmount,
+            paid_amount: change.paidAmount,
+            price_amount: change.priceAmount,
+          }
         : current,
     );
     bumpFinance();
     void calendar.reload();
   }
 
-  async function recordAppointmentPayment(
-    amount: number,
-    method: SelectablePaymentMethod,
+  async function settleAppointment(
+    settlement: VisitSettlement,
   ): Promise<PaymentChange | null> {
     if (!client || !selectedAppointment) return null;
     try {
-      const change = await recordMasterAppointmentPayment(
+      const change = await settleMasterAppointment(
         client,
         selectedAppointment.id,
-        amount,
-        method,
+        settlement,
       );
-      applyPaymentChange(change);
+      applyPaymentChange(selectedAppointment.id, change);
       return change;
     } catch {
       return null;
     }
   }
 
-  async function saveAppointmentDiscount(
-    discount: VisitDiscount,
-  ): Promise<boolean> {
-    if (!client || !selectedAppointment) return false;
-    try {
-      const price = await setVisitDiscount(
-        client,
-        workspace.id,
-        selectedAppointment.id,
-        discount,
-      );
-      setSelectedAppointment((current) =>
-        current && current.id === selectedAppointment.id
-          ? {
-              ...current,
-              discount_percent: price.discountPercent,
-              list_price_amount: price.listPriceAmount,
-              price_amount: price.priceAmount,
-            }
-          : current,
-      );
-      bumpFinance();
-      void calendar.reload();
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
   async function voidAppointmentPayment(
     paymentId: string,
   ): Promise<PaymentChange | null> {
-    if (!client) return null;
+    if (!client || !selectedAppointment) return null;
     try {
       const change = await voidMasterAppointmentPayment(client, paymentId);
-      applyPaymentChange(change);
+      applyPaymentChange(selectedAppointment.id, change);
       return change;
     } catch {
       return null;
@@ -774,7 +745,7 @@ export const DashboardModals = forwardRef<
         }}
         onStatusChange={updateAppointmentStatus}
         onLoadPayments={client ? loadAppointmentPayments : undefined}
-        onPaymentRecord={recordAppointmentPayment}
+        onSettle={settleAppointment}
         onPaymentVoid={voidAppointmentPayment}
         onLoadServiceLines={
           client && selectedAppointment
@@ -786,7 +757,6 @@ export const DashboardModals = forwardRef<
                 )
             : undefined
         }
-        onDiscountSave={client ? saveAppointmentDiscount : undefined}
         onNoteSave={saveAppointmentNote}
         onLocationChange={client ? saveAppointmentLocation : undefined}
         onCancelFutureSeries={cancelFutureSeriesAppointments}

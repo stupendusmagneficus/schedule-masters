@@ -1,6 +1,3 @@
-import type { Database } from "@schedule-app/api";
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 import { computeBookingPrice, parsePriceInput } from "./bookingPrice";
 
 export type DiscountUnit = "amount" | "percent";
@@ -10,12 +7,6 @@ export type VisitDiscount =
   | { readonly unit: "amount"; readonly value: number }
   | { readonly unit: "percent"; readonly value: number }
   | null;
-
-export type VisitPrice = {
-  readonly discountPercent: number | null;
-  readonly listPriceAmount: number;
-  readonly priceAmount: number;
-};
 
 type ParsedDiscount =
   | { readonly valid: true; readonly discount: VisitDiscount }
@@ -74,32 +65,4 @@ export function getVisitDiscountDraft(visit: {
   return amount > 0
     ? { unit: "amount", value: String(amount) }
     : { unit: "percent", value: "" };
-}
-
-export async function setVisitDiscount(
-  client: SupabaseClient<Database>,
-  workspaceId: string,
-  appointmentId: string,
-  discount: VisitDiscount,
-): Promise<VisitPrice> {
-  const { data, error } = await client.rpc("set_master_appointment_discount", {
-    p_appointment_id: appointmentId,
-    p_workspace_id: workspaceId,
-    ...(discount?.unit === "percent"
-      ? { p_discount_percent: discount.value }
-      : discount?.unit === "amount"
-        ? { p_discount_amount: discount.value }
-        : {}),
-  });
-  if (error) throw new Error(error.message);
-  const result = data as {
-    readonly discountPercent: number | null;
-    readonly listPriceAmount: number | string;
-    readonly priceAmount: number | string;
-  };
-  return {
-    discountPercent: result.discountPercent ?? null,
-    listPriceAmount: Number(result.listPriceAmount),
-    priceAmount: Number(result.priceAmount),
-  };
 }

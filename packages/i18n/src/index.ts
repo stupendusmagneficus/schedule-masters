@@ -640,9 +640,6 @@ export type MessageKey =
   | "mobile.visitDiscount"
   | "mobile.visitDiscountPercent"
   | "mobile.visitDiscountAmount"
-  | "mobile.visitDiscountApply"
-  | "mobile.visitDiscountSaved"
-  | "mobile.visitDiscountSaveFailed"
   | "mobile.visitDiscountInvalid"
   | "mobile.paymentAmountHint"
   | "mobile.paymentAmountInvalid"
@@ -658,6 +655,12 @@ export type MessageKey =
   | "mobile.paymentMethodRequired"
   | "mobile.paymentAccept"
   | "mobile.paymentPaidOf"
+  | "mobile.paymentAddMore"
+  | "mobile.paymentAutomaticDiscount"
+  | "mobile.paymentFinishFree"
+  | "mobile.visitCompletedTitle"
+  | "mobile.visitCompletedReceived"
+  | "mobile.visitCompletedBack"
   | "mobile.paymentVoid"
   | "mobile.paymentVoided"
   | "mobile.paymentVoidFailed"
@@ -1715,9 +1718,6 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.visitDiscount": "Скидка",
     "mobile.visitDiscountPercent": "Скидка в процентах",
     "mobile.visitDiscountAmount": "Скидка суммой",
-    "mobile.visitDiscountApply": "Применить скидку",
-    "mobile.visitDiscountSaved": "Скидка сохранена",
-    "mobile.visitDiscountSaveFailed": "Не удалось сохранить скидку",
     "mobile.visitDiscountInvalid": "Скидка: от 0 до 100 % или не больше цены",
     "mobile.paymentAmountHint": "Цена услуги",
     "mobile.paymentAmountInvalid":
@@ -1734,6 +1734,13 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.paymentMethodRequired": "Выберите способ оплаты.",
     "mobile.paymentAccept": "Принять оплату",
     "mobile.paymentPaidOf": "Получено {paid} из {price}",
+    "mobile.paymentAddMore": "Добавить оплату",
+    "mobile.paymentAutomaticDiscount":
+      "Меньше цены: {amount} станет скидкой, долга не будет.",
+    "mobile.paymentFinishFree": "Завершить без оплаты",
+    "mobile.visitCompletedTitle": "Визит завершён",
+    "mobile.visitCompletedReceived": "Получено",
+    "mobile.visitCompletedBack": "Вернуться к записи",
     "mobile.paymentVoid": "Отменить",
     "mobile.paymentVoided": "Отменено",
     "mobile.paymentVoidFailed": "Не удалось отменить оплату.",
@@ -2836,9 +2843,6 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.visitDiscount": "Sleva",
     "mobile.visitDiscountPercent": "Sleva v procentech",
     "mobile.visitDiscountAmount": "Sleva v částce",
-    "mobile.visitDiscountApply": "Použít slevu",
-    "mobile.visitDiscountSaved": "Sleva uložena",
-    "mobile.visitDiscountSaveFailed": "Slevu se nepodařilo uložit",
     "mobile.visitDiscountInvalid": "Sleva: 0 až 100 % nebo nejvýše cena",
     "mobile.paymentAmountHint": "Cena služby",
     "mobile.paymentAmountInvalid":
@@ -2855,6 +2859,13 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.paymentMethodRequired": "Vyberte způsob platby.",
     "mobile.paymentAccept": "Přijmout platbu",
     "mobile.paymentPaidOf": "Přijato {paid} z {price}",
+    "mobile.paymentAddMore": "Přidat platbu",
+    "mobile.paymentAutomaticDiscount":
+      "Méně než cena: {amount} bude sleva, dluh nevznikne.",
+    "mobile.paymentFinishFree": "Dokončit bez platby",
+    "mobile.visitCompletedTitle": "Návštěva dokončena",
+    "mobile.visitCompletedReceived": "Přijato",
+    "mobile.visitCompletedBack": "Zpět k rezervaci",
     "mobile.paymentVoid": "Zrušit",
     "mobile.paymentVoided": "Zrušeno",
     "mobile.paymentVoidFailed": "Platbu se nepodařilo zrušit.",
@@ -3952,9 +3963,6 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.visitDiscount": "Discount",
     "mobile.visitDiscountPercent": "Discount in percent",
     "mobile.visitDiscountAmount": "Discount as an amount",
-    "mobile.visitDiscountApply": "Apply discount",
-    "mobile.visitDiscountSaved": "Discount saved",
-    "mobile.visitDiscountSaveFailed": "Could not save the discount",
     "mobile.visitDiscountInvalid": "Discount: 0–100% or up to the price",
     "mobile.paymentAmountHint": "Service price",
     "mobile.paymentAmountInvalid":
@@ -3971,6 +3979,13 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.paymentMethodRequired": "Choose a payment method.",
     "mobile.paymentAccept": "Accept payment",
     "mobile.paymentPaidOf": "Received {paid} of {price}",
+    "mobile.paymentAddMore": "Add a payment",
+    "mobile.paymentAutomaticDiscount":
+      "Below the price: {amount} becomes a discount, no debt is left.",
+    "mobile.paymentFinishFree": "Finish without payment",
+    "mobile.visitCompletedTitle": "Visit completed",
+    "mobile.visitCompletedReceived": "Received",
+    "mobile.visitCompletedBack": "Back to the booking",
     "mobile.paymentVoid": "Undo",
     "mobile.paymentVoided": "Cancelled",
     "mobile.paymentVoidFailed": "Could not cancel the payment.",

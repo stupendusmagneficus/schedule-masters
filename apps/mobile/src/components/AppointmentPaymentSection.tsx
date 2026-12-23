@@ -2,29 +2,33 @@ import type { MessageKey, SupportedLocale } from "@schedule-app/i18n";
 import { formatCurrency, formatDate } from "@schedule-app/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import type { VisitDiscount } from "../features/appointments/visitDiscount";
-import { parseAppointmentPayment } from "../features/finance/appointmentPayment";
+import {
+  getVisitDiscountDraft,
+  type VisitDiscount,
+} from "../features/appointments/visitDiscount";
 import {
   type AppointmentPayment,
   type PaymentChange,
   type PaymentEet,
   type PaymentListEntry,
   type PaymentMethod,
-  remainingAmount,
   type SelectablePaymentMethod,
   selectablePaymentMethods,
   toPaymentListEntries,
 } from "../features/finance/appointmentPayments";
+import {
+  createSettlementDraft,
+  type DiscountDraft,
+  getSettlementView,
+  isVisitSettled,
+  type SettlementDraft,
+} from "../features/finance/settlement";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import { ActionButton } from "./ActionButton";
 import { InfoCard } from "./InfoCard";
-import {
-  type VisitDiscountDraft,
-  VisitDiscountField,
-} from "./VisitDiscountField";
 
-const methodLabelKeys: Record<PaymentMethod, MessageKey> = {
+export const methodLabelKeys: Record<PaymentMethod, MessageKey> = {
   cash: "mobile.paymentMethodCash",
   card: "mobile.paymentMethodCard",
   qr: "mobile.paymentMethodQr",
@@ -32,11 +36,18 @@ const methodLabelKeys: Record<PaymentMethod, MessageKey> = {
   unspecified: "mobile.paymentMethodUnspecified",
 };
 
+export type VisitSettlement = {
+  readonly amount: number;
+  readonly discount: VisitDiscount;
+  /** Null when nothing is paid. */
+  readonly method: SelectablePaymentMethod | null;
+};
+
 type AppointmentPaymentSectionProps = {
   readonly appointmentId: string;
   readonly currency: string;
   /** The saved discount as the field shows it. */
-  readonly discountDraft: VisitDiscountDraft;
+  readonly discountDraft: DiscountDraft;
   /** Price before any discount; an amount discount cannot exceed it. */
   readonly listPrice: number;
   readonly locale: SupportedLocale;
@@ -45,13 +56,11 @@ type AppointmentPaymentSectionProps = {
   readonly timezone: string;
   readonly t: (key: MessageKey) => string;
   readonly loadPayments: () => Promise<AppointmentPayment[]>;
-  readonly onRecord: (
-    amount: number,
-    method: SelectablePaymentMethod,
+  /** Saves the discount and the payment; resolves null when it failed. */
+  readonly onSettle: (
+    settlement: VisitSettlement,
   ) => Promise<PaymentChange | null>;
   readonly onVoid: (paymentId: string) => Promise<PaymentChange | null>;
-  /** Saves the visit discount; resolves false when it failed. */
-  readonly onDiscountSave?: (discount: VisitDiscount) => Promise<boolean>;
 };
 
 function eetLabel(eet: PaymentEet, t: (key: MessageKey) => string): string {
@@ -65,11 +74,6 @@ function eetLabel(eet: PaymentEet, t: (key: MessageKey) => string): string {
   return t("mobile.eetPaymentPending");
 }
 
-function draftFor(price: number, paid: number): string {
-  const remaining = remainingAmount(price, paid);
-  return remaining > 0 ? String(remaining) : "";
-}
-
 /**
  * Payments of a completed visit: each accepted amount with its method, so a
  * later EET step knows which ones were paid on the spot.
@@ -79,21 +83,25 @@ export function AppointmentPaymentSection({
   currency,
   discountDraft,
   listPrice,
-  onDiscountSave,
   locale,
   paidAmount,
   price,
   timezone,
   t,
   loadPayments,
-  onRecord,
+  onSettle,
   onVoid,
 }: AppointmentPaymentSectionProps) {
   const [entries, setEntries] = useState<PaymentListEntry[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [amountDraft, setAmountDraft] = useState(() =>
-    draftFor(price, paidAmount),
+  const visit = { listPrice, paidAmount };
+  const [draft, setDraft] = useState(() =>
+    createSettlementDraft(discountDraft, paidAmount),
   );
+  const view = getSettlementView(draft, visit);
+  const settled = isVisitSettled({ listPrice, paidAmount, price });
+  // A settled visit shows only what was received; the form opens on request.
+  const [isAdding, setAdding] = useState(false);
   const [method, setMethod] = useState<SelectablePaymentMethod | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<{
@@ -118,36 +126,62 @@ export function AppointmentPaymentSection({
     void refresh();
   }, [appointmentId]);
 
-  // A new discount changes the price: offer the new remaining amount.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only a price change refills the amount.
-  useEffect(() => {
-    setAmountDraft(draftFor(price, paidAmount));
-  }, [price]);
+  const isFree = view.error === null && view.settlement.amount === 0;
+
+  function edit(next: SettlementDraft) {
+    setDraft(next);
+    setMessage(null);
+  }
 
   const formatMoney = (value: number) =>
     formatCurrency(value, locale, currency);
 
   async function accept() {
-    const amount = parseAppointmentPayment(amountDraft);
-    if (amount === null || amount === 0) {
-      setMessage({ text: t("mobile.paymentAmountInvalid"), isError: true });
+    if (view.error) {
+      setMessage({
+        text: t(
+          view.error === "discount"
+            ? "mobile.visitDiscountInvalid"
+            : "mobile.paymentAmountInvalid",
+        ),
+        isError: true,
+      });
       return;
     }
-    if (!method) {
+    const { amount } = view.settlement;
+    if (amount > 0 && !method) {
       setMessage({ text: t("mobile.paymentMethodRequired"), isError: true });
       return;
     }
     setBusyId("new");
-    const change = await onRecord(amount, method);
+    // On success the parent shows the confirmation instead of this form.
+    const change = await onSettle({
+      ...view.settlement,
+      method: amount > 0 ? method : null,
+    });
     setBusyId(null);
     if (!change) {
       setMessage({ text: t("mobile.paymentSaveFailed"), isError: true });
       return;
     }
-    setAmountDraft(draftFor(price, change.paidAmount));
-    setMethod(null);
-    setMessage({ text: t("mobile.paymentSaved"), isError: false });
+    resetForm(change);
     await refresh();
+  }
+
+  function resetForm(change: PaymentChange) {
+    setDraft(
+      createSettlementDraft(
+        getVisitDiscountDraft({
+          discount_percent: change.discountPercent,
+          list_price_amount: change.listPriceAmount,
+          price_amount: change.priceAmount,
+        }),
+        change.paidAmount,
+      ),
+    );
+    setMethod(null);
+    setMessage(null);
+    setAdding(false);
   }
 
   async function cancel(paymentId: string) {
@@ -158,8 +192,7 @@ export function AppointmentPaymentSection({
       setMessage({ text: t("mobile.paymentVoidFailed"), isError: true });
       return;
     }
-    setAmountDraft(draftFor(price, change.paidAmount));
-    setMessage(null);
+    resetForm(change);
     await refresh();
   }
 
@@ -223,64 +256,110 @@ export function AppointmentPaymentSection({
         </Text>
       ) : null}
 
-      {onDiscountSave ? (
-        <View style={styles.discount}>
+      {settled && !isAdding ? (
+        <ActionButton
+          disabled={busyId !== null}
+          label={t("mobile.paymentAddMore")}
+          onPress={() => {
+            setMessage(null);
+            setAdding(true);
+          }}
+          style={styles.addMore}
+          variant="secondary"
+        />
+      ) : (
+        <>
           <Text style={styles.fieldLabel}>{t("mobile.visitDiscount")}</Text>
-          <VisitDiscountField
-            currency={currency}
-            disabled={busyId !== null}
-            listPrice={listPrice}
-            locale={locale}
-            onSave={onDiscountSave}
-            savedDraft={discountDraft}
-            t={t}
-          />
-        </View>
-      ) : null}
+          <View style={styles.discountRow}>
+            <TextInput
+              accessibilityLabel={t("mobile.visitDiscount")}
+              editable={busyId === null}
+              keyboardType={
+                view.discount.unit === "percent" ? "number-pad" : "decimal-pad"
+              }
+              onChangeText={(value) =>
+                edit({
+                  amount: null,
+                  discount: { unit: view.discount.unit, value },
+                })
+              }
+              placeholder="0"
+              placeholderTextColor={colors.secondaryText}
+              selectTextOnFocus
+              style={[styles.input, styles.discountInput]}
+              value={view.discount.value}
+            />
+            <View accessibilityRole="radiogroup" style={styles.units}>
+              {(["percent", "amount"] as const).map((unit) => (
+                <ChoiceChip
+                  accessibilityLabel={
+                    unit === "percent"
+                      ? t("mobile.visitDiscountPercent")
+                      : t("mobile.visitDiscountAmount")
+                  }
+                  disabled={busyId !== null}
+                  key={unit}
+                  label={unit === "percent" ? "%" : currency}
+                  onPress={() => {
+                    if (unit === view.discount.unit) return;
+                    // 100 CZK must not turn into 100 %.
+                    edit({ amount: null, discount: { unit, value: "" } });
+                  }}
+                  selected={view.discount.unit === unit}
+                />
+              ))}
+            </View>
+          </View>
 
-      <Text style={styles.fieldLabel}>{t("mobile.paymentAmountLabel")}</Text>
-      <TextInput
-        accessibilityLabel={t("mobile.paymentAmountLabel")}
-        keyboardType="decimal-pad"
-        onChangeText={(value) => {
-          setAmountDraft(value);
-          setMessage(null);
-        }}
-        placeholder="0"
-        placeholderTextColor={colors.secondaryText}
-        style={styles.input}
-        value={amountDraft}
-      />
-      <View accessibilityRole="radiogroup" style={styles.chips}>
-        {selectablePaymentMethods.map((option) => {
-          const selected = method === option;
-          return (
-            <Pressable
-              accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
-              key={option}
-              onPress={() => {
-                setMethod(option);
-                setMessage(null);
-              }}
-              style={[styles.chip, selected && styles.chipSelected]}
-            >
-              <Text
-                style={[styles.chipText, selected && styles.chipTextSelected]}
-              >
-                {t(methodLabelKeys[option])}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <ActionButton
-        disabled={busyId !== null}
-        label={t("mobile.paymentAccept")}
-        loading={busyId === "new"}
-        onPress={() => void accept()}
-        variant="primary"
-      />
+          <Text style={styles.fieldLabel}>
+            {t("mobile.paymentAmountLabel")}
+          </Text>
+          <TextInput
+            accessibilityLabel={t("mobile.paymentAmountLabel")}
+            editable={busyId === null}
+            keyboardType="decimal-pad"
+            onChangeText={(amount) => edit({ ...draft, amount })}
+            placeholder="0"
+            placeholderTextColor={colors.secondaryText}
+            selectTextOnFocus
+            style={styles.input}
+            value={view.amount}
+          />
+          {view.automaticDiscount > 0 ? (
+            <Text accessibilityLiveRegion="polite" style={styles.hint}>
+              {t("mobile.paymentAutomaticDiscount").replace(
+                "{amount}",
+                formatMoney(view.automaticDiscount),
+              )}
+            </Text>
+          ) : null}
+          {isFree ? null : (
+            <View accessibilityRole="radiogroup" style={styles.chips}>
+              {selectablePaymentMethods.map((option) => (
+                <ChoiceChip
+                  disabled={busyId !== null}
+                  key={option}
+                  label={t(methodLabelKeys[option])}
+                  onPress={() => {
+                    setMethod(option);
+                    setMessage(null);
+                  }}
+                  selected={method === option}
+                />
+              ))}
+            </View>
+          )}
+          <ActionButton
+            disabled={busyId !== null}
+            label={t(
+              isFree ? "mobile.paymentFinishFree" : "mobile.paymentAccept",
+            )}
+            loading={busyId === "new"}
+            onPress={() => void accept()}
+            variant="primary"
+          />
+        </>
+      )}
       {message ? (
         <Text
           accessibilityRole="alert"
@@ -293,7 +372,37 @@ export function AppointmentPaymentSection({
   );
 }
 
+function ChoiceChip({
+  accessibilityLabel,
+  disabled,
+  label,
+  onPress,
+  selected,
+}: {
+  readonly accessibilityLabel?: string;
+  readonly disabled: boolean;
+  readonly label: string;
+  readonly onPress: () => void;
+  readonly selected: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.chip, selected && styles.chipSelected]}
+    >
+      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  addMore: { marginTop: 12 },
   chip: {
     alignItems: "center",
     borderColor: colors.border,
@@ -310,7 +419,13 @@ const styles = StyleSheet.create({
   chipText: { ...typography.label, color: colors.primaryText },
   chipTextSelected: { color: colors.accent, fontWeight: "700" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
-  discount: { gap: 8 },
+  discountInput: { flex: 1, marginBottom: 0, marginTop: 0, minWidth: 0 },
+  discountRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 8,
+  },
   eetError: { color: colors.danger },
   fieldLabel: {
     ...typography.caption,
@@ -320,6 +435,7 @@ const styles = StyleSheet.create({
   },
   error: { ...typography.caption, color: colors.danger, marginTop: 12 },
   helper: { ...typography.body, color: colors.secondaryText },
+  hint: { ...typography.caption, color: colors.accent, marginBottom: 12 },
   input: {
     ...typography.input,
     borderColor: colors.border,
@@ -341,5 +457,6 @@ const styles = StyleSheet.create({
     color: colors.primaryText,
     marginBottom: 12,
   },
+  units: { flexDirection: "row", gap: 6 },
   voided: { color: colors.secondaryText, textDecorationLine: "line-through" },
 });

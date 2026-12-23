@@ -768,9 +768,6 @@ export const slovakMessages: Messages = {
   "mobile.visitDiscount": "Zľava",
   "mobile.visitDiscountPercent": "Zľava v percentách",
   "mobile.visitDiscountAmount": "Zľava v sume",
-  "mobile.visitDiscountApply": "Použiť zľavu",
-  "mobile.visitDiscountSaved": "Zľava uložená",
-  "mobile.visitDiscountSaveFailed": "Zľavu sa nepodarilo uložiť",
   "mobile.visitDiscountInvalid": "Zľava: 0 až 100 % alebo najviac cena",
   "mobile.paymentAmountHint": "Cena služby",
   "mobile.paymentAmountInvalid":
@@ -787,6 +784,13 @@ export const slovakMessages: Messages = {
   "mobile.paymentMethodRequired": "Vyberte spôsob platby.",
   "mobile.paymentAccept": "Prijať platbu",
   "mobile.paymentPaidOf": "Prijaté {paid} z {price}",
+  "mobile.paymentAddMore": "Pridať platbu",
+  "mobile.paymentAutomaticDiscount":
+    "Menej než cena: {amount} bude zľava, dlh nevznikne.",
+  "mobile.paymentFinishFree": "Dokončiť bez platby",
+  "mobile.visitCompletedTitle": "Návšteva dokončená",
+  "mobile.visitCompletedReceived": "Prijaté",
+  "mobile.visitCompletedBack": "Späť k rezervácii",
   "mobile.paymentVoid": "Zrušiť",
   "mobile.paymentVoided": "Zrušené",
   "mobile.paymentVoidFailed": "Platbu sa nepodarilo zrušiť.",
