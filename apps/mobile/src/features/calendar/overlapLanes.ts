@@ -27,26 +27,27 @@ export function getEventLanes(
   );
   const result = new Map<string, EventLane>();
   let group: { id: string; lane: number }[] = [];
-  let laneEnds: number[] = [];
+  let active: { endMinute: number; lane: number }[] = [];
+  let laneCount = 0;
   let groupEnd = Number.NEGATIVE_INFINITY;
 
   const closeGroup = () => {
     for (const item of group) {
-      result.set(item.id, { lane: item.lane, laneCount: laneEnds.length });
+      result.set(item.id, { lane: item.lane, laneCount });
     }
     group = [];
-    laneEnds = [];
+    active = [];
+    laneCount = 0;
   };
 
   for (const event of sorted) {
     if (event.startMinute >= groupEnd) closeGroup();
-    let lane = laneEnds.findIndex((end) => end <= event.startMinute);
-    if (lane < 0) {
-      lane = laneEnds.length;
-      laneEnds.push(event.endMinute);
-    } else {
-      laneEnds[lane] = event.endMinute;
-    }
+    // One step right of every card still running, so a later card never
+    // covers an earlier one completely.
+    active = active.filter((card) => card.endMinute > event.startMinute);
+    const lane = Math.max(-1, ...active.map((card) => card.lane)) + 1;
+    active.push({ endMinute: event.endMinute, lane });
+    laneCount = Math.max(laneCount, lane + 1);
     group.push({ id: event.id, lane });
     groupEnd = Math.max(groupEnd, event.endMinute);
   }
@@ -55,16 +56,39 @@ export function getEventLanes(
 }
 
 /**
+ * Cards in the order they must be drawn: a card in a later lane comes after
+ * (and so on top of) the cards it overlaps, also when they start together.
+ */
+export function inDrawingOrder<T extends { readonly id: string }>(
+  events: readonly T[],
+  lanes: ReadonlyMap<string, EventLane>,
+): T[] {
+  // getEventLanes fills the map in this order.
+  const order = new Map([...lanes.keys()].map((id, index) => [id, index]));
+  return [...events].sort(
+    (left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0),
+  );
+}
+
+/** Part of the earlier card that stays visible left of the next one. */
+const laneStepPercent = 18;
+/** Many overlapping cards share this much, so the last keeps half the column. */
+const maxLaneOffsetPercent = 50;
+
+/**
  * Horizontal place of a card as percentages of its column. Later lanes are
- * shifted right and drawn on top, so the earlier card stays readable on the
- * left, like the overlapping cards in Altegio.
+ * shifted right and drawn on top: the second card takes 82% of the column
+ * (owner decision 23.12) and a strip of the earlier card stays on the left.
  */
 export function getLaneFrame(lane: EventLane): {
   readonly leftPercent: number;
   readonly widthPercent: number;
 } {
   if (lane.laneCount <= 1) return { leftPercent: 0, widthPercent: 100 };
-  const step = 50 / (lane.laneCount - 1);
+  const step = Math.min(
+    laneStepPercent,
+    maxLaneOffsetPercent / (lane.laneCount - 1),
+  );
   const leftPercent = Math.round(lane.lane * step * 100) / 100;
   return { leftPercent, widthPercent: 100 - leftPercent };
 }

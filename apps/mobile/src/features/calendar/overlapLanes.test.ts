@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getEventLanes, getLaneFrame } from "./overlapLanes";
+import { getEventLanes, getLaneFrame, inDrawingOrder } from "./overlapLanes";
 
 const event = (id: string, startMinute: number, endMinute: number) => ({
   endMinute,
@@ -31,6 +31,16 @@ describe("getEventLanes", () => {
     expect(lanes.get("second")).toEqual({ lane: 1, laneCount: 2 });
   });
 
+  it("puts a card right of the one it overlaps even when the first lane is free", () => {
+    const lanes = getEventLanes([
+      event("a", 540, 600),
+      event("b", 570, 720),
+      event("c", 600, 660),
+    ]);
+    expect(lanes.get("b")).toEqual({ lane: 1, laneCount: 3 });
+    expect(lanes.get("c")).toEqual({ lane: 2, laneCount: 3 });
+  });
+
   it("starts a new group after a gap", () => {
     const lanes = getEventLanes([
       event("a", 540, 600),
@@ -49,14 +59,37 @@ describe("getLaneFrame", () => {
     });
   });
 
-  it("shifts later lanes right and keeps them to the column edge", () => {
+  it("gives the second of two overlapping cards 82% of the column", () => {
+    expect(getLaneFrame({ lane: 0, laneCount: 2 })).toEqual({
+      leftPercent: 0,
+      widthPercent: 100,
+    });
     expect(getLaneFrame({ lane: 1, laneCount: 2 })).toEqual({
+      leftPercent: 18,
+      widthPercent: 82,
+    });
+  });
+
+  it("keeps the second card just as wide when a third one overlaps", () => {
+    expect(getLaneFrame({ lane: 1, laneCount: 3 }).widthPercent).toBe(82);
+    expect(getLaneFrame({ lane: 2, laneCount: 3 }).widthPercent).toBe(64);
+  });
+
+  it("never makes the last card narrower than half of the column", () => {
+    expect(getLaneFrame({ lane: 5, laneCount: 6 })).toEqual({
       leftPercent: 50,
       widthPercent: 50,
     });
-    expect(getLaneFrame({ lane: 1, laneCount: 3 })).toEqual({
-      leftPercent: 25,
-      widthPercent: 75,
-    });
+  });
+});
+
+describe("inDrawingOrder", () => {
+  it("draws the narrower card last when two cards start together", () => {
+    const events = [event("short", 600, 630), event("long", 600, 720)];
+    const lanes = getEventLanes(events);
+    expect(inDrawingOrder(events, lanes).map(({ id }) => id)).toEqual([
+      "long",
+      "short",
+    ]);
   });
 });

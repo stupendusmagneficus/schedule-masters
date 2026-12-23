@@ -43,6 +43,7 @@ import {
   type EventLane,
   getEventLanes,
   getLaneFrame,
+  inDrawingOrder,
 } from "../../features/calendar/overlapLanes";
 import type { PageScrollEvents } from "../../features/calendar/pageScrollEvents";
 import { useWorkspaceLocations } from "../../features/locations/WorkspaceLocationsContext";
@@ -240,7 +241,7 @@ export function DayTimeline({
         )}
         <View pointerEvents="box-none" style={styles.eventLayer}>
           <View pointerEvents="box-none" style={styles.eventLanes}>
-            {timeline.events.map((event) => (
+            {inDrawingOrder(timeline.events, lanes).map((event) => (
               <TimelineEvent
                 event={event}
                 key={event.id}
