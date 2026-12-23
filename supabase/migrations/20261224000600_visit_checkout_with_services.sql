@@ -74,65 +74,27 @@ as $$
    where a.id = p_appointment_id;
 $$;
 
--- As before, and the cancellation also takes the tip back.
-create or replace function public.void_master_appointment_payment(p_payment_id uuid)
-returns jsonb
+-- A cancellation takes the tip back too, whichever function records it.
+create function private.void_payment_tip()
+returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  v_original public.appointment_payments%rowtype;
-  v_void public.appointment_payments%rowtype;
-  v_total numeric(10, 2);
 begin
-  if auth.uid() is null then
-    raise exception 'Authentication required' using errcode = '42501';
-  end if;
-
-  select * into v_original
+  select -p.tip_amount into strict new.tip_amount
     from public.appointment_payments p
-   where p.id = p_payment_id;
-  if not found then
-    raise exception 'Payment not found' using errcode = 'P0002';
-  end if;
-  if not public.is_workspace_member(v_original.workspace_id) then
-    raise exception 'Workspace access denied' using errcode = '42501';
-  end if;
-
-  perform 1 from public.appointments a
-   where a.id = v_original.appointment_id
-   for update;
-
-  if v_original.amount < 0 then
-    raise exception 'A cancellation cannot be cancelled';
-  end if;
-  if exists (
-    select 1 from public.appointment_payments p
-     where p.voids_payment_id = v_original.id
-  ) then
-    raise exception 'Payment is already cancelled';
-  end if;
-
-  insert into public.appointment_payments (
-    workspace_id, appointment_id, amount, tip_amount, currency, method,
-    voids_payment_id, created_by
-  )
-  values (
-    v_original.workspace_id, v_original.appointment_id, -v_original.amount,
-    -v_original.tip_amount, v_original.currency, v_original.method,
-    v_original.id, auth.uid()
-  )
-  returning * into v_void;
-
-  v_total := private.sync_appointment_paid_amount(v_original.appointment_id);
-
-  return jsonb_build_object(
-    'payment', private.appointment_payment_json(v_void),
-    'paidAmount', v_total
-  );
+   where p.id = new.voids_payment_id;
+  return new;
 end;
 $$;
+revoke all on function private.void_payment_tip()
+  from public, anon, authenticated, service_role;
+
+create trigger appointment_payments_void_tip
+  before insert on public.appointment_payments
+  for each row when (new.voids_payment_id is not null)
+  execute function private.void_payment_tip();
 
 -- As before, but a tip does not count as payment for the services.
 create or replace function public.unsettle_master_appointment_payment(p_payment_id uuid)
