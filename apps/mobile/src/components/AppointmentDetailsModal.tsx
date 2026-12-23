@@ -847,7 +847,7 @@ const styles = StyleSheet.create({
   noteInput: {
     ...typography.body,
     borderColor: colors.border,
-    borderRadius: radii.surface,
+    borderRadius: radii.field,
     borderWidth: 1,
     color: colors.primaryText,
     marginBottom: 12,
