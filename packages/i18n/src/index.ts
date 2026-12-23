@@ -507,6 +507,19 @@ export type MessageKey =
   | "mobile.newBookingNoticeTitle"
   | "mobile.newBookingNoticeDescription"
   | "mobile.newBookingNoticeClose"
+  | "mobile.bookingWithCustomer"
+  | "mobile.bookingWithoutCustomer"
+  | "mobile.customerlessDescription"
+  | "mobile.customerlessTitle"
+  | "mobile.customerlessTitlePlaceholder"
+  | "mobile.customerlessTitleRequired"
+  | "mobile.customerlessDurationInvalid"
+  | "mobile.customerlessEndsNextDay"
+  | "mobile.customerlessConflict"
+  | "mobile.customerlessConflictYes"
+  | "mobile.customerlessEditTitle"
+  | "mobile.customerlessDeleteConfirm"
+  | "mobile.customerlessDeleted"
   | "mobile.manualBookingTitle"
   | "mobile.manualBookingDescription"
   | "mobile.manualBookingTimeDescription"
@@ -1556,6 +1569,24 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.newBookingNoticeDescription":
       "Форма создания записи появится в следующем шаге MVP.",
     "mobile.newBookingNoticeClose": "Закрыть",
+    "mobile.bookingWithCustomer": "С клиентом",
+    "mobile.bookingWithoutCustomer": "Без клиента",
+    "mobile.customerlessDescription":
+      "Для дел без клиента, например бокс или маникюр друг другу. Это время будет занято, но в отчёты запись не попадёт.",
+    "mobile.customerlessTitle": "Название *",
+    "mobile.customerlessTitlePlaceholder": "Например, бокс",
+    "mobile.customerlessTitleRequired": "Укажите название записи.",
+    "mobile.customerlessDurationInvalid":
+      "Укажите длительность не меньше 5 минут.",
+    "mobile.customerlessEndsNextDay":
+      "Запись должна закончиться в тот же день.",
+    "mobile.customerlessConflict":
+      "Это время занято другой записью или перерывом. Всё равно сохранить?",
+    "mobile.customerlessConflictYes": "Да, сохранить",
+    "mobile.customerlessEditTitle": "Запись без клиента",
+    "mobile.customerlessDeleteConfirm":
+      "Запись будет удалена, и это время снова станет доступно для записи.",
+    "mobile.customerlessDeleted": "Запись удалена",
     "mobile.manualBookingTitle": "Новая запись",
     "mobile.manualBookingDescription":
       "Создайте подтверждённую запись для клиента из календаря или мессенджера.",
@@ -2686,6 +2717,22 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.newBookingNoticeDescription":
       "Formulář pro vytvoření rezervace bude přidán v dalším kroku MVP.",
     "mobile.newBookingNoticeClose": "Zavřít",
+    "mobile.bookingWithCustomer": "S klientem",
+    "mobile.bookingWithoutCustomer": "Bez klienta",
+    "mobile.customerlessDescription":
+      "Pro věci bez klienta, například box nebo manikúru s kolegyní. Čas bude obsazený, ale do přehledů se rezervace nezapočítá.",
+    "mobile.customerlessTitle": "Název *",
+    "mobile.customerlessTitlePlaceholder": "Například box",
+    "mobile.customerlessTitleRequired": "Zadejte název rezervace.",
+    "mobile.customerlessDurationInvalid": "Zadejte délku alespoň 5 minut.",
+    "mobile.customerlessEndsNextDay": "Rezervace musí skončit ve stejný den.",
+    "mobile.customerlessConflict":
+      "Tento čas je obsazený jinou rezervací nebo přestávkou. Přesto uložit?",
+    "mobile.customerlessConflictYes": "Ano, uložit",
+    "mobile.customerlessEditTitle": "Rezervace bez klienta",
+    "mobile.customerlessDeleteConfirm":
+      "Rezervace bude smazána a tento čas bude znovu dostupný.",
+    "mobile.customerlessDeleted": "Rezervace smazána",
     "mobile.manualBookingTitle": "Nová rezervace",
     "mobile.manualBookingDescription":
       "Vytvořte potvrzenou rezervaci pro klienta z kalendáře nebo zpráv.",
@@ -3813,6 +3860,23 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.newBookingNoticeDescription":
       "The booking creation form will be added in the next MVP step.",
     "mobile.newBookingNoticeClose": "Close",
+    "mobile.bookingWithCustomer": "With a customer",
+    "mobile.bookingWithoutCustomer": "Without a customer",
+    "mobile.customerlessDescription":
+      "For things without a customer, such as boxing or a manicure swap with a colleague. The time is taken, but reports do not count it.",
+    "mobile.customerlessTitle": "Title *",
+    "mobile.customerlessTitlePlaceholder": "For example, boxing",
+    "mobile.customerlessTitleRequired": "Enter a title for the booking.",
+    "mobile.customerlessDurationInvalid":
+      "Enter a duration of at least 5 minutes.",
+    "mobile.customerlessEndsNextDay": "The booking must end on the same day.",
+    "mobile.customerlessConflict":
+      "This time is taken by another booking or a break. Save anyway?",
+    "mobile.customerlessConflictYes": "Yes, save",
+    "mobile.customerlessEditTitle": "Booking without a customer",
+    "mobile.customerlessDeleteConfirm":
+      "The booking will be deleted and this time becomes available again.",
+    "mobile.customerlessDeleted": "Booking deleted",
     "mobile.manualBookingTitle": "New booking",
     "mobile.manualBookingDescription":
       "Create a confirmed booking for a client from your calendar or messages.",

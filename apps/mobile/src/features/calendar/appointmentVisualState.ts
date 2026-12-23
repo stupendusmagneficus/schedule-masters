@@ -26,6 +26,8 @@ export type AppointmentVisualState =
 
 export function getAppointmentVisualState(
   appointment: {
+    /** Null for a booking without a client: there is no visit to close. */
+    readonly customerId?: string | null;
     readonly endAt: string;
     readonly source?: AppointmentSource | null;
     readonly startAt: string;
@@ -47,7 +49,9 @@ export function getAppointmentVisualState(
   const startMs = new Date(appointment.startAt).getTime();
   const endMs = new Date(appointment.endAt).getTime();
 
-  if (endMs <= nowMs) return "unclosed";
+  if (endMs <= nowMs) {
+    return appointment.customerId === null ? "completed" : "unclosed";
+  }
   if (appointment.status === "pending") return "pending";
   if (startMs <= nowMs) return "inProgress";
   return appointment.source === "public_booking" ? "online" : "upcoming";

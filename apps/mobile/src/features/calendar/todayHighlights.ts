@@ -55,7 +55,7 @@ export function getTodayHighlights(
 
 /**
  * How a row on Today's schedule looks right now:
- * - `done`: closed as completed or no-show;
+ * - `done`: closed as completed or no-show, or over without a client;
  * - `unclosed`: confirmed, its slot is over, but the master has not closed it;
  * - `past`: a request (pending) whose time has passed without confirmation;
  * - `current` / `next`: as in {@link getTodayHighlights};
@@ -88,6 +88,8 @@ export type TodaySchedule = {
  */
 export function getTodaySchedule(
   appointments: readonly {
+    /** Null for a booking without a client: nothing to close after it. */
+    readonly customer_id?: string | null;
     readonly ends_at: string;
     readonly id: string;
     readonly starts_at: string;
@@ -113,7 +115,7 @@ export function getTodaySchedule(
     else if (appointment.id === highlights.nextId) phase = "next";
     else if (startMs > nowMs) phase = "upcoming";
     else if (appointment.status === "confirmed" && endMs <= nowMs)
-      phase = "unclosed";
+      phase = appointment.customer_id === null ? "done" : "unclosed";
     else phase = "past";
     phases.set(appointment.id, phase);
 

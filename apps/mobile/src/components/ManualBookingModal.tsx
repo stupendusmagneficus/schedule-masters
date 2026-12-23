@@ -23,6 +23,10 @@ import {
   computeBookingPrice,
   parseDiscountInput,
 } from "../features/appointments/bookingPrice";
+import {
+  createCustomerlessAppointment,
+  createCustomerlessDraft,
+} from "../features/appointments/customerlessAppointment";
 import { getLastCustomerServiceIds } from "../features/appointments/lastCustomerService";
 import { saveLineListPrices } from "../features/appointments/linePrice";
 import {
@@ -51,6 +55,7 @@ import {
   previousManualBookingStep,
 } from "../features/appointments/manualBookingFlow";
 import type { MasterSlotOption } from "../features/appointments/slotOptions";
+import { useCustomerlessForm } from "../features/appointments/useCustomerlessForm";
 import {
   type CustomerProfile,
   listCustomerDirectory,
@@ -62,6 +67,10 @@ import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import type { Service, Workspace } from "../types";
 import { ActionButton } from "./ActionButton";
+import {
+  CustomerlessAppointmentActions,
+  CustomerlessAppointmentFields,
+} from "./CustomerlessAppointmentForm";
 import { DateTimePickerField } from "./DateTimePickerField";
 import { FullscreenModal } from "./FullscreenModal";
 import { LocationPickerField } from "./LocationPickerField";
@@ -72,6 +81,8 @@ import { SlotGrid } from "./SlotGrid";
 type ManualBookingModalProps = {
   readonly client: SupabaseClient<Database>;
   readonly initialDate: string;
+  /** Day open in the calendar: a booking without a client starts there. */
+  readonly shownDate?: string;
   readonly initialStartsAt?: string;
   readonly locale: SupportedLocale;
   readonly onClose: () => void;
@@ -100,6 +111,7 @@ export function ManualBookingModal({
   onCreated,
   initialServiceId,
   services,
+  shownDate = initialDate,
   t,
   visible,
   workspace,
@@ -151,6 +163,28 @@ export function ManualBookingModal({
   >([]);
   const [isLoadingRecurrencePreview, setLoadingRecurrencePreview] =
     useState(false);
+  // A booking the master names, without a client or services: one screen.
+  const [isCustomerless, setCustomerless] = useState(false);
+  const customerlessForm = useCustomerlessForm({
+    initialDraft: createCustomerlessDraft(
+      shownDate,
+      initialStartsAt,
+      workspace.timezone,
+    ),
+    onSave: async (customerlessDraft, options) => {
+      const appointmentId = await createCustomerlessAppointment(
+        client,
+        workspace.id,
+        workspace.timezone,
+        customerlessDraft,
+        idempotencyKey,
+        options,
+      );
+      await onCreated(appointmentId);
+      onClose();
+    },
+  });
+  const resetCustomerlessForm = customerlessForm.reset;
   const [error, setError] = useState<string | null>(null);
   const [validationError, setValidationError] =
     useState<ManualBookingValidationError | null>(null);
@@ -220,13 +254,20 @@ export function ManualBookingModal({
     setError(null);
     setValidationError(null);
     setIdempotencyKey(createIdempotencyKey());
+    setCustomerless(false);
+    resetCustomerlessForm(
+      createCustomerlessDraft(shownDate, initialStartsAt, workspace.timezone),
+    );
   }, [
     initialCustomer,
     initialDate,
     initialServiceId,
     initialStartsAt,
+    resetCustomerlessForm,
     services,
+    shownDate,
     visible,
+    workspace.timezone,
   ]);
 
   // Booking for a known client: suggest the service of their last visit,
@@ -608,6 +649,49 @@ export function ManualBookingModal({
   const stepLabels = steps.map((item) => t(stepLabelKeys[item]));
   const stepIndex = manualBookingStepIndex(step, order);
 
+  // Booking a known client or a waiting-list service leaves nothing to choose.
+  const customerModeSwitch =
+    step === firstStep && !initialCustomer && !initialServiceId ? (
+      <View style={styles.customerMode}>
+        <ModeButton
+          active={!isCustomerless}
+          label={t("mobile.bookingWithCustomer")}
+          onPress={() => setCustomerless(false)}
+        />
+        <ModeButton
+          active={isCustomerless}
+          label={t("mobile.bookingWithoutCustomer")}
+          onPress={() => setCustomerless(true)}
+        />
+      </View>
+    ) : null;
+
+  if (isCustomerless) {
+    return (
+      <FullscreenModal
+        closeDisabled={customerlessForm.isSaving}
+        closeLabel={t("common.cancel")}
+        footer={
+          <CustomerlessAppointmentActions
+            form={customerlessForm}
+            saveLabel={t("mobile.manualBookingCreate")}
+            t={t}
+          />
+        }
+        onClose={onClose}
+        title={t("mobile.manualBookingTitle")}
+        visible={visible}
+      >
+        <CustomerlessAppointmentFields
+          form={customerlessForm}
+          header={customerModeSwitch}
+          locale={locale}
+          t={t}
+        />
+      </FullscreenModal>
+    );
+  }
+
   return (
     <FullscreenModal
       closeLabel={step === firstStep ? t("common.cancel") : t("common.back")}
@@ -672,6 +756,7 @@ export function ManualBookingModal({
           contentContainerStyle={styles.form}
           keyboardShouldPersistTaps="handled"
         >
+          {customerModeSwitch}
           <View style={styles.progress}>
             {stepLabels.map((label, index) => (
               <View key={label} style={styles.progressItem}>
@@ -1435,6 +1520,12 @@ const styles = StyleSheet.create({
   activeModeButtonText: { color: colors.actionText },
   body: { flex: 1 },
   customerList: { gap: 8, marginTop: 8 },
+  customerMode: {
+    backgroundColor: colors.subtleSurface,
+    borderRadius: radii.control,
+    flexDirection: "row",
+    padding: 4,
+  },
   customerSection: { gap: 4 },
   dateField: { marginTop: 20 },
   description: {
@@ -1501,6 +1592,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     marginBottom: 18,
+    marginTop: 14,
   },
   progressDot: {
     alignItems: "center",

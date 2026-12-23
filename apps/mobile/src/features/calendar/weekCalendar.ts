@@ -10,6 +10,7 @@ import {
 } from "../availability/dateOverrides";
 import {
   formatDateInTimeZone,
+  formatTimeInTimeZone,
   type PersonalBlock,
 } from "../availability/personalBlocks";
 import { addCalendarDays, getCalendarDateRange } from "./calendar";
@@ -147,6 +148,35 @@ export function buildWeekCalendar({
         new Date(left.startAt).getTime() - new Date(right.startAt).getTime(),
     ),
   }));
+}
+
+/**
+ * Minutes shown by the week grid: the working hours of the open days, wider
+ * by whole hours when a booking or a break lies outside them, such as an
+ * evening booking without a client.
+ */
+export function getWeekGridRange(
+  days: readonly WeekCalendarDay[],
+  timezone: string,
+): { readonly endMinute: number; readonly startMinute: number } {
+  const openDays = days.filter((day) => !day.isClosed);
+  const shownDays = openDays.length ? openDays : days;
+  const starts = shownDays.map((day) => day.startMinute);
+  const ends = shownDays.map((day) => day.endMinute);
+  const workStart = Math.min(...starts);
+  const workEnd = Math.max(...ends);
+  for (const event of days.flatMap((day) => day.events)) {
+    const start = timeToMinutes(
+      formatTimeInTimeZone(new Date(event.startAt), timezone),
+    );
+    const minutes =
+      (new Date(event.endAt).getTime() - new Date(event.startAt).getTime()) /
+      60_000;
+    const end = start + minutes;
+    if (start < workStart) starts.push(Math.floor(start / 60) * 60);
+    if (end > workEnd) ends.push(Math.min(Math.ceil(end / 60) * 60, 24 * 60));
+  }
+  return { endMinute: Math.max(...ends), startMinute: Math.min(...starts) };
 }
 
 export function buildDemoWeekCalendar(

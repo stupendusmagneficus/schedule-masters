@@ -306,7 +306,7 @@ export type Database = {
           confirmed_at: string | null
           created_at: string
           currency_snapshot: string
-          customer_id: string
+          customer_id: string | null
           customer_locale: string
           customer_note: string | null
           customer_notification_consent_at: string | null
@@ -340,7 +340,7 @@ export type Database = {
           confirmed_at?: string | null
           created_at?: string
           currency_snapshot: string
-          customer_id: string
+          customer_id?: string | null
           customer_locale?: string
           customer_note?: string | null
           customer_notification_consent_at?: string | null
@@ -374,7 +374,7 @@ export type Database = {
           confirmed_at?: string | null
           created_at?: string
           currency_snapshot?: string
-          customer_id?: string
+          customer_id?: string | null
           customer_locale?: string
           customer_note?: string | null
           customer_notification_consent_at?: string | null
@@ -1822,6 +1822,19 @@ export type Database = {
         }
         Returns: Json
       }
+      create_master_customerless_appointment: {
+        Args: {
+          p_allow_overlap?: boolean
+          p_duration_minutes: number
+          p_idempotency_key: string
+          p_location_id?: string
+          p_master_note?: string
+          p_starts_at: string
+          p_title: string
+          p_workspace_id: string
+        }
+        Returns: string
+      }
       create_master_recurring_bookings: {
         Args: {
           p_customer_id?: string
@@ -1905,6 +1918,10 @@ export type Database = {
       delete_master_availability_block: {
         Args: { p_block_id: string; p_workspace_id: string }
         Returns: Json
+      }
+      delete_master_customerless_appointment: {
+        Args: { p_appointment_id: string; p_workspace_id: string }
+        Returns: undefined
       }
       delete_my_account: {
         Args: { p_confirmation: string }
@@ -2137,7 +2154,7 @@ export type Database = {
         Returns: {
           appointment_series_id: string
           currency: string
-          customer_id: string
+          customer_id: string | null
           customer_name: string
           discount_percent: number | null
           duration_minutes: number
@@ -2505,6 +2522,19 @@ export type Database = {
           p_workspace_id: string
         }
         Returns: Json
+      }
+      update_master_customerless_appointment: {
+        Args: {
+          p_allow_overlap?: boolean
+          p_appointment_id: string
+          p_duration_minutes: number
+          p_location_id?: string
+          p_master_note?: string
+          p_starts_at: string
+          p_title: string
+          p_workspace_id: string
+        }
+        Returns: undefined
       }
       update_master_public_booking_notice: {
         Args: { p_notice_minutes: number; p_workspace_id: string }
