@@ -1450,7 +1450,7 @@ const styles = StyleSheet.create({
   input: {
     ...typography.input,
     borderColor: colors.border,
-    borderRadius: radii.control,
+    borderRadius: radii.field,
     borderWidth: StyleSheet.hairlineWidth,
     color: colors.primaryText,
     height: 48,
@@ -1479,7 +1479,7 @@ const styles = StyleSheet.create({
   },
   multilineInput: {
     lineHeight: typography.body.lineHeight,
-    borderRadius: radii.surface,
+    borderRadius: radii.field,
     minHeight: 96,
     paddingTop: 14,
     textAlignVertical: "top",

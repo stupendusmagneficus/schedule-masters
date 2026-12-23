@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
   input: {
     ...typography.input,
     borderColor: colors.border,
-    borderRadius: radii.control,
+    borderRadius: radii.field,
     borderWidth: 1,
     color: colors.primaryText,
     marginBottom: 12,
