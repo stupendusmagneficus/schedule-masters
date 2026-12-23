@@ -1,7 +1,7 @@
 import type { Database } from "@schedule-app/api";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { VisitDiscount } from "../appointments/visitDiscount";
+import type { VisitCheckout } from "./checkout";
 
 type PaymentsClient = SupabaseClient<Database>;
 
@@ -27,6 +27,8 @@ export type AppointmentPayment = {
   readonly id: string;
   readonly appointmentId: string;
   readonly amount: number;
+  /** The part of the amount that is a tip; negative on a cancellation. */
+  readonly tipAmount: number;
   readonly currency: string;
   readonly method: PaymentMethod;
   readonly paidAt: string;
@@ -61,6 +63,7 @@ export type PaymentChange = {
   /** Null when the visit was closed for 0. */
   readonly payment: AppointmentPayment | null;
   readonly priceAmount: number;
+  readonly serviceName: string;
 };
 
 /** A positive payment with whether a later row cancelled it. */
@@ -108,6 +111,8 @@ function parsePayment(value: unknown): AppointmentPayment {
     currency: currency.trim(),
     method: method as PaymentMethod,
     paidAt,
+    // Absent until the backend has tips.
+    tipAmount: typeof value.tipAmount === "number" ? value.tipAmount : 0,
     voidsPaymentId,
     eet: parseEet(value.eet),
   };
@@ -121,12 +126,14 @@ export function parsePaymentChange(value: unknown): PaymentChange {
     paidAmount,
     payment = null,
     priceAmount,
+    serviceName,
   } = value;
   if (
     typeof paidAmount !== "number" ||
     !Number.isFinite(paidAmount) ||
     typeof priceAmount !== "number" ||
-    typeof listPriceAmount !== "number"
+    typeof listPriceAmount !== "number" ||
+    typeof serviceName !== "string"
   ) {
     throw new Error("Payment response is invalid");
   }
@@ -137,6 +144,7 @@ export function parsePaymentChange(value: unknown): PaymentChange {
     paidAmount,
     payment: payment === null ? null : parsePayment(payment),
     priceAmount,
+    serviceName,
   };
 }
 
@@ -162,9 +170,20 @@ export function toPaymentListEntries(
     .map((payment) => ({ ...payment, voided: voidedIds.has(payment.id) }));
 }
 
-/** What is still due, never negative; a tip above the price leaves zero. */
-export function remainingAmount(price: number, paid: number): number {
-  return Math.max(0, Math.round((price - paid) * 100) / 100);
+/** What was received for the services: everything except the tips. */
+export function getPaidForServices(
+  paidAmount: number,
+  payments: readonly PaymentListEntry[],
+): number {
+  return (
+    Math.round(
+      payments.reduce(
+        (total, payment) =>
+          payment.voided ? total : total - payment.tipAmount,
+        paidAmount,
+      ) * 100,
+    ) / 100
+  );
 }
 
 export async function listMasterAppointmentPayments(
@@ -178,26 +197,24 @@ export async function listMasterAppointmentPayments(
   return parsePaymentList(data);
 }
 
-/** Saves the discount and the payment of a completed visit together. */
-export async function settleMasterAppointment(
+/** Saves the services, the payment and the tip, and completes the visit. */
+export async function checkoutMasterAppointment(
   client: PaymentsClient,
   appointmentId: string,
-  settlement: {
-    readonly amount: number;
-    readonly discount: VisitDiscount;
-    readonly method: SelectablePaymentMethod | null;
-  },
+  { amount, lines, tip }: VisitCheckout,
+  method: SelectablePaymentMethod | null,
 ): Promise<PaymentChange> {
-  const { amount, discount, method } = settlement;
-  const { data, error } = await client.rpc("settle_master_appointment", {
+  const { data, error } = await client.rpc("checkout_master_appointment", {
     p_amount: amount,
     p_appointment_id: appointmentId,
+    p_lines: lines.map(({ position, price, serviceId }) => ({
+      listPrice: price.listPrice,
+      position,
+      price: price.price,
+      serviceId,
+    })),
+    p_tip_amount: tip,
     ...(method && amount > 0 ? { p_method: method } : {}),
-    ...(discount?.unit === "percent"
-      ? { p_discount_percent: discount.value }
-      : discount?.unit === "amount"
-        ? { p_discount_amount: discount.value }
-        : {}),
   });
   if (error) throw new Error(error.message);
   return parsePaymentChange(data);

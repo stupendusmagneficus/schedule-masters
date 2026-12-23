@@ -36,20 +36,18 @@ import {
   canRescheduleAppointment,
   hasReceivedPayment,
 } from "../features/appointments/rescheduleAppointment";
-import { getVisitDiscountDraft } from "../features/appointments/visitDiscount";
 import type {
   AppointmentPayment,
   PaymentChange,
+  SelectablePaymentMethod,
 } from "../features/finance/appointmentPayments";
+import type { VisitCheckout } from "../features/finance/checkout";
 import { useWorkspaceLocations } from "../features/locations/WorkspaceLocationsContext";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
+import type { Service } from "../types";
 import { ActionButton } from "./ActionButton";
-import {
-  AppointmentPaymentSection,
-  methodLabelKeys,
-  type VisitSettlement,
-} from "./AppointmentPaymentSection";
+import { AppointmentPaymentSection } from "./AppointmentPaymentSection";
 import { AppointmentServiceLines } from "./AppointmentServiceLines";
 import {
   AppointmentStatusBadge,
@@ -59,6 +57,7 @@ import { DurationValueButton } from "./DurationValueButton";
 import { FullscreenModal } from "./FullscreenModal";
 import { InfoCard } from "./InfoCard";
 import { LocationPickerField } from "./LocationPickerField";
+import { methodLabelKeys } from "./paymentMethodLabels";
 import { VisitCompletedView } from "./VisitCompletedView";
 
 type AppointmentDetailsModalProps = {
@@ -73,11 +72,14 @@ type AppointmentDetailsModalProps = {
   readonly onStatusChange: (status: AppointmentStatus) => Promise<void>;
   readonly onLoadPayments?: () => Promise<AppointmentPayment[]>;
   readonly onSettle?: (
-    settlement: VisitSettlement,
+    checkout: VisitCheckout,
+    method: SelectablePaymentMethod | null,
   ) => Promise<PaymentChange | null>;
   readonly onPaymentVoid?: (paymentId: string) => Promise<PaymentChange | null>;
   /** Services of the visit with their prices and discounts. */
   readonly onLoadServiceLines?: () => Promise<AppointmentServiceLine[]>;
+  /** Catalog, to add a service while taking payment. */
+  readonly services: readonly Service[];
   /**
    * Saves how long each service of this visit takes. "conflict" asks the
    * master to confirm an overlap.
@@ -131,6 +133,7 @@ export function AppointmentDetailsModal({
   onSettle,
   onPaymentVoid,
   onLoadServiceLines,
+  services,
   onDurationsChange,
   onNoteSave,
   onLocationChange,
@@ -161,13 +164,17 @@ export function AppointmentDetailsModal({
           )}`
       : null;
   const { locations } = useWorkspaceLocations();
-  const [serviceLines, setServiceLines] = useState<AppointmentServiceLine[]>(
-    [],
-  );
+  const [serviceLines, setServiceLines] = useState<
+    AppointmentServiceLine[] | null
+  >(null);
+  const [serviceLinesFailed, setServiceLinesFailed] = useState(false);
+  // Raised to read the services again: after a retry or a saved payment.
+  const [serviceLinesVersion, setServiceLinesVersion] = useState(0);
   const appointmentId = appointment?.id;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reload only when another appointment opens, not on every parent render.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload only for another appointment or on request, not on every parent render.
   useEffect(() => {
-    setServiceLines([]);
+    setServiceLines(null);
+    setServiceLinesFailed(false);
     if (!appointmentId || !onLoadServiceLines) return;
     let active = true;
     onLoadServiceLines()
@@ -175,17 +182,22 @@ export function AppointmentDetailsModal({
         if (active) setServiceLines(lines);
       })
       .catch(() => {
-        // The summary row below still names the services.
+        // The details still name the services; the payment form offers a retry.
+        if (active) setServiceLinesFailed(true);
       });
     return () => {
       active = false;
     };
-  }, [appointmentId]);
+  }, [appointmentId, serviceLinesVersion]);
+  const reloadServiceLines = () =>
+    setServiceLinesVersion((version) => version + 1);
   const showServiceLines =
-    serviceLines.length > 1 ||
-    serviceLines.some((line) => line.listPriceAmount !== null);
+    serviceLines !== null &&
+    (serviceLines.length > 1 ||
+      serviceLines.some((line) => line.listPriceAmount !== null));
   const canChangeDurations =
     Boolean(onDurationsChange) &&
+    serviceLines !== null &&
     serviceLines.length > 0 &&
     appointment?.status !== "cancelled_by_master" &&
     appointment?.status !== "cancelled_by_customer";
@@ -206,7 +218,7 @@ export function AppointmentDetailsModal({
     setDurationsFailed(result === "failed");
     if (result === "saved") {
       setServiceLines((lines) =>
-        lines.map((line, index) => ({
+        (lines ?? []).map((line, index) => ({
           ...line,
           durationMinutes: durations[index] ?? line.durationMinutes,
         })),
@@ -297,15 +309,35 @@ export function AppointmentDetailsModal({
     }
   }
 
-  // What was just received; shown as the last step instead of the details.
-  const [completedSettlement, setCompletedSettlement] =
-    useState<VisitSettlement | null>(null);
+  const [startTime, endTime] = [
+    appointment?.starts_at,
+    appointment?.ends_at,
+  ].map((value) =>
+    value
+      ? formatTime(new Date(value), locale, {
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: timezone,
+        })
+      : "",
+  );
+  const timeRange = `${startTime} – ${endTime}`;
 
-  async function settle(settlement: VisitSettlement) {
-    const change = (await onSettle?.(settlement)) ?? null;
+  // What was just saved; shown as the last step instead of the details.
+  const [completed, setCompleted] = useState<{
+    readonly checkout: VisitCheckout;
+    readonly method: SelectablePaymentMethod | null;
+  } | null>(null);
+
+  async function settle(
+    checkout: VisitCheckout,
+    method: SelectablePaymentMethod | null,
+  ) {
+    const change = (await onSettle?.(checkout, method)) ?? null;
     if (change) {
       setClosingVisit(false);
-      setCompletedSettlement(settlement);
+      setCompleted({ checkout, method });
+      reloadServiceLines();
     }
     return change;
   }
@@ -318,16 +350,18 @@ export function AppointmentDetailsModal({
       <AppointmentPaymentSection
         appointmentId={appointment.id}
         currency={appointment.currency.trim()}
-        discountDraft={getVisitDiscountDraft(appointment)}
-        listPrice={Number(
-          appointment.list_price_amount ?? appointment.price_amount,
-        )}
+        discountPercent={appointment.discount_percent ?? null}
+        isCompleted={appointment.status === "completed"}
         loadPayments={onLoadPayments}
         locale={locale}
+        onRetryServiceLines={reloadServiceLines}
         onSettle={settle}
         onVoid={onPaymentVoid}
         paidAmount={Number(appointment.paid_amount ?? 0)}
         price={Number(appointment.price_amount)}
+        serviceLines={serviceLines}
+        serviceLinesFailed={serviceLinesFailed}
+        services={services}
         t={t}
         timezone={timezone}
       />
@@ -336,6 +370,40 @@ export function AppointmentDetailsModal({
   function close() {
     setStatusConfirmation(null);
     onClose();
+  }
+
+  function getCompletedRows(
+    { amount, discount, lines, tip }: VisitCheckout,
+    method: SelectablePaymentMethod | null,
+  ) {
+    const formatMoney = (value: number) =>
+      formatCurrency(value, locale, appointment?.currency.trim());
+    return [
+      ...lines.map((line) => ({
+        key: line.key,
+        label: line.name,
+        value: formatMoney(line.price.listPrice),
+      })),
+      ...(discount > 0
+        ? [
+            {
+              key: "discount",
+              label: t("mobile.visitDiscount"),
+              value: `−${formatMoney(discount)}`,
+            },
+          ]
+        : []),
+      ...(tip > 0
+        ? [{ key: "tip", label: t("mobile.tip"), value: formatMoney(tip) }]
+        : []),
+      {
+        key: "received",
+        label: t("mobile.visitCompletedReceived"),
+        value: method
+          ? `${formatMoney(amount)} · ${t(methodLabelKeys[method])}`
+          : formatMoney(amount),
+      },
+    ];
   }
 
   async function saveStatus(status: StatusConfirmation["status"]) {
@@ -359,22 +427,12 @@ export function AppointmentDetailsModal({
       )}
       visible={visible}
     >
-      {appointment && completedSettlement ? (
+      {appointment && completed ? (
         <VisitCompletedView
           customerName={appointment.customer_name}
-          discount={discountLabel}
-          onBack={() => setCompletedSettlement(null)}
+          onBack={() => setCompleted(null)}
           onDone={close}
-          received={
-            completedSettlement.method
-              ? `${formatCurrency(
-                  completedSettlement.amount,
-                  locale,
-                  appointment.currency.trim(),
-                )} · ${t(methodLabelKeys[completedSettlement.method])}`
-              : formatCurrency(0, locale, appointment.currency.trim())
-          }
-          serviceName={appointment.service_name}
+          rows={getCompletedRows(completed.checkout, completed.method)}
           t={t}
         />
       ) : appointment && isClosingVisit ? (
@@ -386,7 +444,15 @@ export function AppointmentDetailsModal({
         >
           <View>
             <Text style={styles.customerName}>{appointment.customer_name}</Text>
-            <Text style={styles.serviceName}>{appointment.service_name}</Text>
+            <Text style={styles.serviceName}>
+              {formatDate(new Date(appointment.starts_at), locale, {
+                day: "numeric",
+                month: "long",
+                timeZone: timezone,
+              })}
+              {", "}
+              {timeRange}
+            </Text>
           </View>
           {paymentSection}
           <ActionButton
@@ -498,19 +564,7 @@ export function AppointmentDetailsModal({
                   />
                   <DetailRow
                     label={t("mobile.appointmentTime")}
-                    value={`${formatTime(
-                      new Date(appointment.starts_at),
-                      locale,
-                      {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        timeZone: timezone,
-                      },
-                    )} – ${formatTime(new Date(appointment.ends_at), locale, {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      timeZone: timezone,
-                    })}`}
+                    value={timeRange}
                   />
                   {showServiceLines ? (
                     <AppointmentServiceLines

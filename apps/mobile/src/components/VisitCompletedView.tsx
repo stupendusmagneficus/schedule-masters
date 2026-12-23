@@ -6,26 +6,27 @@ import { typography } from "../theme/typography";
 import { ActionButton } from "./ActionButton";
 import { InfoCard } from "./InfoCard";
 
+export type VisitCompletedRow = {
+  readonly key: string;
+  readonly label: string;
+  readonly value: string;
+};
+
 type VisitCompletedViewProps = {
   readonly customerName: string;
-  /** For example "−100 CZK"; null without a discount. */
-  readonly discount: string | null;
   readonly onBack: () => void;
   readonly onDone: () => void;
-  /** For example "1 300 CZK · Card". */
-  readonly received: string;
-  readonly serviceName: string;
+  /** Services, discount, tip and what was received, in reading order. */
+  readonly rows: readonly VisitCompletedRow[];
   readonly t: (key: MessageKey) => string;
 };
 
 /** Last step of closing a visit: what was saved, before going back. */
 export function VisitCompletedView({
   customerName,
-  discount,
   onBack,
   onDone,
-  received,
-  serviceName,
+  rows,
   t,
 }: VisitCompletedViewProps) {
   return (
@@ -43,18 +44,10 @@ export function VisitCompletedView({
       </View>
       <InfoCard>
         <Text style={styles.customer}>{customerName}</Text>
-        <Text style={styles.service}>{serviceName}</Text>
         <View style={styles.rows}>
-          <SummaryRow
-            label={t("mobile.visitCompletedReceived")}
-            value={received}
-          />
-          {discount ? (
-            <SummaryRow
-              label={t("mobile.appointmentDiscount")}
-              value={discount}
-            />
-          ) : null}
+          {rows.map(({ key, label, value }) => (
+            <SummaryRow key={key} label={label} value={value} />
+          ))}
         </View>
       </InfoCard>
       <View style={styles.actions}>
@@ -99,7 +92,7 @@ const styles = StyleSheet.create({
   },
   customer: { ...typography.heading, color: colors.primaryText },
   header: { alignItems: "center", gap: 12 },
-  label: { ...typography.body, color: colors.secondaryText },
+  label: { ...typography.body, color: colors.secondaryText, flex: 1 },
   row: {
     borderTopColor: colors.borderSubtle,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -109,7 +102,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   rows: { marginTop: 12 },
-  service: { ...typography.body, color: colors.secondaryText },
   title: {
     ...typography.heading,
     color: colors.primaryText,

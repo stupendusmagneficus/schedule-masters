@@ -661,9 +661,12 @@ export type MessageKey =
   | "mobile.notificationsCloseDayHint"
   | "mobile.paymentReceived"
   | "mobile.visitDiscount"
-  | "mobile.visitDiscountPercent"
-  | "mobile.visitDiscountAmount"
-  | "mobile.visitDiscountInvalid"
+  | "mobile.tip"
+  | "mobile.tipInvalid"
+  | "mobile.checkoutToPay"
+  | "mobile.checkoutWithoutDiscount"
+  | "mobile.checkoutPaidEarlier"
+  | "mobile.checkoutAutomaticTip"
   | "mobile.paymentAmountHint"
   | "mobile.paymentAmountInvalid"
   | "mobile.paymentSave"
@@ -1778,9 +1781,13 @@ const messages: Record<SupportedLocale, Messages> = {
       "Вечернее напоминание о визитах без отметки",
     "mobile.paymentReceived": "Получено за запись",
     "mobile.visitDiscount": "Скидка",
-    "mobile.visitDiscountPercent": "Скидка в процентах",
-    "mobile.visitDiscountAmount": "Скидка суммой",
-    "mobile.visitDiscountInvalid": "Скидка: от 0 до 100 % или не больше цены",
+    "mobile.tip": "Чаевые",
+    "mobile.tipInvalid": "Чаевые: сумма не меньше 0",
+    "mobile.checkoutToPay": "К оплате",
+    "mobile.checkoutWithoutDiscount": "Без скидки",
+    "mobile.checkoutPaidEarlier": "Получено раньше",
+    "mobile.checkoutAutomaticTip":
+      "Больше итога на {amount}: разница станет чаевыми.",
     "mobile.paymentAmountHint": "Цена услуги",
     "mobile.paymentAmountInvalid":
       "Введите сумму от 0 до 99 999 999,99 (до 2 знаков после запятой).",
@@ -2942,9 +2949,13 @@ const messages: Record<SupportedLocale, Messages> = {
       "Večerní připomínka návštěv bez označení",
     "mobile.paymentReceived": "Přijato za rezervaci",
     "mobile.visitDiscount": "Sleva",
-    "mobile.visitDiscountPercent": "Sleva v procentech",
-    "mobile.visitDiscountAmount": "Sleva v částce",
-    "mobile.visitDiscountInvalid": "Sleva: 0 až 100 % nebo nejvýše cena",
+    "mobile.tip": "Spropitné",
+    "mobile.tipInvalid": "Spropitné: částka od 0",
+    "mobile.checkoutToPay": "K úhradě",
+    "mobile.checkoutWithoutDiscount": "Bez slevy",
+    "mobile.checkoutPaidEarlier": "Přijato dříve",
+    "mobile.checkoutAutomaticTip":
+      "O {amount} více než celkem: rozdíl bude spropitné.",
     "mobile.paymentAmountHint": "Cena služby",
     "mobile.paymentAmountInvalid":
       "Zadejte částku od 0 do 99 999 999,99 (max. 2 desetinná místa).",
@@ -4104,9 +4115,13 @@ const messages: Record<SupportedLocale, Messages> = {
       "Evening reminder about visits still without a status",
     "mobile.paymentReceived": "Received for appointment",
     "mobile.visitDiscount": "Discount",
-    "mobile.visitDiscountPercent": "Discount in percent",
-    "mobile.visitDiscountAmount": "Discount as an amount",
-    "mobile.visitDiscountInvalid": "Discount: 0–100% or up to the price",
+    "mobile.tip": "Tip",
+    "mobile.tipInvalid": "Tip: an amount of 0 or more",
+    "mobile.checkoutToPay": "To pay",
+    "mobile.checkoutWithoutDiscount": "Without discount",
+    "mobile.checkoutPaidEarlier": "Received earlier",
+    "mobile.checkoutAutomaticTip":
+      "{amount} above the total: the difference becomes a tip.",
     "mobile.paymentAmountHint": "Service price",
     "mobile.paymentAmountInvalid":
       "Enter an amount from 0 to 99,999,999.99 (2 decimal places max).",
