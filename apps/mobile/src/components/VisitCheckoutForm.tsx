@@ -1,8 +1,17 @@
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import type { MessageKey, SupportedLocale } from "@schedule-app/i18n";
 import { formatCurrency, formatDuration } from "@schedule-app/i18n";
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useRef, useState } from "react";
+import {
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  Text,
+  TextInput,
+  type TextStyle,
+  View,
+  type ViewStyle,
+} from "react-native";
 import {
   type BookingLine,
   resolveBookingLines,
@@ -324,26 +333,16 @@ function CheckoutLineFields({
   ) => (
     <View style={field === "price" ? styles.priceField : styles.percentField}>
       <Text style={styles.meta}>{label}</Text>
-      <View
-        style={[
-          styles.inputBox,
-          styles.lineInput,
-          invalidField === field && styles.inputError,
-        ]}
-      >
-        <TextInput
-          accessibilityLabel={`${label}, ${unit}, ${line.name}`}
-          editable={!disabled}
-          keyboardType="decimal-pad"
-          onChangeText={(value) => edit(field, value)}
-          placeholder="0"
-          placeholderTextColor={colors.secondaryText}
-          selectTextOnFocus
-          style={[styles.input, styles.lineInputText]}
-          value={draft[field]}
-        />
-        <Text style={styles.meta}>{unit}</Text>
-      </View>
+      <AmountInput
+        accessibilityLabel={`${label}, ${unit}, ${line.name}`}
+        boxStyle={styles.lineInput}
+        disabled={disabled}
+        inputStyle={styles.lineInputText}
+        isInvalid={invalidField === field}
+        onChange={(value) => edit(field, value)}
+        unit={unit}
+        value={draft[field]}
+      />
     </View>
   );
 
@@ -401,6 +400,53 @@ function CheckoutLineFields({
   );
 }
 
+/** A number with its unit; a tap anywhere in the box starts typing. */
+function AmountInput({
+  accessibilityLabel,
+  boxStyle,
+  disabled,
+  inputStyle,
+  isInvalid,
+  onChange,
+  unit,
+  value,
+}: {
+  readonly accessibilityLabel: string;
+  readonly boxStyle?: StyleProp<ViewStyle>;
+  readonly disabled: boolean;
+  readonly inputStyle?: StyleProp<TextStyle>;
+  readonly isInvalid: boolean;
+  readonly onChange: (value: string) => void;
+  readonly unit: string;
+  readonly value: string;
+}) {
+  const inputRef = useRef<TextInput>(null);
+
+  return (
+    <Pressable
+      accessible={false}
+      disabled={disabled}
+      onPress={() => inputRef.current?.focus()}
+      style={[styles.inputBox, boxStyle, isInvalid && styles.inputError]}
+      tabIndex={-1}
+    >
+      <TextInput
+        accessibilityLabel={accessibilityLabel}
+        editable={!disabled}
+        keyboardType="decimal-pad"
+        onChangeText={onChange}
+        placeholder="0"
+        placeholderTextColor={colors.secondaryText}
+        ref={inputRef}
+        selectTextOnFocus
+        style={[styles.input, inputStyle]}
+        value={value}
+      />
+      <Text style={styles.meta}>{unit}</Text>
+    </Pressable>
+  );
+}
+
 function MoneyField({
   currency,
   disabled,
@@ -423,20 +469,15 @@ function MoneyField({
       <Text style={[styles.fieldLabel, isTotal && styles.totalLabel]}>
         {label}
       </Text>
-      <View style={[styles.inputBox, isInvalid && styles.inputError]}>
-        <TextInput
-          accessibilityLabel={label}
-          editable={!disabled}
-          keyboardType="decimal-pad"
-          onChangeText={onChange}
-          placeholder="0"
-          placeholderTextColor={colors.secondaryText}
-          selectTextOnFocus
-          style={[styles.input, isTotal && styles.totalInput]}
-          value={value}
-        />
-        <Text style={styles.meta}>{currency}</Text>
-      </View>
+      <AmountInput
+        accessibilityLabel={label}
+        disabled={disabled}
+        inputStyle={isTotal && styles.totalInput}
+        isInvalid={isInvalid}
+        onChange={onChange}
+        unit={currency}
+        value={value}
+      />
     </View>
   );
 }
@@ -479,6 +520,7 @@ const styles = StyleSheet.create({
   fieldRow: { alignItems: "center", flexDirection: "row", gap: 12 },
   hint: { ...typography.caption, color: colors.accent },
   input: {
+    alignSelf: "stretch",
     ...typography.input,
     color: colors.primaryText,
     flex: 1,
