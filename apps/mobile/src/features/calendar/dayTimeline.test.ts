@@ -182,7 +182,7 @@ describe("day timeline", () => {
           {
             ends_at: endsAt,
             id: "late",
-            reason: null,
+            reason: "",
             starts_at: "2026-09-28T21:00:00Z",
           },
         ],
