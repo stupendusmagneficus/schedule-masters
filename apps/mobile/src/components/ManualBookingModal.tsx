@@ -14,16 +14,17 @@ import {
   View,
 } from "react-native";
 import {
+  type BookingLine,
+  buildListPriceAmounts,
+  createBookingLine,
+  resolveBookingLines,
+} from "../features/appointments/bookingLines";
+import {
   computeBookingPrice,
   parseDiscountInput,
-  resolveLinePrice,
 } from "../features/appointments/bookingPrice";
 import { getLastCustomerServiceIds } from "../features/appointments/lastCustomerService";
-import {
-  buildListPriceAmounts,
-  type LinePriceOverrides,
-  saveLineListPrices,
-} from "../features/appointments/linePrice";
+import { saveLineListPrices } from "../features/appointments/linePrice";
 import {
   createIdempotencyKey,
   createMasterBooking,
@@ -156,12 +157,12 @@ export function ManualBookingModal({
   const initializedKey = useRef<string | null>(null);
   const recurrencePreviewRequest = useRef(0);
 
-  const selectedServices = draft.serviceIds
-    .map((id) => services.find((service) => service.id === id))
-    .filter((service): service is Service => Boolean(service));
+  const selectedLines = resolveBookingLines(draft.lines, services);
+  // Follows the services only: a changed price must not reload the slots.
+  const serviceIdsKey = draft.lines.map((line) => line.serviceId).join(",");
   const serviceIdsForAvailability = useMemo(
-    () => [...draft.serviceIds],
-    [draft.serviceIds],
+    () => (serviceIdsKey ? serviceIdsKey.split(",") : []),
+    [serviceIdsKey],
   );
   const initialSlotResolved = useRef(false);
   const recurrenceCount =
@@ -242,7 +243,12 @@ export function ManualBookingModal({
         const serviceIds = getLastCustomerServiceIds(visits, services);
         if (!active || !serviceIds.length) return;
         setDraft((current) =>
-          current.serviceIds.length ? current : { ...current, serviceIds },
+          current.lines.length
+            ? current
+            : {
+                ...current,
+                lines: serviceIds.map((id) => createBookingLine(id)),
+              },
         );
         setLastServiceSuggested(true);
       })
@@ -450,9 +456,12 @@ export function ManualBookingModal({
     setError(null);
   }
 
-  function selectServices(serviceIds: string[]) {
+  function selectServices(lines: BookingLine[]) {
     setLastServiceSuggested(false);
-    updateDraft({ serviceIds, startsAt: "" });
+    // The same services in the same order keep the chosen time.
+    const sameServices =
+      lines.map((line) => line.serviceId).join(",") === serviceIdsKey;
+    updateDraft(sameServices ? { lines } : { lines, startsAt: "" });
     setStep("time");
   }
 
@@ -460,7 +469,7 @@ export function ManualBookingModal({
     // Another client: drop the previous client's suggested service.
     if (isLastServiceSuggested && customer.id !== draft.customerId) {
       setLastServiceSuggested(false);
-      updateDraft({ serviceIds: [], startsAt: "" });
+      updateDraft({ lines: [], startsAt: "" });
     }
     updateDraft({
       customerId: customer.id,
@@ -547,7 +556,7 @@ export function ManualBookingModal({
             ).id as string,
           ];
       if (!appointmentIds[0]) throw new Error("Booking response is invalid");
-      const listPrices = buildListPriceAmounts(selectedServices, draft);
+      const listPrices = buildListPriceAmounts(selectedLines);
       if (listPrices) {
         // Same as the place below: the booking exists with the right price,
         // only the "before discount" label would be missing.
@@ -580,9 +589,7 @@ export function ManualBookingModal({
   const selectedCustomerId = draft.customerId;
   const discount = parseDiscountInput(draft.discountPercent);
   const priceBreakdown = computeBookingPrice(
-    selectedServices.map((service) =>
-      resolveLinePrice(service, draft.priceOverrides),
-    ),
+    selectedLines.map(({ price }) => price.price),
     discount.valid ? discount.percent : null,
   );
   const errorMessage = validationError
@@ -621,7 +628,7 @@ export function ManualBookingModal({
               disabled={
                 isLoadingSlots ||
                 isPriceInvalid ||
-                !selectedServices.length ||
+                !selectedLines.length ||
                 !draft.startsAt
               }
               label={t("common.next")}
@@ -703,7 +710,7 @@ export function ManualBookingModal({
               isLoadingSlots={isLoadingSlots}
               locale={locale}
               onChangeDate={(date) => updateDraft({ date })}
-              onChangeLinePrices={updateDraft}
+              onChangePrices={(lines) => updateDraft({ lines })}
               onPriceInvalidChange={setPriceInvalid}
               onChangeServices={selectServices}
               onSelectSlot={(startsAt) => updateDraft({ startsAt })}
@@ -739,7 +746,7 @@ export function ManualBookingModal({
             <ReviewStep
               draft={draft}
               locale={locale}
-              selectedServices={selectedServices}
+              selectedServices={selectedLines.map(({ service }) => service)}
               slots={slots}
               t={t}
               workspace={workspace}
@@ -757,7 +764,7 @@ export function ManualBookingModal({
               />
               <ManualBookingPriceSummary
                 breakdown={priceBreakdown}
-                currency={selectedServices[0]?.currency ?? "CZK"}
+                currency={selectedLines[0]?.service.currency ?? "CZK"}
                 discountInvalid={!discount.valid}
                 discountText={draft.discountPercent}
                 locale={locale}
@@ -939,7 +946,7 @@ function TimeStep({
   isLoadingSlots,
   locale,
   onChangeDate,
-  onChangeLinePrices,
+  onChangePrices,
   onPriceInvalidChange,
   onChangeServices,
   onSelectSlot,
@@ -953,9 +960,9 @@ function TimeStep({
   readonly isLoadingSlots: boolean;
   readonly locale: SupportedLocale;
   readonly onChangeDate: (date: string) => void;
-  readonly onChangeLinePrices: (linePrices: LinePriceOverrides) => void;
+  readonly onChangePrices: (lines: BookingLine[]) => void;
   readonly onPriceInvalidChange: (invalid: boolean) => void;
-  readonly onChangeServices: (serviceIds: string[]) => void;
+  readonly onChangeServices: (lines: BookingLine[]) => void;
   readonly onSelectSlot: (startsAt: string) => void;
   readonly services: readonly Service[];
   readonly slots: readonly MasterSlotOption[];
@@ -969,14 +976,13 @@ function TimeStep({
           <ManualBookingServicesField
             locale={locale}
             onChange={onChangeServices}
-            linePrices={draft}
-            onChangeLinePrices={onChangeLinePrices}
+            lines={draft.lines}
+            onChangePrices={onChangePrices}
             onPriceInvalidChange={onPriceInvalidChange}
             services={services}
-            serviceIds={draft.serviceIds}
             t={t}
           />
-          {isLastServiceSuggested && draft.serviceIds.length ? (
+          {isLastServiceSuggested && draft.lines.length ? (
             <Text style={styles.helper}>
               {t("mobile.manualBookingLastServiceHint")}
             </Text>
@@ -1000,7 +1006,7 @@ function TimeStep({
 
       <View style={styles.field}>
         <Text style={styles.sectionTitle}>{t("mobile.manualBookingTime")}</Text>
-        {draft.serviceIds.length ? (
+        {draft.lines.length ? (
           <SlotGrid
             isLoading={isLoadingSlots}
             locale={locale}
@@ -1365,9 +1371,7 @@ function createInitialDraft(
     masterNote: "",
     name: "",
     phone: "",
-    listPrices: {},
-    priceOverrides: {},
-    serviceIds: service ? [service.id] : [],
+    lines: service ? [createBookingLine(service.id)] : [],
     startsAt: startsAt ?? "",
   };
 }

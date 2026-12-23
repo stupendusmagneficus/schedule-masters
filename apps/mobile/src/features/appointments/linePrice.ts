@@ -1,7 +1,7 @@
 import type { Database } from "@schedule-app/api";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { parsePriceInput, resolveLinePrice } from "./bookingPrice";
+import { parsePriceInput } from "./bookingPrice";
 
 /** Raw text of the three linked fields of a service line. */
 export type LinePriceDraft = {
@@ -15,16 +15,6 @@ export type LinePrice = {
   readonly listPrice: number;
   readonly price: number;
 };
-
-/** This booking's prices, keyed by service id. */
-export type LinePriceOverrides = {
-  /** Price before discount; present only for a discounted service. */
-  readonly listPrices: Readonly<Record<string, number>>;
-  /** Final price; absent means the catalog price. */
-  readonly priceOverrides: Readonly<Record<string, number>>;
-};
-
-type PricedService = { readonly id: string; readonly price_amount: number };
 
 /** Discount of a line in percent, at most 2 decimals; 0 without a discount. */
 export function getLineDiscountPercent({
@@ -84,42 +74,6 @@ export function editLinePriceDraft(
     draft: { ...draft, total: String(price) },
     line: { listPrice, price },
   };
-}
-
-export function getLinePrice(
-  service: PricedService,
-  overrides: LinePriceOverrides,
-): LinePrice {
-  const price = resolveLinePrice(service, overrides.priceOverrides);
-  return { listPrice: overrides.listPrices[service.id] ?? price, price };
-}
-
-/** Stores a line's price for this booking; catalog prices are left out. */
-export function setLinePrice(
-  overrides: LinePriceOverrides,
-  service: PricedService,
-  line: LinePrice,
-): LinePriceOverrides {
-  const listPrices = { ...overrides.listPrices };
-  const priceOverrides = { ...overrides.priceOverrides };
-  delete listPrices[service.id];
-  delete priceOverrides[service.id];
-  if (line.price !== Number(service.price_amount)) {
-    priceOverrides[service.id] = line.price;
-  }
-  if (line.listPrice > line.price) listPrices[service.id] = line.listPrice;
-  return { listPrices, priceOverrides };
-}
-
-/** Prices before discount in line order; undefined when no line has one. */
-export function buildListPriceAmounts(
-  services: readonly PricedService[],
-  overrides: LinePriceOverrides,
-): number[] | undefined {
-  const lines = services.map((service) => getLinePrice(service, overrides));
-  return lines.some((line) => line.listPrice > line.price)
-    ? lines.map((line) => line.listPrice)
-    : undefined;
 }
 
 /** Records the prices before discount on visits that were just saved. */

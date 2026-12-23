@@ -2,7 +2,7 @@ import type { Database } from "@schedule-app/api";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Service } from "../../types";
-import { type LinePriceOverrides, setLinePrice } from "./linePrice";
+import { type BookingLine, createBookingLine } from "./bookingLines";
 import {
   isRescheduleConflictMessage,
   RescheduleConflictError,
@@ -17,10 +17,6 @@ export type AppointmentServiceLine = {
   readonly priceAmount: number;
   readonly serviceId: string | null;
   readonly serviceName: string;
-};
-
-export type AppointmentServicesDraft = LinePriceOverrides & {
-  readonly serviceIds: readonly string[];
 };
 
 export async function loadAppointmentServiceLines(
@@ -45,32 +41,27 @@ export async function loadAppointmentServiceLines(
 }
 
 /**
- * The visit's lines as a picker selection. Lines of a deleted or archived
- * service are left out (the master picks a current one); a line price that
- * differs from the catalog becomes that service's price override, with its
- * price before discount.
+ * The visit's lines as a picker selection, each with its own saved price.
+ * Lines of a deleted or archived service are left out (the master picks a
+ * current one).
  */
-export function toAppointmentServicesDraft(
+export function toBookingLines(
   lines: readonly Pick<
     AppointmentServiceLine,
     "listPriceAmount" | "priceAmount" | "serviceId"
   >[],
   services: readonly Service[],
-): AppointmentServicesDraft {
-  const serviceIds: string[] = [];
-  let overrides: LinePriceOverrides = { listPrices: {}, priceOverrides: {} };
-  for (const line of lines) {
-    const service = services.find((item) => item.id === line.serviceId);
-    if (!service) continue;
-    if (!serviceIds.includes(service.id)) {
-      overrides = setLinePrice(overrides, service, {
-        listPrice: line.listPriceAmount ?? line.priceAmount,
-        price: line.priceAmount,
-      });
-    }
-    serviceIds.push(service.id);
-  }
-  return { ...overrides, serviceIds };
+): BookingLine[] {
+  return lines.flatMap(({ listPriceAmount, priceAmount, serviceId }) =>
+    serviceId !== null && services.some((item) => item.id === serviceId)
+      ? [
+          createBookingLine(serviceId, {
+            listPrice: listPriceAmount ?? priceAmount,
+            price: priceAmount,
+          }),
+        ]
+      : [],
+  );
 }
 
 export async function updateAppointmentServices(

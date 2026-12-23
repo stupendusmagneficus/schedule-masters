@@ -51,25 +51,6 @@ export function parseDiscountInput(value: string):
   return percent <= 100 ? { percent, valid: true } : { valid: false };
 }
 
-/** Catalog price unless the master overrode it for this booking. */
-export function resolveLinePrice(
-  service: { readonly id: string; readonly price_amount: number },
-  overrides: Readonly<Record<string, number>>,
-): number {
-  return overrides[service.id] ?? service.price_amount;
-}
-
-/** Final line prices in booking order, or undefined when nothing changed. */
-export function buildPriceAmounts(
-  services: readonly { readonly id: string; readonly price_amount: number }[],
-  overrides: Readonly<Record<string, number>>,
-): number[] | undefined {
-  if (!services.some((service) => overrides[service.id] !== undefined)) {
-    return undefined;
-  }
-  return services.map((service) => resolveLinePrice(service, overrides));
-}
-
 /** "−10 %" (a no-break space before % outside English, as in cs/sk/ru/uk). */
 export function formatDiscountPercent(percent: number, locale: string): string {
   return locale === "en"
