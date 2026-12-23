@@ -529,7 +529,10 @@ export const slovakMessages: Messages = {
   "mobile.customerHistoryEmpty": "Zatiaľ nemá žiadne rezervácie.",
   "mobile.customerNoteShowMore": "Zobraziť celú poznámku",
   "mobile.customerNoteShowLess": "Skryť poznámku",
-  "mobile.customerNote": "Poznámka majstra",
+  "mobile.customerNote": "Poznámka ku klientovi",
+  "mobile.customerNoteAdd": "Pridať",
+  "mobile.customerNotePlaceholder": "Alergie, preferencie, dôležité detaily",
+  "mobile.customerNoteHint": "Poznámku vidíte iba vy. Klient ju neuvidí.",
   "mobile.customerRegularDiscount": "Stála zľava, %",
   "mobile.customerRegularDiscountHint":
     "Predvyplní sa ako zľava pri rezervácii tohto klienta. V rezervácii ju môžete zmeniť.",

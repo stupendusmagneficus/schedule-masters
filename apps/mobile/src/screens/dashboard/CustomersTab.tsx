@@ -35,6 +35,7 @@ import {
 } from "../../components/AppointmentStatusBadge";
 import { CustomerEditModal } from "../../components/CustomerEditModal";
 import { CustomerListRow } from "../../components/CustomerListRow";
+import { CustomerNoteSection } from "../../components/CustomerNoteSection";
 import { CustomerRegularDiscountField } from "../../components/CustomerRegularDiscountField";
 import { DashboardPageHeader } from "../../components/DashboardPageHeader";
 import { InfoCard } from "../../components/InfoCard";
@@ -50,6 +51,7 @@ import {
   setCustomerRegularDiscount,
 } from "../../features/customers/customerDirectory";
 import { updateCustomerDetails } from "../../features/customers/customerEdit";
+import { updateCustomerNote } from "../../features/customers/customerNote";
 import { buildCustomerSections } from "../../features/customers/customerSections";
 import { useCustomerDirectory } from "../../features/customers/useCustomerDirectory";
 import { spacing } from "../../theme/spacing";
@@ -247,6 +249,15 @@ function CustomersTabView({
             {t("mobile.customerBooking")}
           </Text>
         </Pressable>
+        <CustomerNoteSection
+          note={selected.notes}
+          onSave={async (note) => {
+            if (!client) return;
+            await updateCustomerNote(client, workspace.id, selected.id, note);
+            await Promise.all([directory.reloadProfile(), directory.reload()]);
+          }}
+          t={t}
+        />
         <View style={styles.contactSection}>
           <View style={styles.contactHeading}>
             <Text style={styles.sectionTitle}>
@@ -299,12 +310,6 @@ function CustomersTabView({
             t={t}
             value={selected.regular_discount_percent}
           />
-          {selected.notes ? (
-            <View style={styles.note}>
-              <Text style={styles.label}>{t("mobile.customerNote")}</Text>
-              <Text style={styles.body}>{selected.notes}</Text>
-            </View>
-          ) : null}
         </View>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>{t("mobile.customerHistory")}</Text>
@@ -704,13 +709,6 @@ const styles = StyleSheet.create({
   },
   helper: { ...typography.body, color: colors.secondaryText },
   header: { flex: 1, gap: 2, minWidth: 0 },
-  label: { ...typography.label, color: colors.secondaryText, marginBottom: 4 },
-  note: {
-    borderTopColor: colors.borderSubtle,
-    borderTopWidth: 1,
-    marginTop: 12,
-    paddingTop: 12,
-  },
   primaryButton: {
     alignItems: "center",
     backgroundColor: colors.action,
