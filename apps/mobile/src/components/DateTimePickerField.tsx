@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   input: {
     alignItems: "center",
     borderColor: colors.border,
-    borderRadius: radii.control,
+    borderRadius: radii.field,
     borderWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     height: 48,
