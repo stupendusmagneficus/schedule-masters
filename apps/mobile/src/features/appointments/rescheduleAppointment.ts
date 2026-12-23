@@ -56,6 +56,8 @@ export async function listRescheduleSlots(
   workspaceId: string,
   appointmentId: string,
   date: string,
+  /** Length the visit is about to get; its booked length when absent. */
+  durationMinutes?: number,
 ): Promise<MasterSlotOption[]> {
   const params = {
     p_appointment_id: appointmentId,
@@ -63,7 +65,11 @@ export async function listRescheduleSlots(
     p_workspace_id: workspaceId,
   };
   return loadSlotOptionsWithFallback(
-    () => client.rpc("get_master_reschedule_slot_options", params),
+    () =>
+      client.rpc("get_master_reschedule_slot_options", {
+        ...params,
+        ...(durationMinutes ? { p_duration_minutes: durationMinutes } : {}),
+      }),
     () => client.rpc("get_master_reschedule_slots", params),
   );
 }
@@ -88,6 +94,8 @@ export async function rescheduleMasterAppointment(
   options: {
     readonly allowOverlap?: boolean;
     readonly cancelPayment?: boolean;
+    /** New minutes per service, in line order; absent keeps them. */
+    readonly durations?: readonly number[];
   } = {},
 ): Promise<void> {
   const { error } = await client.rpc("reschedule_master_appointment", {
@@ -96,6 +104,9 @@ export async function rescheduleMasterAppointment(
     p_workspace_id: workspaceId,
     ...(options.allowOverlap ? { p_allow_overlap: true } : {}),
     ...(options.cancelPayment ? { p_cancel_payment: true } : {}),
+    ...(options.durations
+      ? { p_duration_minutes: [...options.durations] }
+      : {}),
   });
   if (!error) return;
   if (isRescheduleConflictMessage(error.message)) {

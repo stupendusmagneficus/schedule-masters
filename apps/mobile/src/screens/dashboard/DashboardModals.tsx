@@ -9,7 +9,10 @@ import {
   useState,
 } from "react";
 import { Linking } from "react-native";
-import { AppointmentDetailsModal } from "../../components/AppointmentDetailsModal";
+import {
+  AppointmentDetailsModal,
+  type DurationsChangeResult,
+} from "../../components/AppointmentDetailsModal";
 import type { VisitSettlement } from "../../components/AppointmentPaymentSection";
 import { BookingRequestsModal } from "../../components/BookingRequestsModal";
 import { CustomerlessAppointmentModal } from "../../components/CustomerlessAppointmentModal";
@@ -33,6 +36,8 @@ import {
   setMasterAppointmentNote,
   setMasterAppointmentStatus,
 } from "../../features/appointments/manualBooking";
+import { RescheduleConflictError } from "../../features/appointments/rescheduleAppointment";
+import { setAppointmentDurations } from "../../features/appointments/visitDurations";
 import { formatDateInTimeZone } from "../../features/availability/personalBlocks";
 import type { useBookingRequests } from "../../features/bookingRequests/useBookingRequests";
 import type { useCalendarData } from "../../features/calendar/useCalendarData";
@@ -577,6 +582,37 @@ export const DashboardModals = forwardRef<
     }
   }
 
+  async function saveAppointmentDurations(
+    durations: readonly number[],
+    allowOverlap: boolean,
+  ): Promise<DurationsChangeResult> {
+    if (!client || !selectedAppointment) return "failed";
+    const targetId = selectedAppointment.id;
+    try {
+      const change = await setAppointmentDurations(
+        client,
+        workspace.id,
+        targetId,
+        durations,
+        { allowOverlap },
+      );
+      setSelectedAppointment((current) =>
+        current?.id === targetId
+          ? {
+              ...current,
+              duration_minutes: change.durationMinutes,
+              ends_at: change.endsAt,
+            }
+          : current,
+      );
+      bumpFinance();
+      void calendar.reload();
+      return "saved";
+    } catch (error) {
+      return error instanceof RescheduleConflictError ? "conflict" : "failed";
+    }
+  }
+
   async function saveAppointmentLocation(
     locationId: string | null,
   ): Promise<boolean> {
@@ -826,6 +862,7 @@ export const DashboardModals = forwardRef<
                 )
             : undefined
         }
+        onDurationsChange={client ? saveAppointmentDurations : undefined}
         onNoteSave={saveAppointmentNote}
         onLocationChange={client ? saveAppointmentLocation : undefined}
         onCancelFutureSeries={cancelFutureSeriesAppointments}

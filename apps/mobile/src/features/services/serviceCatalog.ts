@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 
 import type { Service } from "../../types";
+import { parseDurationMinutes } from "./durationPicker";
 
 /** Masters in Czechia price services in Czech crowns or euros only. */
 export const serviceCurrencies = ["CZK", "EUR"] as const;
@@ -224,7 +225,7 @@ export function validateServiceDraft(
   if (!name || name.length > 120) return "name";
   if (draft.description.trim().length > 1000) return "description";
 
-  if (!isIntegerInRange(draft.durationMinutes, 1, 1440)) {
+  if (parseDurationMinutes(draft.durationMinutes, true) === null) {
     return "durationMinutes";
   }
   const bookingInterval = draft.bookingIntervalMinutes?.trim() ?? "";

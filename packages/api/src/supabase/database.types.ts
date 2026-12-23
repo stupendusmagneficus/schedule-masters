@@ -1817,6 +1817,7 @@ export type Database = {
         Args: {
           p_customer_id?: string
           p_discount_percent?: number
+          p_duration_minutes?: number[]
           p_email?: string
           p_idempotency_key: string
           p_master_note?: string
@@ -1846,6 +1847,7 @@ export type Database = {
         Args: {
           p_customer_id?: string
           p_discount_percent?: number
+          p_duration_minutes?: number[]
           p_email?: string
           p_excluded_dates?: string[]
           p_idempotency_key: string
@@ -2008,6 +2010,7 @@ export type Database = {
       get_master_available_slots_for_services: {
         Args: {
           p_date: string
+          p_duration_minutes?: number
           p_service_ids: string[]
           p_workspace_id: string
         }
@@ -2062,6 +2065,7 @@ export type Database = {
         Args: {
           p_appointment_id: string
           p_date: string
+          p_duration_minutes?: number
           p_workspace_id: string
         }
         Returns: {
@@ -2084,6 +2088,7 @@ export type Database = {
       get_master_slot_options_for_services: {
         Args: {
           p_date: string
+          p_duration_minutes?: number
           p_service_ids: string[]
           p_workspace_id: string
         }
@@ -2319,6 +2324,7 @@ export type Database = {
       }
       preview_master_recurring_bookings: {
         Args: {
+          p_duration_minutes?: number
           p_interval_weeks: number
           p_occurrence_count: number
           p_service_ids: string[]
@@ -2371,6 +2377,7 @@ export type Database = {
           p_allow_overlap?: boolean
           p_appointment_id: string
           p_cancel_payment?: boolean
+          p_duration_minutes?: number[]
           p_starts_at: string
           p_workspace_id: string
         }
@@ -2404,6 +2411,15 @@ export type Database = {
           p_appointment_id: string
           p_discount_amount?: number
           p_discount_percent?: number
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
+      set_master_appointment_durations: {
+        Args: {
+          p_allow_overlap?: boolean
+          p_appointment_id: string
+          p_duration_minutes: number[]
           p_workspace_id: string
         }
         Returns: Json
@@ -2518,6 +2534,7 @@ export type Database = {
         Args: {
           p_allow_overlap?: boolean
           p_appointment_id: string
+          p_duration_minutes?: number[]
           p_price_amounts?: number[]
           p_service_ids: string[]
           p_workspace_id: string

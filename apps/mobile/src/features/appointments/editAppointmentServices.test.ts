@@ -32,9 +32,24 @@ describe("toBookingLines", () => {
   it("keeps the order and a separate price for each repeat", () => {
     expect(
       toLines([
-        { listPriceAmount: null, priceAmount: 1000, serviceId: "manicure" },
-        { listPriceAmount: null, priceAmount: 250, serviceId: "design" },
-        { listPriceAmount: 1000, priceAmount: 500, serviceId: "manicure" },
+        {
+          durationMinutes: 60,
+          listPriceAmount: null,
+          priceAmount: 1000,
+          serviceId: "manicure",
+        },
+        {
+          durationMinutes: 60,
+          listPriceAmount: null,
+          priceAmount: 250,
+          serviceId: "design",
+        },
+        {
+          durationMinutes: 60,
+          listPriceAmount: 1000,
+          priceAmount: 500,
+          serviceId: "manicure",
+        },
       ]),
     ).toEqual([
       { price: { listPrice: 1000, price: 1000 }, serviceId: "manicure" },
@@ -43,12 +58,42 @@ describe("toBookingLines", () => {
     ]);
   });
 
+  it("keeps the duration saved for this visit", () => {
+    const [line] = toBookingLines(
+      [
+        {
+          durationMinutes: 45,
+          listPriceAmount: null,
+          priceAmount: 1000,
+          serviceId: "manicure",
+        },
+      ],
+      services,
+    );
+    expect(line.durationMinutes).toBe(45);
+  });
+
   it("drops lines of services that are no longer offered", () => {
     expect(
       toLines([
-        { listPriceAmount: null, priceAmount: 500, serviceId: null },
-        { listPriceAmount: null, priceAmount: 500, serviceId: "archived" },
-        { listPriceAmount: null, priceAmount: 300, serviceId: "design" },
+        {
+          durationMinutes: 60,
+          listPriceAmount: null,
+          priceAmount: 500,
+          serviceId: null,
+        },
+        {
+          durationMinutes: 60,
+          listPriceAmount: null,
+          priceAmount: 500,
+          serviceId: "archived",
+        },
+        {
+          durationMinutes: 60,
+          listPriceAmount: null,
+          priceAmount: 300,
+          serviceId: "design",
+        },
       ]),
     ).toEqual([{ price: { listPrice: 300, price: 300 }, serviceId: "design" }]);
   });
@@ -63,6 +108,7 @@ describe("updateAppointmentServices", () => {
     await updateAppointmentServices(client, "w", "a", ["s"], undefined);
     await updateAppointmentServices(client, "w", "a", ["s"], [900], {
       allowOverlap: true,
+      durations: [45],
     });
     expect(rpc.mock.calls[0][1]).toEqual({
       p_appointment_id: "a",
@@ -71,6 +117,7 @@ describe("updateAppointmentServices", () => {
     });
     expect(rpc.mock.calls[1][1]).toMatchObject({
       p_allow_overlap: true,
+      p_duration_minutes: [45],
       p_price_amounts: [900],
     });
   });

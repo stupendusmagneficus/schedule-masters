@@ -22,22 +22,28 @@ import {
   removeBookingLine,
   removeLastLineOfService,
   resolveBookingLines,
+  setBookingLineDuration,
   setBookingLinePrice,
 } from "../features/appointments/bookingLines";
 import { getLineDiscountPercent } from "../features/appointments/linePrice";
 import { MANUAL_BOOKING_MAX_SERVICES } from "../features/appointments/manualBooking";
+import {
+  canLineTakeNoTime,
+  getVisitDuration,
+} from "../features/appointments/visitDurations";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import type { Service } from "../types";
 import { ActionButton } from "./ActionButton";
 import { DiscountBadge } from "./DiscountBadge";
+import { DurationValueButton } from "./DurationValueButton";
 import { FullscreenModal } from "./FullscreenModal";
 import { ServiceLinePriceEditor } from "./ServiceLinePriceEditor";
 
 type ManualBookingServicesFieldProps = {
   readonly locale: SupportedLocale;
   readonly lines: readonly BookingLine[];
-  /** Services were added, removed or moved. */
+  /** Services were added, removed or moved, or take another time. */
   readonly onChange: (lines: BookingLine[]) => void;
   /** Only the price of a line changed. */
   readonly onChangePrices: (lines: BookingLine[]) => void;
@@ -99,10 +105,8 @@ export function ManualBookingServicesField({
       return left.localeCompare(right, locale);
     });
   }, [filteredServices, locale, t]);
-  const totalDuration = selectedLines.reduce(
-    (total, { service }) => total + service.duration_minutes,
-    0,
-  );
+  const durations = selectedLines.map((line) => line.durationMinutes);
+  const totalDuration = getVisitDuration(durations);
   const totalPrice = selectedLines.reduce(
     (total, { price }) => total + price.price,
     0,
@@ -169,106 +173,124 @@ export function ManualBookingServicesField({
 
       {selectedLines.length ? (
         <View style={styles.selectedList}>
-          {selectedLines.map(({ line, price, service }, index) => {
-            const percent = getLineDiscountPercent(price);
-            // Struck through: the price before discount, or the catalog
-            // price when the master only changed the price.
-            const original =
-              percent > 0 ? price.listPrice : service.price_amount;
-            const isEditing = editingKey === line.key;
-            return (
-              <View key={line.key} style={styles.selectedRow}>
-                <View style={styles.selectedHeader}>
-                  <View style={styles.serviceCopy}>
-                    <Text style={styles.serviceName}>{service.name}</Text>
-                    <Text style={styles.detail}>
-                      {formatDuration(service.duration_minutes, locale)}
-                    </Text>
-                    {isEditing ? null : (
-                      <Pressable
-                        accessibilityHint={t(
-                          "mobile.manualBookingEditPriceHint",
-                        )}
-                        accessibilityLabel={`${t("mobile.manualBookingServicePrice")}: ${formatCurrency(price.price, locale, service.currency)}`}
-                        accessibilityRole="button"
-                        hitSlop={{ bottom: 10, left: 8, right: 8, top: 10 }}
-                        onPress={() => setEditingKey(line.key)}
-                        style={styles.priceButton}
-                      >
-                        <Text style={styles.priceText}>
-                          {formatCurrency(
-                            price.price,
-                            locale,
-                            service.currency,
+          {selectedLines.map(
+            ({ durationMinutes, line, price, service }, index) => {
+              const percent = getLineDiscountPercent(price);
+              // Struck through: the price before discount, or the catalog
+              // price when the master only changed the price.
+              const original =
+                percent > 0 ? price.listPrice : service.price_amount;
+              const isEditing = editingKey === line.key;
+              return (
+                <View key={line.key} style={styles.selectedRow}>
+                  <View style={styles.selectedHeader}>
+                    <View style={styles.serviceCopy}>
+                      <Text style={styles.serviceName}>{service.name}</Text>
+                      <DurationValueButton
+                        allowZero={canLineTakeNoTime(durations, index)}
+                        compact
+                        locale={locale}
+                        minutes={durationMinutes}
+                        onChange={(minutes) =>
+                          onChange(
+                            setBookingLineDuration(lines, line.key, minutes),
+                          )
+                        }
+                        serviceName={service.name}
+                        t={t}
+                      />
+                      {isEditing ? null : (
+                        <Pressable
+                          accessibilityHint={t(
+                            "mobile.manualBookingEditPriceHint",
                           )}
-                        </Text>
-                        {original !== price.price ? (
-                          <Text style={styles.catalogPrice}>
-                            {formatCurrency(original, locale, service.currency)}
+                          accessibilityLabel={`${t("mobile.manualBookingServicePrice")}: ${formatCurrency(price.price, locale, service.currency)}`}
+                          accessibilityRole="button"
+                          hitSlop={{ bottom: 8, left: 8, right: 8, top: 0 }}
+                          onPress={() => setEditingKey(line.key)}
+                          style={styles.priceButton}
+                        >
+                          <Text style={styles.priceText}>
+                            {formatCurrency(
+                              price.price,
+                              locale,
+                              service.currency,
+                            )}
                           </Text>
-                        ) : null}
-                        {percent > 0 ? (
-                          <DiscountBadge locale={locale} percent={percent} />
-                        ) : null}
-                        <MaterialCommunityIcons
-                          color={colors.accent}
-                          name="pencil-outline"
-                          size={14}
-                        />
-                      </Pressable>
-                    )}
+                          {original !== price.price ? (
+                            <Text style={styles.catalogPrice}>
+                              {formatCurrency(
+                                original,
+                                locale,
+                                service.currency,
+                              )}
+                            </Text>
+                          ) : null}
+                          {percent > 0 ? (
+                            <DiscountBadge locale={locale} percent={percent} />
+                          ) : null}
+                          <MaterialCommunityIcons
+                            color={colors.accent}
+                            name="pencil-outline"
+                            size={14}
+                          />
+                        </Pressable>
+                      )}
+                    </View>
+                    <View style={styles.rowActions}>
+                      {selectedLines.length > 1 ? (
+                        <>
+                          <IconAction
+                            disabled={index === 0}
+                            label={t("mobile.manualBookingMoveServiceUp")}
+                            name="arrow-up"
+                            quiet
+                            onPress={() => {
+                              setEditingKey(null);
+                              onChange(moveBookingLine(lines, line.key, -1));
+                            }}
+                          />
+                          <IconAction
+                            disabled={index === selectedLines.length - 1}
+                            label={t("mobile.manualBookingMoveServiceDown")}
+                            name="arrow-down"
+                            quiet
+                            onPress={() => {
+                              setEditingKey(null);
+                              onChange(moveBookingLine(lines, line.key, 1));
+                            }}
+                          />
+                        </>
+                      ) : null}
+                      <IconAction
+                        label={t("mobile.manualBookingRemoveService")}
+                        name="close"
+                        onPress={() => {
+                          setCurrencyMismatch(false);
+                          setEditingKey(null);
+                          onChange(removeBookingLine(lines, line.key));
+                        }}
+                      />
+                    </View>
                   </View>
-                  <View style={styles.rowActions}>
-                    {selectedLines.length > 1 ? (
-                      <>
-                        <IconAction
-                          disabled={index === 0}
-                          label={t("mobile.manualBookingMoveServiceUp")}
-                          name="arrow-up"
-                          quiet
-                          onPress={() => {
-                            setEditingKey(null);
-                            onChange(moveBookingLine(lines, line.key, -1));
-                          }}
-                        />
-                        <IconAction
-                          disabled={index === selectedLines.length - 1}
-                          label={t("mobile.manualBookingMoveServiceDown")}
-                          name="arrow-down"
-                          quiet
-                          onPress={() => {
-                            setEditingKey(null);
-                            onChange(moveBookingLine(lines, line.key, 1));
-                          }}
-                        />
-                      </>
-                    ) : null}
-                    <IconAction
-                      label={t("mobile.manualBookingRemoveService")}
-                      name="close"
-                      onPress={() => {
-                        setCurrencyMismatch(false);
-                        setEditingKey(null);
-                        onChange(removeBookingLine(lines, line.key));
-                      }}
+                  {isEditing ? (
+                    <ServiceLinePriceEditor
+                      currency={service.currency.trim()}
+                      line={price}
+                      onChange={(next) =>
+                        onChangePrices(
+                          setBookingLinePrice(lines, line.key, next),
+                        )
+                      }
+                      onDone={() => setEditingKey(null)}
+                      onInvalidChange={onPriceInvalidChange}
+                      t={t}
                     />
-                  </View>
+                  ) : null}
                 </View>
-                {isEditing ? (
-                  <ServiceLinePriceEditor
-                    currency={service.currency.trim()}
-                    line={price}
-                    onChange={(next) =>
-                      onChangePrices(setBookingLinePrice(lines, line.key, next))
-                    }
-                    onDone={() => setEditingKey(null)}
-                    onInvalidChange={onPriceInvalidChange}
-                    t={t}
-                  />
-                ) : null}
-              </View>
-            );
-          })}
+              );
+            },
+          )}
         </View>
       ) : (
         <Text style={styles.helper}>
@@ -669,6 +691,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 6,
+    minHeight: 32,
   },
   priceText: { ...typography.caption, color: colors.accent, fontWeight: "700" },
   rowActions: { alignItems: "center", flexDirection: "row", gap: 0 },
