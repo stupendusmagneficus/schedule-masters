@@ -16,6 +16,11 @@ import {
   toAppointmentServicesDraft,
   updateAppointmentServices,
 } from "../features/appointments/editAppointmentServices";
+import {
+  buildListPriceAmounts,
+  type LinePriceOverrides,
+  saveLineListPrices,
+} from "../features/appointments/linePrice";
 import type { MasterAppointment } from "../features/appointments/manualBooking";
 import { RescheduleConflictError } from "../features/appointments/rescheduleAppointment";
 import { colors } from "../theme/tokens";
@@ -54,9 +59,11 @@ export function EditAppointmentServicesModal({
   workspaceId,
 }: EditAppointmentServicesModalProps) {
   const [serviceIds, setServiceIds] = useState<string[]>([]);
-  const [priceOverrides, setPriceOverrides] = useState<Record<string, number>>(
-    {},
-  );
+  const [linePrices, setLinePrices] = useState<LinePriceOverrides>({
+    listPrices: {},
+    priceOverrides: {},
+  });
+  const [isPriceInvalid, setPriceInvalid] = useState(false);
   const [isLoading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [isSaving, setSaving] = useState(false);
@@ -76,7 +83,10 @@ export function EditAppointmentServicesModal({
         if (!active) return;
         const draft = toAppointmentServicesDraft(lines, services);
         setServiceIds([...draft.serviceIds]);
-        setPriceOverrides({ ...draft.priceOverrides });
+        setLinePrices({
+          listPrices: draft.listPrices,
+          priceOverrides: draft.priceOverrides,
+        });
       })
       .catch(() => {
         if (active) setLoadFailed(true);
@@ -102,9 +112,18 @@ export function EditAppointmentServicesModal({
         workspaceId,
         appointment.id,
         serviceIds,
-        buildPriceAmounts(selected, priceOverrides),
+        buildPriceAmounts(selected, linePrices.priceOverrides),
         { allowOverlap },
       );
+      const listPrices = buildListPriceAmounts(selected, linePrices);
+      if (listPrices) {
+        await saveLineListPrices(
+          client,
+          workspaceId,
+          [appointment.id],
+          listPrices,
+        );
+      }
       setNeedsConfirmation(false);
       await onSaved();
     } catch (error) {
@@ -136,6 +155,7 @@ export function EditAppointmentServicesModal({
               loadFailed ||
               isSaving ||
               needsConfirmation ||
+              isPriceInvalid ||
               serviceIds.length === 0
             }
             label={t("mobile.editBookingSave")}
@@ -171,14 +191,9 @@ export function EditAppointmentServicesModal({
               setNeedsConfirmation(false);
               setServiceIds(next);
             }}
-            onChangePrice={(serviceId, price) =>
-              setPriceOverrides((current) => {
-                const rest = { ...current };
-                delete rest[serviceId];
-                return price === null ? rest : { ...rest, [serviceId]: price };
-              })
-            }
-            priceOverrides={priceOverrides}
+            linePrices={linePrices}
+            onChangeLinePrices={setLinePrices}
+            onPriceInvalidChange={setPriceInvalid}
             serviceIds={serviceIds}
             services={services}
             t={t}

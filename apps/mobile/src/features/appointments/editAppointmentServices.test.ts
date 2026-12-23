@@ -28,15 +28,29 @@ describe("toAppointmentServicesDraft", () => {
     expect(
       toAppointmentServicesDraft(
         [
-          { priceAmount: 1000, serviceId: "manicure" },
-          { priceAmount: 250, serviceId: "design" },
-          { priceAmount: 1000, serviceId: "manicure" },
+          { listPriceAmount: null, priceAmount: 1000, serviceId: "manicure" },
+          { listPriceAmount: null, priceAmount: 250, serviceId: "design" },
+          { listPriceAmount: null, priceAmount: 1000, serviceId: "manicure" },
         ],
         services,
       ),
     ).toEqual({
+      listPrices: {},
       priceOverrides: { design: 250 },
       serviceIds: ["manicure", "design", "manicure"],
+    });
+  });
+
+  it("keeps the price before a line discount", () => {
+    expect(
+      toAppointmentServicesDraft(
+        [{ listPriceAmount: 1000, priceAmount: 500, serviceId: "manicure" }],
+        services,
+      ),
+    ).toEqual({
+      listPrices: { manicure: 1000 },
+      priceOverrides: { manicure: 500 },
+      serviceIds: ["manicure"],
     });
   });
 
@@ -44,13 +58,13 @@ describe("toAppointmentServicesDraft", () => {
     expect(
       toAppointmentServicesDraft(
         [
-          { priceAmount: 500, serviceId: null },
-          { priceAmount: 500, serviceId: "archived" },
-          { priceAmount: 300, serviceId: "design" },
+          { listPriceAmount: null, priceAmount: 500, serviceId: null },
+          { listPriceAmount: null, priceAmount: 500, serviceId: "archived" },
+          { listPriceAmount: null, priceAmount: 300, serviceId: "design" },
         ],
         services,
       ),
-    ).toEqual({ priceOverrides: {}, serviceIds: ["design"] });
+    ).toEqual({ listPrices: {}, priceOverrides: {}, serviceIds: ["design"] });
   });
 });
 

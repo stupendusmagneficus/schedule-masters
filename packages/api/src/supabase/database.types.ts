@@ -243,6 +243,7 @@ export type Database = {
           created_at: string
           currency_snapshot: string
           duration_minutes_snapshot: number
+          list_price_amount_snapshot: number | null
           position: number
           price_amount_snapshot: number
           service_id: string | null
@@ -256,6 +257,7 @@ export type Database = {
           created_at?: string
           currency_snapshot: string
           duration_minutes_snapshot: number
+          list_price_amount_snapshot?: number | null
           position: number
           price_amount_snapshot: number
           service_id?: string | null
@@ -269,6 +271,7 @@ export type Database = {
           created_at?: string
           currency_snapshot?: string
           duration_minutes_snapshot?: number
+          list_price_amount_snapshot?: number | null
           position?: number
           price_amount_snapshot?: number
           service_id?: string | null
@@ -2122,6 +2125,7 @@ export type Database = {
         Returns: {
           currency: string
           duration_minutes: number
+          list_price_amount: number | null
           position: number
           price_amount: number
           service_id: string | null
@@ -2374,6 +2378,14 @@ export type Database = {
           p_workspace_id: string
         }
         Returns: Json
+      }
+      set_master_appointment_line_list_prices: {
+        Args: {
+          p_appointment_ids: string[]
+          p_list_prices: number[]
+          p_workspace_id: string
+        }
+        Returns: number
       }
       set_master_appointment_note: {
         Args: {

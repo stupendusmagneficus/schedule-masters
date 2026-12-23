@@ -25,6 +25,7 @@ import {
   formatDiscountPercent,
   getAppointmentDiscount,
 } from "../features/appointments/bookingPrice";
+import type { AppointmentServiceLine } from "../features/appointments/editAppointmentServices";
 import type {
   AppointmentStatus,
   FutureSeriesAppointment,
@@ -45,6 +46,7 @@ import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import { ActionButton } from "./ActionButton";
 import { AppointmentPaymentSection } from "./AppointmentPaymentSection";
+import { AppointmentServiceLines } from "./AppointmentServiceLines";
 import {
   AppointmentStatusBadge,
   getAppointmentStatusLabel,
@@ -52,6 +54,7 @@ import {
 import { FullscreenModal } from "./FullscreenModal";
 import { InfoCard } from "./InfoCard";
 import { LocationPickerField } from "./LocationPickerField";
+import { VisitDiscountField } from "./VisitDiscountField";
 
 type AppointmentDetailsModalProps = {
   readonly emailStatus?: ReactNode;
@@ -69,6 +72,8 @@ type AppointmentDetailsModalProps = {
     method: SelectablePaymentMethod,
   ) => Promise<PaymentChange | null>;
   readonly onPaymentVoid?: (paymentId: string) => Promise<PaymentChange | null>;
+  /** Services of the visit with their prices and discounts. */
+  readonly onLoadServiceLines?: () => Promise<AppointmentServiceLine[]>;
   readonly onDiscountSave?: (discount: VisitDiscount) => Promise<boolean>;
   readonly onNoteSave?: (note: string) => Promise<boolean>;
   /** Sets or clears the booking's place; shown only when places exist. */
@@ -110,6 +115,7 @@ export function AppointmentDetailsModal({
   onPaymentRecord,
   onPaymentVoid,
   onDiscountSave,
+  onLoadServiceLines,
   onNoteSave,
   onLocationChange,
   onCancelFutureSeries,
@@ -128,6 +134,29 @@ export function AppointmentDetailsModal({
 }: AppointmentDetailsModalProps) {
   const discount = appointment ? getAppointmentDiscount(appointment) : null;
   const { locations } = useWorkspaceLocations();
+  const [serviceLines, setServiceLines] = useState<AppointmentServiceLine[]>(
+    [],
+  );
+  const appointmentId = appointment?.id;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload only when another appointment opens, not on every parent render.
+  useEffect(() => {
+    setServiceLines([]);
+    if (!appointmentId || !onLoadServiceLines) return;
+    let active = true;
+    onLoadServiceLines()
+      .then((lines) => {
+        if (active) setServiceLines(lines);
+      })
+      .catch(() => {
+        // The summary row below still names the services.
+      });
+    return () => {
+      active = false;
+    };
+  }, [appointmentId]);
+  const showServiceLines =
+    serviceLines.length > 1 ||
+    serviceLines.some((line) => line.listPriceAmount !== null);
   const [isSavingLocation, setSavingLocation] = useState(false);
   const [locationFailed, setLocationFailed] = useState(false);
   const [noteDraft, setNoteDraft] = useState(appointment?.master_note ?? "");
@@ -320,10 +349,19 @@ export function AppointmentDetailsModal({
                     timeZone: timezone,
                   })}`}
                 />
-                <DetailRow
-                  label={t("mobile.appointmentService")}
-                  value={`${appointment.service_name} · ${formatDuration(appointment.duration_minutes, locale)}`}
-                />
+                {showServiceLines ? (
+                  <AppointmentServiceLines
+                    currency={appointment.currency.trim()}
+                    label={t("mobile.services")}
+                    lines={serviceLines}
+                    locale={locale}
+                  />
+                ) : (
+                  <DetailRow
+                    label={t("mobile.appointmentService")}
+                    value={`${appointment.service_name} · ${formatDuration(appointment.duration_minutes, locale)}`}
+                  />
+                )}
                 <DetailRow
                   label={t("mobile.appointmentPrice")}
                   original={
@@ -377,6 +415,29 @@ export function AppointmentDetailsModal({
                 </View>
               ) : null}
             </InfoCard>
+
+            {onDiscountSave &&
+            (appointment.status === "pending" ||
+              appointment.status === "confirmed") ? (
+              // A completed visit has the same field next to its payments.
+              <InfoCard>
+                <Text style={styles.sectionTitle}>
+                  {t("mobile.visitDiscount")}
+                </Text>
+                <VisitDiscountField
+                  currency={appointment.currency.trim()}
+                  disabled={isSaving}
+                  key={appointment.id}
+                  listPrice={Number(
+                    appointment.list_price_amount ?? appointment.price_amount,
+                  )}
+                  locale={locale}
+                  onSave={onDiscountSave}
+                  savedDraft={getVisitDiscountDraft(appointment)}
+                  t={t}
+                />
+              </InfoCard>
+            ) : null}
 
             {onNoteSave ? (
               <InfoCard>

@@ -392,7 +392,7 @@ export const ukrainianMessages: Messages = {
   "mobile.rescheduleBooking": "Перенести",
   "mobile.editBooking": "Змінити запис",
   "mobile.editBookingDescription":
-    "Змініть послуги та ціни. Час початку, клієнт і знижка залишаться.",
+    "Змініть послуги, ціни та знижки. Час початку й клієнт залишаться.",
   "mobile.editBookingSave": "Зберегти зміни",
   "mobile.editBookingSaved": "Запис змінено",
   "mobile.editBookingFailed": "Не вдалося змінити запис. Спробуйте ще раз.",
@@ -640,7 +640,12 @@ export const ukrainianMessages: Messages = {
     "В одному записі можна поєднувати послуги лише в одній валюті.",
   "mobile.manualBookingTotal": "разом",
   "mobile.manualBookingServicePrice": "Ціна для цього запису",
-  "mobile.manualBookingEditPriceHint": "Змінити ціну лише для цього запису",
+  "mobile.manualBookingEditPriceHint":
+    "Змінити ціну або знижку лише для цього запису",
+  "mobile.linePrice": "Ціна",
+  "mobile.lineTotal": "Підсумок",
+  "mobile.linePriceInvalid":
+    "Ціна й підсумок — від 0, знижка — від 0 до 100 %. Підсумок не більше ціни.",
   "mobile.manualBookingDiscount": "Знижка, %",
   "mobile.manualBookingDiscountInvalid":
     "Знижка має бути цілим числом від 0 до 100.",

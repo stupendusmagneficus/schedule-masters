@@ -2,11 +2,7 @@ import type { MessageKey, SupportedLocale } from "@schedule-app/i18n";
 import { formatCurrency, formatDate } from "@schedule-app/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import {
-  type DiscountUnit,
-  parseVisitDiscount,
-  type VisitDiscount,
-} from "../features/appointments/visitDiscount";
+import type { VisitDiscount } from "../features/appointments/visitDiscount";
 import { parseAppointmentPayment } from "../features/finance/appointmentPayment";
 import {
   type AppointmentPayment,
@@ -23,6 +19,10 @@ import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import { ActionButton } from "./ActionButton";
 import { InfoCard } from "./InfoCard";
+import {
+  type VisitDiscountDraft,
+  VisitDiscountField,
+} from "./VisitDiscountField";
 
 const methodLabelKeys: Record<PaymentMethod, MessageKey> = {
   cash: "mobile.paymentMethodCash",
@@ -36,10 +36,7 @@ type AppointmentPaymentSectionProps = {
   readonly appointmentId: string;
   readonly currency: string;
   /** The saved discount as the field shows it. */
-  readonly discountDraft: {
-    readonly unit: DiscountUnit;
-    readonly value: string;
-  };
+  readonly discountDraft: VisitDiscountDraft;
   /** Price before any discount; an amount discount cannot exceed it. */
   readonly listPrice: number;
   readonly locale: SupportedLocale;
@@ -98,11 +95,6 @@ export function AppointmentPaymentSection({
     draftFor(price, paidAmount),
   );
   const [method, setMethod] = useState<SelectablePaymentMethod | null>(null);
-  const [discountValue, setDiscountValue] = useState(discountDraft.value);
-  const [discountUnit, setDiscountUnit] = useState(discountDraft.unit);
-  const discountChanged =
-    discountValue.trim() !== discountDraft.value ||
-    (discountValue.trim() !== "" && discountUnit !== discountDraft.unit);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<{
     readonly text: string;
@@ -156,23 +148,6 @@ export function AppointmentPaymentSection({
     setMethod(null);
     setMessage({ text: t("mobile.paymentSaved"), isError: false });
     await refresh();
-  }
-
-  async function saveDiscount() {
-    if (!onDiscountSave) return;
-    const parsed = parseVisitDiscount(discountValue, discountUnit, listPrice);
-    if (!parsed.valid) {
-      setMessage({ text: t("mobile.visitDiscountInvalid"), isError: true });
-      return;
-    }
-    setBusyId("discount");
-    const saved = await onDiscountSave(parsed.discount);
-    setBusyId(null);
-    setMessage(
-      saved
-        ? { text: t("mobile.visitDiscountSaved"), isError: false }
-        : { text: t("mobile.visitDiscountSaveFailed"), isError: true },
-    );
   }
 
   async function cancel(paymentId: string) {
@@ -251,63 +226,15 @@ export function AppointmentPaymentSection({
       {onDiscountSave ? (
         <View style={styles.discount}>
           <Text style={styles.fieldLabel}>{t("mobile.visitDiscount")}</Text>
-          <View style={styles.discountRow}>
-            <TextInput
-              accessibilityLabel={t("mobile.visitDiscount")}
-              keyboardType={
-                discountUnit === "percent" ? "number-pad" : "decimal-pad"
-              }
-              onChangeText={(value) => {
-                setDiscountValue(value);
-                setMessage(null);
-              }}
-              placeholder="0"
-              placeholderTextColor={colors.secondaryText}
-              style={[styles.input, styles.discountInput]}
-              value={discountValue}
-            />
-            <View accessibilityRole="radiogroup" style={styles.unitToggle}>
-              {(["percent", "amount"] as const).map((unit) => {
-                const selected = discountUnit === unit;
-                return (
-                  <Pressable
-                    accessibilityLabel={
-                      unit === "percent"
-                        ? t("mobile.visitDiscountPercent")
-                        : t("mobile.visitDiscountAmount")
-                    }
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: selected }}
-                    key={unit}
-                    onPress={() => {
-                      setDiscountUnit(unit);
-                      setMessage(null);
-                    }}
-                    style={[styles.unit, selected && styles.chipSelected]}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        selected && styles.chipTextSelected,
-                      ]}
-                    >
-                      {unit === "percent" ? "%" : currency}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-          {discountChanged ? (
-            <ActionButton
-              disabled={busyId !== null}
-              label={t("mobile.visitDiscountApply")}
-              loading={busyId === "discount"}
-              onPress={() => void saveDiscount()}
-              size="compact"
-              variant="secondary"
-            />
-          ) : null}
+          <VisitDiscountField
+            currency={currency}
+            disabled={busyId !== null}
+            listPrice={listPrice}
+            locale={locale}
+            onSave={onDiscountSave}
+            savedDraft={discountDraft}
+            t={t}
+          />
         </View>
       ) : null}
 
@@ -384,8 +311,6 @@ const styles = StyleSheet.create({
   chipTextSelected: { color: colors.accent, fontWeight: "700" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
   discount: { gap: 8 },
-  discountInput: { flex: 1, marginBottom: 0, marginTop: 0, minWidth: 0 },
-  discountRow: { alignItems: "center", flexDirection: "row", gap: 8 },
   eetError: { color: colors.danger },
   fieldLabel: {
     ...typography.caption,
@@ -411,17 +336,6 @@ const styles = StyleSheet.create({
   rowAmount: { ...typography.body, color: colors.primaryText },
   rowMeta: { ...typography.caption, color: colors.secondaryText },
   rowText: { flex: 1, gap: 2 },
-  unit: {
-    alignItems: "center",
-    borderColor: colors.border,
-    borderRadius: 999,
-    borderWidth: 1,
-    justifyContent: "center",
-    minHeight: 44,
-    minWidth: 52,
-    paddingHorizontal: 12,
-  },
-  unitToggle: { flexDirection: "row", gap: 6 },
   sectionTitle: {
     ...typography.section,
     color: colors.primaryText,

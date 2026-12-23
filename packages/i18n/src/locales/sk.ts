@@ -395,7 +395,7 @@ export const slovakMessages: Messages = {
   "mobile.rescheduleBooking": "Presunúť",
   "mobile.editBooking": "Upraviť rezerváciu",
   "mobile.editBookingDescription":
-    "Zmeňte služby a ceny. Začiatok, klient a zľava zostanú rovnaké.",
+    "Zmeňte služby, ceny a zľavy. Začiatok a klient zostanú rovnaké.",
   "mobile.editBookingSave": "Uložiť zmeny",
   "mobile.editBookingSaved": "Rezervácia upravená",
   "mobile.editBookingFailed":
@@ -644,7 +644,12 @@ export const slovakMessages: Messages = {
     "V jednej rezervácii možno kombinovať len služby v rovnakej mene.",
   "mobile.manualBookingTotal": "spolu",
   "mobile.manualBookingServicePrice": "Cena pre túto rezerváciu",
-  "mobile.manualBookingEditPriceHint": "Zmeniť cenu len pre túto rezerváciu",
+  "mobile.manualBookingEditPriceHint":
+    "Zmeniť cenu alebo zľavu len pre túto rezerváciu",
+  "mobile.linePrice": "Cena",
+  "mobile.lineTotal": "Spolu",
+  "mobile.linePriceInvalid":
+    "Cena a spolu od 0, zľava 0 až 100 %. Spolu najviac cena.",
   "mobile.manualBookingDiscount": "Zľava, %",
   "mobile.manualBookingDiscountInvalid":
     "Zľava musí byť celé číslo od 0 do 100.",

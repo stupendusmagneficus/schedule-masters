@@ -19,6 +19,7 @@ import { RescheduleAppointmentModal } from "../../components/RescheduleAppointme
 import { WaitingListMatchesModal } from "../../components/WaitingListMatchesModal";
 import { WaitingListModal } from "../../components/WaitingListModal";
 import type { DemoData } from "../../demo/types";
+import { loadAppointmentServiceLines } from "../../features/appointments/editAppointmentServices";
 import {
   type AppointmentStatus,
   cancelMasterAppointmentSeriesFuture,
@@ -775,6 +776,16 @@ export const DashboardModals = forwardRef<
         onLoadPayments={client ? loadAppointmentPayments : undefined}
         onPaymentRecord={recordAppointmentPayment}
         onPaymentVoid={voidAppointmentPayment}
+        onLoadServiceLines={
+          client && selectedAppointment
+            ? () =>
+                loadAppointmentServiceLines(
+                  client,
+                  workspace.id,
+                  selectedAppointment.id,
+                )
+            : undefined
+        }
         onDiscountSave={client ? saveAppointmentDiscount : undefined}
         onNoteSave={saveAppointmentNote}
         onLocationChange={client ? saveAppointmentLocation : undefined}
