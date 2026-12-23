@@ -1,20 +1,23 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildDurationMinutes,
   buildListPriceAmounts,
   buildPriceAmounts,
   countLinesOfService,
   createBookingLine,
+  getDurationOverride,
   moveBookingLine,
   removeBookingLine,
   removeLastLineOfService,
   resolveBookingLines,
+  setBookingLineDuration,
   setBookingLinePrice,
 } from "./bookingLines";
 
 const services = [
-  { id: "manicure", price_amount: 1200 },
-  { id: "design", price_amount: 300 },
+  { duration_minutes: 60, id: "manicure", price_amount: 1200 },
+  { duration_minutes: 60, id: "design", price_amount: 300 },
 ];
 const first = createBookingLine("manicure");
 const design = createBookingLine("design");
@@ -63,5 +66,23 @@ describe("booking lines", () => {
     expect(resolved).toHaveLength(3);
     expect(buildPriceAmounts(resolved)).toBeUndefined();
     expect(buildListPriceAmounts(resolved)).toBeUndefined();
+  });
+
+  it("changes the duration of one copy of a repeated service only", () => {
+    const changed = resolveBookingLines(
+      setBookingLineDuration(lines, second.key, 0),
+      services,
+    );
+    expect(buildDurationMinutes(changed)).toEqual([60, 60, 0]);
+    expect(getDurationOverride(changed)).toBe(120);
+  });
+
+  it("sends no durations when all are catalog durations", () => {
+    const same = resolveBookingLines(
+      setBookingLineDuration(lines, first.key, 60),
+      services,
+    );
+    expect(buildDurationMinutes(same)).toBeUndefined();
+    expect(getDurationOverride(same)).toBeUndefined();
   });
 });

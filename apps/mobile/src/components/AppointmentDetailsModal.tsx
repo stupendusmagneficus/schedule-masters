@@ -25,13 +25,17 @@ import {
   formatDiscountPercent,
   getAppointmentDiscount,
 } from "../features/appointments/bookingPrice";
+import { canDeleteAppointment } from "../features/appointments/deleteAppointment";
 import type { AppointmentServiceLine } from "../features/appointments/editAppointmentServices";
 import type {
   AppointmentStatus,
   FutureSeriesAppointment,
   MasterAppointment,
 } from "../features/appointments/manualBooking";
-import { canRescheduleAppointment } from "../features/appointments/rescheduleAppointment";
+import {
+  canRescheduleAppointment,
+  hasReceivedPayment,
+} from "../features/appointments/rescheduleAppointment";
 import type {
   AppointmentPayment,
   PaymentChange,
@@ -49,6 +53,7 @@ import {
   AppointmentStatusBadge,
   getAppointmentStatusLabel,
 } from "./AppointmentStatusBadge";
+import { DurationValueButton } from "./DurationValueButton";
 import { FullscreenModal } from "./FullscreenModal";
 import { InfoCard } from "./InfoCard";
 import { LocationPickerField } from "./LocationPickerField";
@@ -75,11 +80,21 @@ type AppointmentDetailsModalProps = {
   readonly onLoadServiceLines?: () => Promise<AppointmentServiceLine[]>;
   /** Catalog, to add a service while taking payment. */
   readonly services: readonly Service[];
+  /**
+   * Saves how long each service of this visit takes. "conflict" asks the
+   * master to confirm an overlap.
+   */
+  readonly onDurationsChange?: (
+    durations: readonly number[],
+    allowOverlap: boolean,
+  ) => Promise<DurationsChangeResult>;
   readonly onNoteSave?: (note: string) => Promise<boolean>;
   /** Sets or clears the booking's place; shown only when places exist. */
   readonly onLocationChange?: (locationId: string | null) => Promise<boolean>;
   readonly onCancelFutureSeries?: () => Promise<boolean>;
   readonly onReschedule?: () => void;
+  /** Removes the visit for good, also from the client's history. */
+  readonly onDelete?: () => Promise<void>;
   /** Opens the service editor; hidden for cancelled visits. */
   readonly onEdit?: () => void;
   readonly onLoadFutureSeriesAppointments?: () => Promise<
@@ -96,10 +111,13 @@ type AppointmentDetailsModalProps = {
   readonly visible: boolean;
 };
 
+export type DurationsChangeResult = "conflict" | "failed" | "saved";
+
 type StatusConfirmation = {
   readonly appointmentId: string;
   readonly appointmentStatus: AppointmentStatus;
-  readonly status: AppointmentStatus;
+  /** The status to set, or the visit is deleted. */
+  readonly status: AppointmentStatus | "deleted";
 };
 
 export function AppointmentDetailsModal({
@@ -116,10 +134,12 @@ export function AppointmentDetailsModal({
   onPaymentVoid,
   onLoadServiceLines,
   services,
+  onDurationsChange,
   onNoteSave,
   onLocationChange,
   onCancelFutureSeries,
   onLoadFutureSeriesAppointments,
+  onDelete,
   onReschedule,
   onEdit,
   customerPhone,
@@ -175,6 +195,37 @@ export function AppointmentDetailsModal({
     serviceLines !== null &&
     (serviceLines.length > 1 ||
       serviceLines.some((line) => line.listPriceAmount !== null));
+  const canChangeDurations =
+    Boolean(onDurationsChange) &&
+    serviceLines !== null &&
+    serviceLines.length > 0 &&
+    appointment?.status !== "cancelled_by_master" &&
+    appointment?.status !== "cancelled_by_customer";
+  const [isSavingDurations, setSavingDurations] = useState(false);
+  const [durationsFailed, setDurationsFailed] = useState(false);
+  // Longer durations that need the master's "save anyway".
+  const [conflictDurations, setConflictDurations] = useState<number[] | null>(
+    null,
+  );
+
+  async function changeDurations(durations: number[], allowOverlap = false) {
+    if (!onDurationsChange) return;
+    setSavingDurations(true);
+    setDurationsFailed(false);
+    const result = await onDurationsChange(durations, allowOverlap);
+    setSavingDurations(false);
+    setConflictDurations(result === "conflict" ? durations : null);
+    setDurationsFailed(result === "failed");
+    if (result === "saved") {
+      setServiceLines((lines) =>
+        (lines ?? []).map((line, index) => ({
+          ...line,
+          durationMinutes: durations[index] ?? line.durationMinutes,
+        })),
+      );
+    }
+  }
+
   const [isSavingLocation, setSavingLocation] = useState(false);
   const [locationFailed, setLocationFailed] = useState(false);
   const [noteDraft, setNoteDraft] = useState(appointment?.master_note ?? "");
@@ -196,9 +247,10 @@ export function AppointmentDetailsModal({
     setNoteDraft(note);
     if (note !== savingNote.current) setNoteMessage(null);
   }, [appointment?.master_note]);
-  const [pendingStatus, setPendingStatus] = useState<AppointmentStatus | null>(
-    null,
-  );
+  const detailsScroll = useRef<ScrollView>(null);
+  const [pendingStatus, setPendingStatus] = useState<
+    StatusConfirmation["status"] | null
+  >(null);
   const [statusConfirmation, setStatusConfirmation] =
     useState<StatusConfirmation | null>(null);
   const activeStatusConfirmation =
@@ -219,6 +271,30 @@ export function AppointmentDetailsModal({
     appointment !== null &&
     appointment.status !== "cancelled_by_master" &&
     appointment.status !== "cancelled_by_customer";
+
+  const canDelete =
+    Boolean(onDelete) &&
+    appointment !== null &&
+    canDeleteAppointment(appointment);
+  const confirmationLines = [
+    activeStatusConfirmation?.status === "deleted"
+      ? t("mobile.deleteBookingConfirmDescription")
+      : appointment?.status === "completed" || appointment?.status === "no_show"
+        ? t("mobile.cancelFinishedConfirmDescription")
+        : t("mobile.cancelBookingConfirmDescription"),
+    ...(appointment && hasReceivedPayment(appointment)
+      ? [
+          t("mobile.paymentCancelledWithVisit").replace(
+            "{amount}",
+            formatCurrency(
+              Number(appointment.paid_amount),
+              locale,
+              appointment.currency.trim(),
+            ),
+          ),
+        ]
+      : []),
+  ];
 
   async function loadFutureSeriesAppointments() {
     if (!onLoadFutureSeriesAppointments) return;
@@ -330,10 +406,11 @@ export function AppointmentDetailsModal({
     ];
   }
 
-  async function saveStatus(status: AppointmentStatus) {
+  async function saveStatus(status: StatusConfirmation["status"]) {
     setPendingStatus(status);
     try {
-      await onStatusChange(status);
+      if (status === "deleted") await onDelete?.();
+      else await onStatusChange(status);
     } finally {
       setPendingStatus(null);
     }
@@ -386,6 +463,7 @@ export function AppointmentDetailsModal({
         </ScrollView>
       ) : (
         <ScrollView
+          ref={detailsScroll}
           automaticallyAdjustKeyboardInsets
           keyboardDismissMode="interactive"
           contentContainerStyle={styles.content}
@@ -492,15 +570,81 @@ export function AppointmentDetailsModal({
                     <AppointmentServiceLines
                       currency={appointment.currency.trim()}
                       label={t("mobile.services")}
+                      durationsDisabled={isSaving || isSavingDurations}
                       lines={serviceLines}
                       locale={locale}
+                      onChangeDurations={
+                        canChangeDurations
+                          ? (next) => void changeDurations(next)
+                          : undefined
+                      }
+                      t={t}
                     />
                   ) : (
-                    <DetailRow
-                      label={t("mobile.appointmentService")}
-                      value={`${appointment.service_name} · ${formatDuration(appointment.duration_minutes, locale)}`}
-                    />
+                    <>
+                      <DetailRow
+                        label={t("mobile.appointmentService")}
+                        value={appointment.service_name}
+                      />
+                      <View style={styles.detailRow}>
+                        <Text style={styles.detailLabel}>
+                          {t("mobile.visitDuration")}
+                        </Text>
+                        {canChangeDurations ? (
+                          <View style={styles.durationValue}>
+                            <DurationValueButton
+                              disabled={isSaving || isSavingDurations}
+                              locale={locale}
+                              minutes={appointment.duration_minutes}
+                              onChange={(minutes) =>
+                                void changeDurations([minutes])
+                              }
+                              serviceName={appointment.service_name}
+                              t={t}
+                            />
+                          </View>
+                        ) : (
+                          <Text style={styles.detailValue}>
+                            {formatDuration(
+                              appointment.duration_minutes,
+                              locale,
+                            )}
+                          </Text>
+                        )}
+                      </View>
+                    </>
                   )}
+                  {conflictDurations ? (
+                    <View accessibilityRole="alert" style={styles.confirmation}>
+                      <Text style={styles.helper}>
+                        {t("mobile.visitDurationConflictConfirm")}
+                      </Text>
+                      <View style={styles.confirmationActions}>
+                        <ActionButton
+                          disabled={isSavingDurations}
+                          label={t("common.cancel")}
+                          onPress={() => setConflictDurations(null)}
+                          style={styles.confirmationAction}
+                          variant="neutral"
+                        />
+                        <ActionButton
+                          disabled={isSavingDurations}
+                          label={t("mobile.editBookingConflictYes")}
+                          loading={isSavingDurations}
+                          onPress={() =>
+                            void changeDurations(conflictDurations, true)
+                          }
+                          style={styles.confirmationAction}
+                          variant="primary"
+                        />
+                      </View>
+                    </View>
+                  ) : null}
+                  {durationsFailed ? (
+                    <Text accessibilityRole="alert" style={styles.error}>
+                      {t("mobile.editBookingFailed")}
+                    </Text>
+                  ) : null}
                   <DetailRow
                     label={t("mobile.appointmentPrice")}
                     original={
@@ -709,7 +853,7 @@ export function AppointmentDetailsModal({
 
               {appointment.status === "completed" ? paymentSection : null}
 
-              {actions.length > 0 || error || canEdit ? (
+              {actions.length > 0 || error || canEdit || canDelete ? (
                 <View style={styles.actions}>
                   {appointment.status === "confirmed" && !hasStarted ? (
                     <Text style={styles.helper}>
@@ -757,11 +901,35 @@ export function AppointmentDetailsModal({
                       variant={action.variant}
                     />
                   ))}
+                  {canDelete ? (
+                    <ActionButton
+                      disabled={isSaving || Boolean(activeStatusConfirmation)}
+                      label={t("mobile.deleteBooking")}
+                      loading={isSaving && pendingStatus === "deleted"}
+                      onPress={() =>
+                        setStatusConfirmation({
+                          appointmentId: appointment.id,
+                          appointmentStatus: appointment.status,
+                          status: "deleted",
+                        })
+                      }
+                      variant="destructive"
+                    />
+                  ) : null}
                   {activeStatusConfirmation ? (
-                    <View accessibilityRole="alert" style={styles.confirmation}>
-                      <Text style={styles.helper}>
-                        {t("mobile.cancelBookingConfirmDescription")}
-                      </Text>
+                    <View
+                      accessibilityRole="alert"
+                      // It opens below the buttons, often off the screen.
+                      onLayout={() =>
+                        detailsScroll.current?.scrollToEnd({ animated: true })
+                      }
+                      style={styles.confirmation}
+                    >
+                      {confirmationLines.map((line) => (
+                        <Text key={line} style={styles.helper}>
+                          {line}
+                        </Text>
+                      ))}
                       <View style={styles.confirmationActions}>
                         <ActionButton
                           disabled={isSaving}
@@ -772,7 +940,11 @@ export function AppointmentDetailsModal({
                         />
                         <ActionButton
                           disabled={isSaving}
-                          label={t("mobile.cancelBooking")}
+                          label={t(
+                            activeStatusConfirmation.status === "deleted"
+                              ? "mobile.deleteBooking"
+                              : "mobile.cancelBooking",
+                          )}
                           loading={
                             isSaving &&
                             pendingStatus === activeStatusConfirmation.status
@@ -838,6 +1010,7 @@ const styles = StyleSheet.create({
     paddingTop: 16,
   },
   actions: { gap: 10 },
+  durationValue: { flexDirection: "row" },
   content: { gap: 16, padding: 16, paddingBottom: 32 },
   contactActions: { alignItems: "center", flexDirection: "row", gap: 4 },
   confirmationActions: { flexDirection: "row", gap: 10, marginTop: 12 },
@@ -900,7 +1073,7 @@ const styles = StyleSheet.create({
   noteInput: {
     ...typography.body,
     borderColor: colors.border,
-    borderRadius: radii.surface,
+    borderRadius: radii.field,
     borderWidth: 1,
     color: colors.primaryText,
     marginBottom: 12,

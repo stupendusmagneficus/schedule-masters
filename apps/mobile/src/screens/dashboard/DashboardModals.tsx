@@ -9,7 +9,10 @@ import {
   useState,
 } from "react";
 import { Linking } from "react-native";
-import { AppointmentDetailsModal } from "../../components/AppointmentDetailsModal";
+import {
+  AppointmentDetailsModal,
+  type DurationsChangeResult,
+} from "../../components/AppointmentDetailsModal";
 import { BookingRequestsModal } from "../../components/BookingRequestsModal";
 import { EditAppointmentServicesModal } from "../../components/EditAppointmentServicesModal";
 import { FreeSlotsModal } from "../../components/FreeSlotsModal";
@@ -19,6 +22,8 @@ import { RescheduleAppointmentModal } from "../../components/RescheduleAppointme
 import { WaitingListMatchesModal } from "../../components/WaitingListMatchesModal";
 import { WaitingListModal } from "../../components/WaitingListModal";
 import type { DemoData } from "../../demo/types";
+import { hasAppointmentStarted } from "../../features/appointments/appointmentActions";
+import { deleteMasterAppointment } from "../../features/appointments/deleteAppointment";
 import { loadAppointmentServiceLines } from "../../features/appointments/editAppointmentServices";
 import {
   type AppointmentStatus,
@@ -28,6 +33,8 @@ import {
   setMasterAppointmentNote,
   setMasterAppointmentStatus,
 } from "../../features/appointments/manualBooking";
+import { RescheduleConflictError } from "../../features/appointments/rescheduleAppointment";
+import { setAppointmentDurations } from "../../features/appointments/visitDurations";
 import { formatDateInTimeZone } from "../../features/availability/personalBlocks";
 import type { useBookingRequests } from "../../features/bookingRequests/useBookingRequests";
 import type { useCalendarData } from "../../features/calendar/useCalendarData";
@@ -284,15 +291,44 @@ export const DashboardModals = forwardRef<
         status === "cancelled_by_master" ||
         status === "cancelled_by_customer"
       ) {
-        afterDetailsDismissed.current = prepareWaitingListMatches(
-          selectedAppointment.id,
-          t("mobile.appointmentStatusUpdated"),
-        );
+        // A finished visit frees no time worth offering to anyone.
+        if (hasAppointmentStarted(selectedAppointment.starts_at, new Date())) {
+          setFeedback(t("mobile.appointmentStatusUpdated"));
+        } else {
+          afterDetailsDismissed.current = prepareWaitingListMatches(
+            selectedAppointment.id,
+            t("mobile.appointmentStatusUpdated"),
+          );
+        }
+        bumpCustomerHistory();
         setSelectedAppointment(null);
       } else {
         setSelectedAppointment(null);
         setFeedback(t("mobile.appointmentStatusUpdated"));
       }
+    } catch {
+      setAppointmentActionError(true);
+    } finally {
+      setUpdatingAppointment(false);
+    }
+  }
+
+  async function deleteAppointment() {
+    if (!client || !selectedAppointment) return;
+
+    setUpdatingAppointment(true);
+    setAppointmentActionError(false);
+    try {
+      await deleteMasterAppointment(
+        client,
+        workspace.id,
+        selectedAppointment.id,
+      );
+      bumpFinance();
+      bumpCustomerHistory();
+      await Promise.all([calendar.reload(), bookingRequests.reload()]);
+      setSelectedAppointment(null);
+      setFeedback(t("mobile.bookingDeleted"));
     } catch {
       setAppointmentActionError(true);
     } finally {
@@ -533,6 +569,37 @@ export const DashboardModals = forwardRef<
     }
   }
 
+  async function saveAppointmentDurations(
+    durations: readonly number[],
+    allowOverlap: boolean,
+  ): Promise<DurationsChangeResult> {
+    if (!client || !selectedAppointment) return "failed";
+    const targetId = selectedAppointment.id;
+    try {
+      const change = await setAppointmentDurations(
+        client,
+        workspace.id,
+        targetId,
+        durations,
+        { allowOverlap },
+      );
+      setSelectedAppointment((current) =>
+        current?.id === targetId
+          ? {
+              ...current,
+              duration_minutes: change.durationMinutes,
+              ends_at: change.endsAt,
+            }
+          : current,
+      );
+      bumpFinance();
+      void calendar.reload();
+      return "saved";
+    } catch (error) {
+      return error instanceof RescheduleConflictError ? "conflict" : "failed";
+    }
+  }
+
   async function saveAppointmentLocation(
     locationId: string | null,
   ): Promise<boolean> {
@@ -766,6 +833,7 @@ export const DashboardModals = forwardRef<
                 )
             : undefined
         }
+        onDurationsChange={client ? saveAppointmentDurations : undefined}
         onNoteSave={saveAppointmentNote}
         onLocationChange={client ? saveAppointmentLocation : undefined}
         onCancelFutureSeries={cancelFutureSeriesAppointments}
@@ -782,6 +850,7 @@ export const DashboardModals = forwardRef<
               }
             : undefined
         }
+        onDelete={client ? deleteAppointment : undefined}
         onReschedule={
           client && selectedAppointment
             ? () => {

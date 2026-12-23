@@ -8,7 +8,7 @@ This document defines the product visual language for Schedule Masters. It appli
 
 The approved direction is **Shadcn-inspired schedule operations**: neutral
 surfaces, high-contrast green primary actions, graphite content and secondary actions,
-thin borders, compact typography and pill controls adapted for a master's
+thin borders, compact typography, pill buttons and 8px input fields adapted for a master's
 daily workflow.
 
 ## Product direction
@@ -34,8 +34,8 @@ This is a visual reference, not a copy of Fresha. We do not reuse its logo, exac
 6. **Language-safe.** RU, CZ, EN, SK and UK labels must fit without changing the core layout. Czech is represented by the `cs` HTML locale while the product locale remains `cz`.
 7. **Accessible by default.** Text contrast, 44pt minimum touch targets, visible focus, VoiceOver labels and reduced motion are mandatory.
 8. **Calendar actions stay close.** Creating an appointment and creating a break must be available from the same calendar action, without navigating through settings.
-9. **Shadcn-inspired simplicity.** Use green primary actions, neutral secondary actions, pill controls, 16px
-   cards, semantic status colors and a 4px spacing rhythm. Do not add
+9. **Shadcn-inspired simplicity.** Use green primary actions, neutral secondary actions, pill buttons, 8px
+   input fields, 16px cards, semantic status colors and a 4px spacing rhythm. Do not add
    gradients, decorative blobs or competing accent colors.
 
 ## Core implementation rules
@@ -44,7 +44,7 @@ These rules turn the visual direction into decisions that should stay consistent
 
 - **Shared page frame:** dashboard tabs use the same page padding, typography hierarchy, surface colors, and shared `DashboardPageHeader`. A page title is graphite and follows the same scale; green is for selected, available, or success states rather than a separate page-heading style.
 - **Spacing:** use the 4px rhythm from the token file. Mobile page edges use 16px; section spacing is at least 16px. Related controls may use 8–12px. Do not tune spacing independently on each tab when a shared layout can own it.
-- **Fields:** labels sit above controls; input text and selected values are vertically centered. Controls use consistent height, border, focus, disabled, and error treatments. Multi-line notes are top-aligned and use a moderate card radius rather than the pill radius reserved for single-line controls.
+- **Fields:** labels sit above controls; input text and selected values are vertically centered. Controls use consistent height, border, focus, disabled, and error treatments. Every text input, search box and picker that looks like an input uses the small 8px field radius (`radii.field`), single-line and multi-line alike; the pill radius is reserved for buttons and chips. Multi-line notes are top-aligned.
 - **Date and time:** a date field opens its picker on the first tap and visually reads as actionable, with a calendar affordance where space allows. Keep date, start, and end fields in separate, clearly spaced groups; labels and values must not overlap.
 - **Dates:** standalone dates in page headings, cards, and lists use the shared localized day, full month, and year format. Date ranges use abbreviated month names and show the year on both dates, including same-year ranges. Keep full localized weekday dates available to screen readers. Date-only values and backend ISO contracts remain unchanged.
 - **Service selection:** support a searchable, categorized list that scales to dozens of services. Use grouped or accordion sections where useful; do not place a long catalog in a native dropdown or force users through a long stack of ungrouped choices.
@@ -131,7 +131,7 @@ decorative serif typography into operational screens.
 
 ### Spacing and shape
 
-Use a 4px base scale. Standard screen padding is 16px on mobile and 32px on desktop. Use pill shapes for buttons, inputs, language selectors, status badges and bottom navigation. Use 16px rounded cards, thin borders and minimal shadows for grouped surfaces.
+Use a 4px base scale. Standard screen padding is 16px on mobile and 32px on desktop. Use pill shapes for buttons, language selectors, status badges and bottom navigation. Use an 8px radius for input fields. Use 16px rounded cards, thin borders and minimal shadows for grouped surfaces.
 
 **Count badges.** A count that asks for the master's attention is a filled pill with a white number: red (`danger`) when it needs an action (booking requests), green (`action`) when it is informational (active waiting list). Zero stays neutral (`subtleSurface` with secondary text). A red count also appears on the bottom-navigation tab that leads to the action (Today for booking requests).
 

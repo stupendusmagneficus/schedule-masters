@@ -395,7 +395,7 @@ export const slovakMessages: Messages = {
   "mobile.rescheduleBooking": "Presunúť",
   "mobile.editBooking": "Upraviť rezerváciu",
   "mobile.editBookingDescription":
-    "Zmeňte služby, ceny a zľavy. Začiatok a klient zostanú rovnaké.",
+    "Zmeňte služby, ich trvanie, ceny a zľavy. Začiatok a klient zostanú rovnaké.",
   "mobile.editBookingSave": "Uložiť zmeny",
   "mobile.editBookingSaved": "Rezervácia upravená",
   "mobile.editBookingFailed":
@@ -422,6 +422,18 @@ export const slovakMessages: Messages = {
   "mobile.rescheduleBookingFailed":
     "Rezerváciu sa nepodarilo presunúť. Vyberte iný čas a skúste to znova.",
   "mobile.bookingRescheduled": "Rezervácia bola presunutá",
+  "mobile.deleteBooking": "Vymazať rezerváciu",
+  "mobile.bookingDeleted": "Rezervácia bola vymazaná",
+  "mobile.deleteBookingConfirmDescription":
+    "Rezervácia zmizne z kalendára aj z histórie klienta. Nebude sa dať obnoviť.",
+  "mobile.cancelFinishedConfirmDescription":
+    "Návšteva zostane v histórii klienta ako zrušená. Klientovi sa nič neodošle.",
+  "mobile.paymentCancelledWithVisit":
+    "Platba {amount} sa zruší a zmizne z financií. Ak bola odoslaná do EET, odošle sa tam aj storno.",
+  "mobile.movePaidPrompt":
+    "Návšteva je už zaplatená. Presunom na {time} sa znovu stane nadchádzajúcou a platba sa zruší. Presunúť?",
+  "mobile.rescheduleFinishedDescription":
+    "Vyberte správny čas návštevy. Ak ju presuniete do budúcnosti, stane sa znovu nadchádzajúcou.",
   "mobile.cancelBookingConfirmDescription":
     "Naozaj chcete zrušiť túto rezerváciu?",
   "mobile.completeBooking": "Návšteva prebehla",
@@ -989,7 +1001,15 @@ export const slovakMessages: Messages = {
     "Služba sa prestane zobrazovať pri nových rezerváciách, existujúce rezervácie však zostanú.",
   "mobile.serviceLoadFailed": "Služby sa nepodarilo načítať.",
   "mobile.serviceNameInvalid": "Zadajte názov s dĺžkou najviac 120 znakov.",
-  "mobile.serviceDurationInvalid": "Trvanie musí byť od 1 do 1440 minút.",
+  "mobile.durationNoTime": "Nezaberie čas · 0 min",
+  "mobile.visitDuration": "Trvanie",
+  "mobile.visitDurationHint": "Zmeniť trvanie len pre túto rezerváciu",
+  "mobile.visitDurationRequired":
+    "Vybrané služby nezaberú žiadny čas. Nastavte trvanie aspoň jednej z nich.",
+  "mobile.visitDurationConflictConfirm":
+    "S novým trvaním sa rezervácia prekryje s inou alebo presiahne pracovný čas. Napriek tomu uložiť?",
+  "booking.addTimedService": "Na výber času pridajte hlavnú službu",
+  "mobile.serviceDurationInvalid": "Trvanie musí byť od 0 do 1440 minút.",
   "mobile.servicePriceInvalid": "Cena musí byť číslo od 0 do 1 000 000.",
   "mobile.serviceCurrencyInvalid": "Zadajte trojpísmenový kód meny.",
   "mobile.serviceBufferInvalid":

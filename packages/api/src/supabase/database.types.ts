@@ -142,7 +142,7 @@ export type Database = {
       appointment_payments: {
         Row: {
           amount: number
-          appointment_id: string
+          appointment_id: string | null
           created_at: string
           created_by: string | null
           currency: string
@@ -155,7 +155,7 @@ export type Database = {
         }
         Insert: {
           amount: number
-          appointment_id: string
+          appointment_id?: string | null
           created_at?: string
           created_by?: string | null
           currency: string
@@ -168,7 +168,7 @@ export type Database = {
         }
         Update: {
           amount?: number
-          appointment_id?: string
+          appointment_id?: string | null
           created_at?: string
           created_by?: string | null
           currency?: string
@@ -192,6 +192,13 @@ export type Database = {
             columns: ["voids_payment_id"]
             isOneToOne: true
             referencedRelation: "appointment_payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_payments_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]
@@ -1823,6 +1830,7 @@ export type Database = {
         Args: {
           p_customer_id?: string
           p_discount_percent?: number
+          p_duration_minutes?: number[]
           p_email?: string
           p_idempotency_key: string
           p_master_note?: string
@@ -1839,6 +1847,7 @@ export type Database = {
         Args: {
           p_customer_id?: string
           p_discount_percent?: number
+          p_duration_minutes?: number[]
           p_email?: string
           p_excluded_dates?: string[]
           p_idempotency_key: string
@@ -1913,6 +1922,10 @@ export type Database = {
       }
       defer_booking_decision_email_for_budget: {
         Args: { p_id: string }
+        Returns: undefined
+      }
+      delete_master_appointment: {
+        Args: { p_appointment_id: string; p_workspace_id: string }
         Returns: undefined
       }
       delete_master_availability_block: {
@@ -1993,6 +2006,7 @@ export type Database = {
       get_master_available_slots_for_services: {
         Args: {
           p_date: string
+          p_duration_minutes?: number
           p_service_ids: string[]
           p_workspace_id: string
         }
@@ -2047,6 +2061,7 @@ export type Database = {
         Args: {
           p_appointment_id: string
           p_date: string
+          p_duration_minutes?: number
           p_workspace_id: string
         }
         Returns: {
@@ -2069,6 +2084,7 @@ export type Database = {
       get_master_slot_options_for_services: {
         Args: {
           p_date: string
+          p_duration_minutes?: number
           p_service_ids: string[]
           p_workspace_id: string
         }
@@ -2304,6 +2320,7 @@ export type Database = {
       }
       preview_master_recurring_bookings: {
         Args: {
+          p_duration_minutes?: number
           p_interval_weeks: number
           p_occurrence_count: number
           p_service_ids: string[]
@@ -2355,6 +2372,8 @@ export type Database = {
         Args: {
           p_allow_overlap?: boolean
           p_appointment_id: string
+          p_cancel_payment?: boolean
+          p_duration_minutes?: number[]
           p_starts_at: string
           p_workspace_id: string
         }
@@ -2388,6 +2407,15 @@ export type Database = {
           p_appointment_id: string
           p_discount_amount?: number
           p_discount_percent?: number
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
+      set_master_appointment_durations: {
+        Args: {
+          p_allow_overlap?: boolean
+          p_appointment_id: string
+          p_duration_minutes: number[]
           p_workspace_id: string
         }
         Returns: Json
@@ -2502,6 +2530,7 @@ export type Database = {
         Args: {
           p_allow_overlap?: boolean
           p_appointment_id: string
+          p_duration_minutes?: number[]
           p_price_amounts?: number[]
           p_service_ids: string[]
           p_workspace_id: string

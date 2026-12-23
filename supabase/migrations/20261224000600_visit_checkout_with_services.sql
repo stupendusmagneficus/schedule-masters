@@ -330,4 +330,117 @@ grant execute on function public.checkout_master_appointment(
   uuid, jsonb, numeric, numeric, public.payment_method
 ) to authenticated;
 
+-- Same as before, except that tips do not count towards the price when a paid
+-- visit moves to the future and its discount from the payment is taken back.
+create or replace function public.reschedule_master_appointment(p_workspace_id uuid, p_appointment_id uuid, p_starts_at timestamp with time zone, p_allow_overlap boolean DEFAULT false, p_cancel_payment boolean DEFAULT false, p_duration_minutes integer[] DEFAULT NULL::integer[])
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_appointment public.appointments%rowtype;
+  v_previous_status public.appointment_status;
+  v_timezone text;
+  v_duration interval;
+  v_minutes integer;
+  v_is_free boolean;
+  v_reopens boolean;
+  v_tips numeric;
+begin
+  v_appointment := private.lock_reschedulable_appointment(
+    p_workspace_id, p_appointment_id
+  );
+  v_previous_status := v_appointment.status;
+  if p_duration_minutes is not null then
+    v_minutes := private.set_appointment_line_durations(
+      v_appointment.id, p_duration_minutes
+    );
+  else
+    v_minutes := v_appointment.duration_minutes_snapshot;
+  end if;
+  v_duration := make_interval(mins => v_minutes);
+
+  if p_starts_at is null then
+    raise exception 'Selected time is required';
+  end if;
+
+  if p_starts_at is distinct from v_appointment.starts_at
+     or v_minutes <> v_appointment.duration_minutes_snapshot then
+    -- A closed visit moved ahead of now has not happened yet.
+    v_reopens := v_appointment.status in ('completed', 'no_show')
+      and p_starts_at > now();
+    if v_reopens and v_appointment.paid_amount > 0
+       and not coalesce(p_cancel_payment, false) then
+      raise exception 'Moving a paid visit to the future cancels its payment';
+    end if;
+
+    select w.timezone into v_timezone
+      from public.workspaces w
+     where w.id = p_workspace_id;
+    perform set_config('app.reschedule_appointment_id', v_appointment.id::text, true);
+    v_is_free := exists (
+      select 1
+        from private.calculate_available_slots_for_services(
+          p_workspace_id,
+          private.appointment_service_ids(v_appointment.id),
+          (p_starts_at at time zone v_timezone)::date,
+          15,
+          v_minutes
+        ) slots
+       where slots.starts_at = p_starts_at
+    );
+    if not v_is_free and not coalesce(p_allow_overlap, false) then
+      raise exception 'Selected time is no longer available';
+    end if;
+
+    if v_reopens and v_appointment.paid_amount > 0 then
+      v_tips := private.appointment_tip_total(v_appointment.id);
+      perform private.void_appointment_payments(v_appointment.id);
+      -- A discount given as an amount on a visit paid in full came from that
+      -- payment, as in unsettle_master_appointment_payment.
+      if v_appointment.discount_percent is null
+         and v_appointment.list_price_amount_snapshot
+           > v_appointment.price_amount_snapshot
+         and v_appointment.paid_amount - v_tips
+           = v_appointment.price_amount_snapshot then
+        perform public.set_master_appointment_discount(
+          v_appointment.workspace_id, v_appointment.id
+        );
+      end if;
+    end if;
+
+    -- Keep the booked duration snapshot even if the catalog changed later.
+    update public.appointments
+       set starts_at = p_starts_at,
+           ends_at = p_starts_at + v_duration,
+           duration_minutes_snapshot = v_minutes,
+           overlap_allowed = not v_is_free,
+           status = case when v_reopens then 'confirmed' else status end,
+           completed_at = case when v_reopens then null else completed_at end
+     where id = v_appointment.id
+    returning * into v_appointment;
+
+    insert into public.appointment_events (
+      appointment_id, from_status, to_status, event_type, created_by
+    )
+    values (
+      v_appointment.id, v_previous_status, v_appointment.status,
+      'rescheduled', auth.uid()
+    );
+  end if;
+
+  return jsonb_build_object(
+    'id', v_appointment.id,
+    'startsAt', v_appointment.starts_at,
+    'endsAt', v_appointment.ends_at,
+    'status', v_appointment.status,
+    'overlapAllowed', v_appointment.overlap_allowed
+  );
+exception
+  when exclusion_violation then
+    raise exception 'Selected time is no longer available';
+end;
+$function$;
+
 notify pgrst, 'reload schema';

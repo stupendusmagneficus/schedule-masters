@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   input: {
     backgroundColor: colors.surface,
     borderColor: colors.borderSubtle,
-    borderRadius: radii.control,
+    borderRadius: radii.field,
     borderWidth: 1,
     fontSize: typography.body.fontSize,
     height: 48,

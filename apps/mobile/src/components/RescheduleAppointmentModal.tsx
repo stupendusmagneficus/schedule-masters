@@ -8,13 +8,20 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { hasAppointmentStarted } from "../features/appointments/appointmentActions";
+import {
+  type AppointmentServiceLine,
+  loadAppointmentServiceLines,
+} from "../features/appointments/editAppointmentServices";
 import type { MasterAppointment } from "../features/appointments/manualBooking";
 import {
   listRescheduleSlots,
+  moveCancelsPayment,
   RescheduleConflictError,
   rescheduleMasterAppointment,
 } from "../features/appointments/rescheduleAppointment";
 import type { MasterSlotOption } from "../features/appointments/slotOptions";
+import { getVisitDuration } from "../features/appointments/visitDurations";
 import { formatDateInTimeZone } from "../features/availability/personalBlocks";
 import {
   getDayTimelineSlotStart,
@@ -26,6 +33,7 @@ import { ActionButton } from "./ActionButton";
 import { DateTimePickerField } from "./DateTimePickerField";
 import { FullscreenModal } from "./FullscreenModal";
 import { SlotGrid } from "./SlotGrid";
+import { VisitDurationFields } from "./VisitDurationFields";
 
 type RescheduleAppointmentModalProps = {
   readonly appointment: MasterAppointment;
@@ -64,6 +72,12 @@ export function RescheduleAppointmentModal({
   // A taken (or out-of-hours) time the master picked: it needs a "move
   // anyway" confirmation, after which the bookings may overlap.
   const [conflictStartsAt, setConflictStartsAt] = useState<string | null>(null);
+  // A paid visit picked for a future time: the payment is cancelled with the
+  // move, so the master confirms that too.
+  const [paymentConfirmation, setPaymentConfirmation] = useState<{
+    readonly allowOverlap: boolean;
+    readonly startsAt: string;
+  } | null>(null);
   const [customTime, setCustomTime] = useState("");
   const [slots, setSlots] = useState<MasterSlotOption[]>([]);
   const [startsAt, setStartsAt] = useState("");
@@ -72,16 +86,48 @@ export function RescheduleAppointmentModal({
   const [hasError, setError] = useState(false);
   const [reloadVersion, setReloadVersion] = useState(0);
 
+  const [lines, setLines] = useState<AppointmentServiceLine[]>([]);
+  // New minutes per service; null while the booked ones stay.
+  const [durations, setDurations] = useState<number[] | null>(null);
+  const newDuration = durations ? getVisitDuration(durations) : undefined;
+  // A chosen time survives a new duration if it is still free.
+  const chosenStartsAt = useRef("");
+  chosenStartsAt.current = startsAt || chosenStartsAt.current;
+
+  useEffect(() => {
+    let active = true;
+    loadAppointmentServiceLines(client, workspaceId, appointment.id)
+      .then((next) => {
+        if (active) setLines(next);
+      })
+      .catch(() => {
+        // Without the lines the booking still moves with its booked length.
+      });
+    return () => {
+      active = false;
+    };
+  }, [appointment.id, client, workspaceId]);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: reloadVersion re-runs the query after a failed save.
   useEffect(() => {
     if (!visible || !date) return;
     let active = true;
     setLoadingSlots(true);
     setStartsAt("");
-    void listRescheduleSlots(client, workspaceId, appointment.id, date)
+    void listRescheduleSlots(
+      client,
+      workspaceId,
+      appointment.id,
+      date,
+      newDuration,
+    )
       .then((nextSlots) => {
         if (!active) return;
         setSlots(nextSlots);
+        const chosen = chosenStartsAt.current;
+        if (nextSlots.some((slot) => slot.starts_at === chosen)) {
+          setStartsAt(chosen);
+        }
         const dropped = pendingDrop.current;
         if (dropped) {
           pendingDrop.current = null;
@@ -104,10 +150,37 @@ export function RescheduleAppointmentModal({
     return () => {
       active = false;
     };
-  }, [appointment.id, client, date, reloadVersion, visible, workspaceId]);
+  }, [
+    appointment.id,
+    client,
+    date,
+    newDuration,
+    reloadVersion,
+    visible,
+    workspaceId,
+  ]);
 
-  async function save(target: string, allowOverlap: boolean) {
+  const isFinished =
+    appointment.status === "completed" ||
+    appointment.status === "no_show" ||
+    hasAppointmentStarted(appointment.starts_at, new Date());
+
+  function clearConfirmations() {
+    setConflictStartsAt(null);
+    setPaymentConfirmation(null);
+  }
+
+  async function save(
+    target: string,
+    allowOverlap: boolean,
+    cancelPayment = false,
+  ) {
     if (!target) return;
+    if (!cancelPayment && moveCancelsPayment(appointment, target)) {
+      setConflictStartsAt(null);
+      setPaymentConfirmation({ allowOverlap, startsAt: target });
+      return;
+    }
     setSaving(true);
     setError(false);
     try {
@@ -116,13 +189,18 @@ export function RescheduleAppointmentModal({
         workspaceId,
         appointment.id,
         target,
-        { allowOverlap },
+        {
+          allowOverlap,
+          cancelPayment,
+          durations: durations ?? undefined,
+        },
       );
-      setConflictStartsAt(null);
+      clearConfirmations();
       await onRescheduled();
     } catch (saveError) {
       if (!allowOverlap && saveError instanceof RescheduleConflictError) {
         // Taken meanwhile: offer the same confirmation as for a busy time.
+        setPaymentConfirmation(null);
         setConflictStartsAt(target);
       } else {
         setError(true);
@@ -146,10 +224,12 @@ export function RescheduleAppointmentModal({
     const match = slots.find(
       (slot) => new Date(slot.starts_at).getTime() === targetTime,
     );
+    setPaymentConfirmation(null);
     if (match) {
       setConflictStartsAt(null);
       setStartsAt(match.starts_at);
     } else {
+      chosenStartsAt.current = "";
       setStartsAt("");
       setConflictStartsAt(target);
     }
@@ -175,9 +255,14 @@ export function RescheduleAppointmentModal({
             </Text>
           ) : null}
           <ActionButton
-            disabled={!startsAt || isSaving || Boolean(conflictStartsAt)}
+            disabled={
+              !startsAt ||
+              isSaving ||
+              Boolean(conflictStartsAt) ||
+              Boolean(paymentConfirmation)
+            }
             label={t("mobile.rescheduleBookingSave")}
-            loading={isSaving && !conflictStartsAt}
+            loading={isSaving && !conflictStartsAt && !paymentConfirmation}
             onPress={() => void save(startsAt, false)}
             variant="primary"
           />
@@ -194,8 +279,54 @@ export function RescheduleAppointmentModal({
         contentContainerStyle={styles.form}
       >
         <Text style={styles.description}>
-          {t("mobile.rescheduleBookingDescription")}
+          {t(
+            isFinished
+              ? "mobile.rescheduleFinishedDescription"
+              : "mobile.rescheduleBookingDescription",
+          )}
         </Text>
+        {paymentConfirmation ? (
+          <View accessibilityRole="alert" style={styles.notice}>
+            <Text style={styles.noticeText}>
+              {t("mobile.movePaidPrompt").replace(
+                "{time}",
+                formatDate(new Date(paymentConfirmation.startsAt), locale, {
+                  day: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  month: "short",
+                  timeZone: timezone,
+                }),
+              )}
+            </Text>
+            <View style={styles.noticeActions}>
+              <ActionButton
+                disabled={isSaving}
+                label={t("common.cancel")}
+                onPress={() => {
+                  setPaymentConfirmation(null);
+                  setCustomTime("");
+                }}
+                style={styles.noticeAction}
+                variant="neutral"
+              />
+              <ActionButton
+                disabled={isSaving}
+                label={t("mobile.rescheduleConflictYes")}
+                loading={isSaving}
+                onPress={() =>
+                  void save(
+                    paymentConfirmation.startsAt,
+                    paymentConfirmation.allowOverlap,
+                    true,
+                  )
+                }
+                style={styles.noticeAction}
+                variant="primary"
+              />
+            </View>
+          </View>
+        ) : null}
         {conflictStartsAt ? (
           <View accessibilityRole="alert" style={styles.notice}>
             <Text style={styles.noticeText}>
@@ -226,13 +357,28 @@ export function RescheduleAppointmentModal({
             </View>
           </View>
         ) : null}
+        {lines.length ? (
+          <VisitDurationFields
+            disabled={isSaving}
+            durations={durations ?? lines.map((line) => line.durationMinutes)}
+            locale={locale}
+            onChange={(next) => {
+              setError(false);
+              clearConfirmations();
+              setCustomTime("");
+              setDurations(next);
+            }}
+            serviceNames={lines.map((line) => line.serviceName)}
+            t={t}
+          />
+        ) : null}
         <DateTimePickerField
           label={t("mobile.manualBookingDate")}
           locale={locale}
           mode="date"
           onChange={(nextDate) => {
             setError(false);
-            setConflictStartsAt(null);
+            clearConfirmations();
             setCustomTime("");
             setDate(nextDate);
           }}
@@ -248,7 +394,7 @@ export function RescheduleAppointmentModal({
             isLoading={isLoadingSlots}
             locale={locale}
             onSelect={(next) => {
-              setConflictStartsAt(null);
+              clearConfirmations();
               setCustomTime("");
               setStartsAt(next);
             }}

@@ -626,7 +626,11 @@ export function DashboardScreen({
             cancelLabel={t("common.cancel")}
             confirmLabel={t("mobile.moveAnyway")}
             isSaving={calendarMove.move.phase === "forcing"}
-            message={t("mobile.moveConflictPrompt").replace(
+            message={t(
+              calendarMove.move.reason === "payment"
+                ? "mobile.movePaidPrompt"
+                : "mobile.moveConflictPrompt",
+            ).replace(
               "{time}",
               formatDate(new Date(calendarMove.move.startsAt), locale, {
                 day: "numeric",

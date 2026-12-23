@@ -218,6 +218,31 @@ contract("takes payment for each service with a tip", async () => {
       ).data,
     ).toMatchObject({ paidAmount: 0, priceAmount: 1400 });
 
+    // Moving the paid visit to the future takes back both the tip and the
+    // discount that came from the payment.
+    const moved = await visit();
+    await checkout(moved.id, [saved], 1300, 50);
+    const reopened = await owner.client.rpc("reschedule_master_appointment", {
+      p_allow_overlap: true,
+      p_appointment_id: moved.id,
+      p_cancel_payment: true,
+      p_starts_at: "2030-02-05T10:00:00.000Z",
+      p_workspace_id: workspaceId,
+    });
+    expect(reopened.error).toBeNull();
+    expect(await readVisit(moved.id)).toMatchObject({
+      paid_amount: 0,
+      price_amount_snapshot: 1400,
+      status: "confirmed",
+    });
+    const tips = await admin
+      .from("appointment_payments")
+      .select("tip_amount")
+      .eq("appointment_id", moved.id);
+    expect(tips.data?.map((row) => Number(row.tip_amount)).sort()).toEqual([
+      -50, 50,
+    ]);
+
     // 100 % off needs no method and leaves no payment.
     const free = await visit();
     expect(

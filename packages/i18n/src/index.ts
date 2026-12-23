@@ -355,6 +355,13 @@ export type MessageKey =
   | "mobile.rescheduleBookingFailed"
   | "mobile.bookingRescheduled"
   | "mobile.cancelBookingConfirmDescription"
+  | "mobile.deleteBooking"
+  | "mobile.bookingDeleted"
+  | "mobile.deleteBookingConfirmDescription"
+  | "mobile.cancelFinishedConfirmDescription"
+  | "mobile.paymentCancelledWithVisit"
+  | "mobile.movePaidPrompt"
+  | "mobile.rescheduleFinishedDescription"
   | "mobile.completeBooking"
   | "mobile.markNoShow"
   | "mobile.completeAfterStartHint"
@@ -835,6 +842,12 @@ export type MessageKey =
   | "mobile.serviceLoadFailed"
   | "mobile.serviceNameInvalid"
   | "mobile.serviceDurationInvalid"
+  | "mobile.durationNoTime"
+  | "mobile.visitDuration"
+  | "mobile.visitDurationHint"
+  | "mobile.visitDurationRequired"
+  | "mobile.visitDurationConflictConfirm"
+  | "booking.addTimedService"
   | "mobile.servicePriceInvalid"
   | "mobile.serviceCurrencyInvalid"
   | "mobile.serviceBufferInvalid"
@@ -1349,7 +1362,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBooking": "Перенести",
     "mobile.editBooking": "Изменить запись",
     "mobile.editBookingDescription":
-      "Поменяйте услуги, цены и скидки. Время начала и клиент останутся прежними.",
+      "Поменяйте услуги, их длительность, цены и скидки. Время начала и клиент останутся прежними.",
     "mobile.editBookingSave": "Сохранить изменения",
     "mobile.editBookingSaved": "Запись изменена",
     "mobile.editBookingFailed":
@@ -1376,6 +1389,18 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBookingFailed":
       "Не удалось перенести запись. Выберите другое время и попробуйте снова.",
     "mobile.bookingRescheduled": "Запись перенесена",
+    "mobile.deleteBooking": "Удалить запись",
+    "mobile.bookingDeleted": "Запись удалена",
+    "mobile.deleteBookingConfirmDescription":
+      "Запись исчезнет из календаря и истории клиента. Вернуть её будет нельзя.",
+    "mobile.cancelFinishedConfirmDescription":
+      "Визит останется в истории клиента как отменённый. Сообщение клиенту не отправится.",
+    "mobile.paymentCancelledWithVisit":
+      "Оплата {amount} отменится и уйдёт из финансов. Если она отправлена в EET, туда уйдёт и отмена.",
+    "mobile.movePaidPrompt":
+      "Визит уже оплачен. При переносе на {time} он снова станет предстоящим, а оплата отменится. Перенести?",
+    "mobile.rescheduleFinishedDescription":
+      "Выберите правильное время визита. Если перенести его на будущее, он снова станет предстоящим.",
     "mobile.cancelBookingConfirmDescription":
       "Вы уверены, что хотите отменить эту запись?",
     "mobile.completeBooking": "Визит состоялся",
@@ -1944,8 +1969,16 @@ const messages: Record<SupportedLocale, Messages> = {
       "Услуга исчезнет из новых записей, но старые записи сохранятся.",
     "mobile.serviceLoadFailed": "Не удалось загрузить услуги.",
     "mobile.serviceNameInvalid": "Введите название до 120 символов.",
+    "mobile.durationNoTime": "Не занимает времени · 0 мин",
+    "mobile.visitDuration": "Длительность",
+    "mobile.visitDurationHint": "Изменить длительность только для этой записи",
+    "mobile.visitDurationRequired":
+      "Выбранные услуги не занимают времени. Укажите длительность хотя бы одной из них.",
+    "mobile.visitDurationConflictConfirm":
+      "С новой длительностью запись пересечётся с другой или выйдет за рабочие часы. Всё равно сохранить?",
+    "booking.addTimedService": "Добавьте основную услугу, чтобы выбрать время",
     "mobile.serviceDurationInvalid":
-      "Длительность должна быть от 1 до 1440 минут.",
+      "Длительность должна быть от 0 до 1440 минут.",
     "mobile.servicePriceInvalid": "Цена должна быть числом от 0 до 1 000 000.",
     "mobile.serviceCurrencyInvalid": "Используйте код валюты из 3 букв.",
     "mobile.serviceBufferInvalid":
@@ -2481,7 +2514,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBooking": "Přesunout",
     "mobile.editBooking": "Upravit rezervaci",
     "mobile.editBookingDescription":
-      "Změňte služby, ceny a slevy. Začátek a klient zůstanou stejné.",
+      "Změňte služby, jejich délku, ceny a slevy. Začátek a klient zůstanou stejné.",
     "mobile.editBookingSave": "Uložit změny",
     "mobile.editBookingSaved": "Rezervace upravena",
     "mobile.editBookingFailed":
@@ -2509,6 +2542,18 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBookingFailed":
       "Rezervaci se nepodařilo přesunout. Vyberte jiný čas a zkuste to znovu.",
     "mobile.bookingRescheduled": "Rezervace byla přesunuta",
+    "mobile.deleteBooking": "Smazat rezervaci",
+    "mobile.bookingDeleted": "Rezervace byla smazána",
+    "mobile.deleteBookingConfirmDescription":
+      "Rezervace zmizí z kalendáře i z historie klienta. Nepůjde ji obnovit.",
+    "mobile.cancelFinishedConfirmDescription":
+      "Návštěva zůstane v historii klienta jako zrušená. Klientovi se nic neodešle.",
+    "mobile.paymentCancelledWithVisit":
+      "Platba {amount} se zruší a zmizí z financí. Pokud byla odeslána do EET, odešle se tam i storno.",
+    "mobile.movePaidPrompt":
+      "Návštěva je už zaplacená. Přesunem na {time} se znovu stane nadcházející a platba se zruší. Přesunout?",
+    "mobile.rescheduleFinishedDescription":
+      "Vyberte správný čas návštěvy. Když ji přesunete do budoucna, stane se znovu nadcházející.",
     "mobile.cancelBookingConfirmDescription":
       "Opravdu chcete tuto rezervaci zrušit?",
     "mobile.completeBooking": "Návštěva proběhla",
@@ -3074,7 +3119,15 @@ const messages: Record<SupportedLocale, Messages> = {
       "Služba zmizí z nových rezervací, ale staré rezervace zůstanou.",
     "mobile.serviceLoadFailed": "Nepodařilo se načíst služby.",
     "mobile.serviceNameInvalid": "Zadejte název do 120 znaků.",
-    "mobile.serviceDurationInvalid": "Délka musí být mezi 1 a 1440 minutami.",
+    "mobile.durationNoTime": "Nezabere čas · 0 min",
+    "mobile.visitDuration": "Délka",
+    "mobile.visitDurationHint": "Změnit délku jen pro tuto rezervaci",
+    "mobile.visitDurationRequired":
+      "Vybrané služby nezaberou žádný čas. Nastavte délku alespoň jedné z nich.",
+    "mobile.visitDurationConflictConfirm":
+      "S novou délkou se rezervace překryje s jinou nebo přesáhne pracovní dobu. Přesto uložit?",
+    "booking.addTimedService": "Pro výběr času přidejte hlavní službu",
+    "mobile.serviceDurationInvalid": "Délka musí být mezi 0 a 1440 minutami.",
     "mobile.servicePriceInvalid": "Cena musí být číslo od 0 do 1 000 000.",
     "mobile.serviceCurrencyInvalid": "Použijte třípísmenný kód měny.",
     "mobile.serviceBufferInvalid":
@@ -3611,7 +3664,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBooking": "Reschedule",
     "mobile.editBooking": "Edit booking",
     "mobile.editBookingDescription":
-      "Change the services, prices and discounts. The start time and client stay the same.",
+      "Change the services, their duration, prices and discounts. The start time and client stay the same.",
     "mobile.editBookingSave": "Save changes",
     "mobile.editBookingSaved": "Booking updated",
     "mobile.editBookingFailed":
@@ -3639,6 +3692,18 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBookingFailed":
       "Could not move the booking. Choose another time and try again.",
     "mobile.bookingRescheduled": "Booking moved",
+    "mobile.deleteBooking": "Delete booking",
+    "mobile.bookingDeleted": "Booking deleted",
+    "mobile.deleteBookingConfirmDescription":
+      "The booking disappears from the calendar and the client's history. This cannot be undone.",
+    "mobile.cancelFinishedConfirmDescription":
+      "The visit stays in the client's history as cancelled. The client gets no message.",
+    "mobile.paymentCancelledWithVisit":
+      "The payment of {amount} is cancelled and leaves your finances. If it was sent to EET, the cancellation is sent there too.",
+    "mobile.movePaidPrompt":
+      "This visit is already paid. Moving it to {time} makes it upcoming again and cancels the payment. Move it?",
+    "mobile.rescheduleFinishedDescription":
+      "Choose the correct time of the visit. If you move it to the future, it becomes upcoming again.",
     "mobile.cancelBookingConfirmDescription":
       "Are you sure you want to cancel this appointment?",
     "mobile.completeBooking": "Visit done",
@@ -4207,8 +4272,16 @@ const messages: Record<SupportedLocale, Messages> = {
       "The service will disappear from new bookings, but existing bookings will remain.",
     "mobile.serviceLoadFailed": "Services could not be loaded.",
     "mobile.serviceNameInvalid": "Enter a name up to 120 characters.",
+    "mobile.durationNoTime": "Takes no time · 0 min",
+    "mobile.visitDuration": "Duration",
+    "mobile.visitDurationHint": "Change the duration for this booking only",
+    "mobile.visitDurationRequired":
+      "The chosen services take no time. Set a duration for at least one of them.",
+    "mobile.visitDurationConflictConfirm":
+      "With the new duration the booking overlaps another one or runs past working hours. Save anyway?",
+    "booking.addTimedService": "Add a main service to choose a time",
     "mobile.serviceDurationInvalid":
-      "Duration must be between 1 and 1440 minutes.",
+      "Duration must be between 0 and 1440 minutes.",
     "mobile.servicePriceInvalid":
       "Price must be a number between 0 and 1,000,000.",
     "mobile.serviceCurrencyInvalid": "Use a three-letter currency code.",

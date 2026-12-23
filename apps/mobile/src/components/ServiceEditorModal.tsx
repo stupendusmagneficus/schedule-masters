@@ -277,6 +277,7 @@ export function ServiceEditorModal({
             <View style={styles.row}>
               <View style={styles.rowField}>
                 <DurationPickerField
+                  allowZero
                   error={validationError === "durationMinutes"}
                   label={t("mobile.serviceDuration")}
                   locale={locale}
@@ -286,6 +287,7 @@ export function ServiceEditorModal({
                       draft.bookingIntervalMinutes &&
                         draft.bookingIntervalMinutes ===
                           draft.durationMinutes &&
+                        Number(durationMinutes) >= 5 &&
                         Number(durationMinutes) % 5 === 0 &&
                         Number(durationMinutes) <= 420
                         ? {
@@ -622,7 +624,7 @@ const styles = StyleSheet.create({
     ...typography.input,
     backgroundColor: colors.surface,
     borderColor: colors.border,
-    borderRadius: radii.control,
+    borderRadius: radii.field,
     borderWidth: StyleSheet.hairlineWidth,
     color: colors.primaryText,
     height: 48,
@@ -637,7 +639,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   multilineInput: {
-    borderRadius: radii.surface,
+    borderRadius: radii.field,
     height: undefined,
     lineHeight: typography.body.lineHeight,
     minHeight: 96,
