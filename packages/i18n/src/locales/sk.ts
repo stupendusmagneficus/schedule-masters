@@ -781,9 +781,13 @@ export const slovakMessages: Messages = {
     "Večerná pripomienka návštev bez označenia",
   "mobile.paymentReceived": "Prijatá suma za rezerváciu",
   "mobile.visitDiscount": "Zľava",
-  "mobile.visitDiscountPercent": "Zľava v percentách",
-  "mobile.visitDiscountAmount": "Zľava v sume",
-  "mobile.visitDiscountInvalid": "Zľava: 0 až 100 % alebo najviac cena",
+  "mobile.tip": "Prepitné",
+  "mobile.tipInvalid": "Prepitné: suma od 0",
+  "mobile.checkoutToPay": "Na úhradu",
+  "mobile.checkoutWithoutDiscount": "Bez zľavy",
+  "mobile.checkoutPaidEarlier": "Prijaté skôr",
+  "mobile.checkoutAutomaticTip":
+    "O {amount} viac než spolu: rozdiel bude prepitné.",
   "mobile.paymentAmountHint": "Cena služby",
   "mobile.paymentAmountInvalid":
     "Zadajte sumu od 0 do 99 999 999,99 (najviac 2 desatinné miesta).",

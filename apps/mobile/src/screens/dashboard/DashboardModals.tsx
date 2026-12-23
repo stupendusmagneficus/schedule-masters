@@ -13,7 +13,6 @@ import {
   AppointmentDetailsModal,
   type DurationsChangeResult,
 } from "../../components/AppointmentDetailsModal";
-import type { VisitSettlement } from "../../components/AppointmentPaymentSection";
 import { BookingRequestsModal } from "../../components/BookingRequestsModal";
 import { EditAppointmentServicesModal } from "../../components/EditAppointmentServicesModal";
 import { FreeSlotsModal } from "../../components/FreeSlotsModal";
@@ -43,11 +42,13 @@ import { buildCustomerPhoneUrl } from "../../features/customers/customerContact"
 import type { CustomerProfile } from "../../features/customers/customerDirectory";
 import { useCustomerPhone } from "../../features/customers/useCustomerPhone";
 import {
+  checkoutMasterAppointment,
   listMasterAppointmentPayments,
   type PaymentChange,
-  settleMasterAppointment,
+  type SelectablePaymentMethod,
   voidMasterAppointmentPayment,
 } from "../../features/finance/appointmentPayments";
+import type { VisitCheckout } from "../../features/finance/checkout";
 import { setAppointmentsLocation } from "../../features/locations/workspaceLocations";
 import { AppointmentEmailStatusPanel } from "../../features/notifications/AppointmentEmailStatusPanel";
 import type { useWaitingList } from "../../features/waitingList/useWaitingList";
@@ -500,6 +501,7 @@ export const DashboardModals = forwardRef<
             list_price_amount: change.listPriceAmount,
             paid_amount: change.paidAmount,
             price_amount: change.priceAmount,
+            service_name: change.serviceName,
             status: status ?? current.status,
           }
         : current,
@@ -509,14 +511,16 @@ export const DashboardModals = forwardRef<
   }
 
   async function settleAppointment(
-    settlement: VisitSettlement,
+    checkout: VisitCheckout,
+    method: SelectablePaymentMethod | null,
   ): Promise<PaymentChange | null> {
     if (!client || !selectedAppointment) return null;
     try {
-      const change = await settleMasterAppointment(
+      const change = await checkoutMasterAppointment(
         client,
         selectedAppointment.id,
-        settlement,
+        checkout,
+        method,
       );
       // Settling also completes the visit.
       applyPaymentChange(selectedAppointment.id, change, "completed");
@@ -817,6 +821,7 @@ export const DashboardModals = forwardRef<
         onStatusChange={updateAppointmentStatus}
         onLoadPayments={client ? loadAppointmentPayments : undefined}
         onSettle={settleAppointment}
+        services={bookingServices}
         onPaymentVoid={voidAppointmentPayment}
         onLoadServiceLines={
           client && selectedAppointment
