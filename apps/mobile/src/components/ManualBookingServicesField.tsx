@@ -206,7 +206,7 @@ export function ManualBookingServicesField({
                           )}
                           accessibilityLabel={`${t("mobile.manualBookingServicePrice")}: ${formatCurrency(price.price, locale, service.currency)}`}
                           accessibilityRole="button"
-                          hitSlop={{ bottom: 10, left: 8, right: 8, top: 10 }}
+                          hitSlop={{ bottom: 8, left: 8, right: 8, top: 0 }}
                           onPress={() => setEditingKey(line.key)}
                           style={styles.priceButton}
                         >
@@ -691,6 +691,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 6,
+    minHeight: 32,
   },
   priceText: { ...typography.caption, color: colors.accent, fontWeight: "700" },
   rowActions: { alignItems: "center", flexDirection: "row", gap: 0 },

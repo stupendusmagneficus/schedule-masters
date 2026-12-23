@@ -392,7 +392,7 @@ export const ukrainianMessages: Messages = {
   "mobile.rescheduleBooking": "Перенести",
   "mobile.editBooking": "Змінити запис",
   "mobile.editBookingDescription":
-    "Змініть послуги, ціни та знижки. Час початку й клієнт залишаться.",
+    "Змініть послуги, їхню тривалість, ціни та знижки. Час початку й клієнт залишаться.",
   "mobile.editBookingSave": "Зберегти зміни",
   "mobile.editBookingSaved": "Запис змінено",
   "mobile.editBookingFailed": "Не вдалося змінити запис. Спробуйте ще раз.",

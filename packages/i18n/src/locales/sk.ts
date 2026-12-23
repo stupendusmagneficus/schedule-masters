@@ -395,7 +395,7 @@ export const slovakMessages: Messages = {
   "mobile.rescheduleBooking": "Presunúť",
   "mobile.editBooking": "Upraviť rezerváciu",
   "mobile.editBookingDescription":
-    "Zmeňte služby, ceny a zľavy. Začiatok a klient zostanú rovnaké.",
+    "Zmeňte služby, ich trvanie, ceny a zľavy. Začiatok a klient zostanú rovnaké.",
   "mobile.editBookingSave": "Uložiť zmeny",
   "mobile.editBookingSaved": "Rezervácia upravená",
   "mobile.editBookingFailed":

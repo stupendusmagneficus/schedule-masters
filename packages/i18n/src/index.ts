@@ -1359,7 +1359,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBooking": "Перенести",
     "mobile.editBooking": "Изменить запись",
     "mobile.editBookingDescription":
-      "Поменяйте услуги, цены и скидки. Время начала и клиент останутся прежними.",
+      "Поменяйте услуги, их длительность, цены и скидки. Время начала и клиент останутся прежними.",
     "mobile.editBookingSave": "Сохранить изменения",
     "mobile.editBookingSaved": "Запись изменена",
     "mobile.editBookingFailed":
@@ -2507,7 +2507,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBooking": "Přesunout",
     "mobile.editBooking": "Upravit rezervaci",
     "mobile.editBookingDescription":
-      "Změňte služby, ceny a slevy. Začátek a klient zůstanou stejné.",
+      "Změňte služby, jejich délku, ceny a slevy. Začátek a klient zůstanou stejné.",
     "mobile.editBookingSave": "Uložit změny",
     "mobile.editBookingSaved": "Rezervace upravena",
     "mobile.editBookingFailed":
@@ -3653,7 +3653,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBooking": "Reschedule",
     "mobile.editBooking": "Edit booking",
     "mobile.editBookingDescription":
-      "Change the services, prices and discounts. The start time and client stay the same.",
+      "Change the services, their duration, prices and discounts. The start time and client stay the same.",
     "mobile.editBookingSave": "Save changes",
     "mobile.editBookingSaved": "Booking updated",
     "mobile.editBookingFailed":

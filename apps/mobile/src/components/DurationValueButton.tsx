@@ -48,10 +48,11 @@ export function DurationValueButton({
         accessibilityRole="button"
         accessibilityState={{ disabled }}
         disabled={disabled}
-        hitSlop={{ bottom: 10, left: 8, right: 8, top: 10 }}
+        hitSlop={{ bottom: compact ? 0 : 10, left: 8, right: 8, top: 10 }}
         onPress={() => setOpen(true)}
         style={({ pressed }) => [
           styles.button,
+          compact && styles.compact,
           (pressed || disabled) && styles.dimmed,
         ]}
       >
@@ -86,6 +87,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 6,
   },
+  // The price sits right below: a taller row keeps the two taps apart.
+  compact: { alignSelf: "flex-start", minHeight: 32 },
   dimmed: { opacity: 0.6 },
   value: { ...typography.body, color: colors.accent, fontWeight: "600" },
   valueCompact: { ...typography.caption, fontWeight: "700" },
