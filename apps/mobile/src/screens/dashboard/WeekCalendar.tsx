@@ -28,6 +28,7 @@ import {
   type EventLane,
   getEventLanes,
   getLaneFrame,
+  inDrawingOrder,
 } from "../../features/calendar/overlapLanes";
 import type {
   WeekCalendarDay,
@@ -286,7 +287,7 @@ export function WeekCalendar({
                     />
                   </View>
                 ))}
-                {day.events.map((event) =>
+                {inDrawingOrder(day.events, lanes).map((event) =>
                   canDrag &&
                   onMoveAppointment &&
                   event.appointment &&
