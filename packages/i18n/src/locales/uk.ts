@@ -765,9 +765,13 @@ export const ukrainianMessages: Messages = {
     "Вечірнє нагадування про візити без позначки",
   "mobile.paymentReceived": "Отримано за запис",
   "mobile.visitDiscount": "Знижка",
-  "mobile.visitDiscountPercent": "Знижка у відсотках",
-  "mobile.visitDiscountAmount": "Знижка сумою",
-  "mobile.visitDiscountInvalid": "Знижка: від 0 до 100 % або не більше ціни",
+  "mobile.tip": "Чайові",
+  "mobile.tipInvalid": "Чайові: сума не менше 0",
+  "mobile.checkoutToPay": "До сплати",
+  "mobile.checkoutWithoutDiscount": "Без знижки",
+  "mobile.checkoutPaidEarlier": "Отримано раніше",
+  "mobile.checkoutAutomaticTip":
+    "Більше за підсумок на {amount}: різниця стане чайовими.",
   "mobile.paymentAmountHint": "Ціна послуги",
   "mobile.paymentAmountInvalid":
     "Введіть суму від 0 до 99 999 999,99 (не більше 2 знаків після коми).",

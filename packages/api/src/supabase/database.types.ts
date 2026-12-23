@@ -149,6 +149,7 @@ export type Database = {
           id: string
           method: Database["public"]["Enums"]["payment_method"]
           paid_at: string
+          tip_amount: number
           voids_payment_id: string | null
           workspace_id: string
         }
@@ -161,6 +162,7 @@ export type Database = {
           id?: string
           method: Database["public"]["Enums"]["payment_method"]
           paid_at?: string
+          tip_amount?: number
           voids_payment_id?: string | null
           workspace_id: string
         }
@@ -173,6 +175,7 @@ export type Database = {
           id?: string
           method?: Database["public"]["Enums"]["payment_method"]
           paid_at?: string
+          tip_amount?: number
           voids_payment_id?: string | null
           workspace_id?: string
         }
@@ -1697,6 +1700,16 @@ export type Database = {
         Returns: Json
       }
       check_public_booking_request: { Args: never; Returns: undefined }
+      checkout_master_appointment: {
+        Args: {
+          p_amount: number
+          p_appointment_id: string
+          p_lines: Json
+          p_method?: Database["public"]["Enums"]["payment_method"]
+          p_tip_amount?: number
+        }
+        Returns: Json
+      }
       claim_booking_decision_emails: {
         Args: { p_batch_size?: number }
         Returns: {

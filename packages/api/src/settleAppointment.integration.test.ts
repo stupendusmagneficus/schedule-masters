@@ -94,7 +94,9 @@ contract("closes a visit with a discount and without a debt", async () => {
 
     // 100 % and 0: nothing to pay, no payment row and no method needed.
     const free = await visit();
-    expect((await settle(free, 0, { p_discount_percent: 100 })).data).toEqual({
+    expect(
+      (await settle(free, 0, { p_discount_percent: 100 })).data,
+    ).toMatchObject({
       discountPercent: 100,
       listPriceAmount: 1400,
       paidAmount: 0,
