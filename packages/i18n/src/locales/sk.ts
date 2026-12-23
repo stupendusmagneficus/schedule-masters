@@ -662,6 +662,10 @@ export const slovakMessages: Messages = {
   "mobile.manualBookingDate": "Dátum *",
   "mobile.manualBookingTime": "Voľný čas *",
   "mobile.manualBookingNoSlots": "V tento deň nie sú voľné termíny.",
+  "mobile.closedDayTitle": "Deň je zatvorený",
+  "mobile.closedDayDescription":
+    "{date} nepracujete. Otvorí sa len tento dátum, a to aj pre online rezervácie.",
+  "mobile.closedDayOpen": "Otvoriť deň",
   "mobile.slotsShowAllTimes": "Iný čas · po 15 min",
   "mobile.slotsShowGridTimes": "Len časy online rezervácie",
   "mobile.slotsGridHint":

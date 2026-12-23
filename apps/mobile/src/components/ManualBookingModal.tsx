@@ -51,6 +51,7 @@ import {
   previousManualBookingStep,
 } from "../features/appointments/manualBookingFlow";
 import type { MasterSlotOption } from "../features/appointments/slotOptions";
+import { useClosedDay } from "../features/availability/useClosedDay";
 import {
   type CustomerProfile,
   listCustomerDirectory,
@@ -62,6 +63,7 @@ import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import type { Service, Workspace } from "../types";
 import { ActionButton } from "./ActionButton";
+import { ClosedDayNotice } from "./ClosedDayNotice";
 import { DateTimePickerField } from "./DateTimePickerField";
 import { FullscreenModal } from "./FullscreenModal";
 import { LocationPickerField } from "./LocationPickerField";
@@ -76,6 +78,8 @@ type ManualBookingModalProps = {
   readonly locale: SupportedLocale;
   readonly onClose: () => void;
   readonly onCreated: (appointmentId: string) => Promise<void>;
+  /** A closed day got working hours from inside this form. */
+  readonly onDayOpened: () => void;
   readonly initialServiceId?: string;
   readonly initialCustomer?: Pick<
     CustomerProfile,
@@ -98,6 +102,7 @@ export function ManualBookingModal({
   initialCustomer,
   onClose,
   onCreated,
+  onDayOpened,
   initialServiceId,
   services,
   t,
@@ -165,6 +170,14 @@ export function ManualBookingModal({
     [serviceIdsKey],
   );
   const initialSlotResolved = useRef(false);
+  const closedDay = useClosedDay({
+    client,
+    date: draft.date,
+    enabled: visible,
+    onOpened: onDayOpened,
+    rules: workspace.availabilityRules,
+    workspaceId: workspace.id,
+  });
   const recurrenceCount =
     recurrenceEndMode === "count"
       ? Math.max(2, Math.min(24, Number(recurrenceOccurrenceCount) || 4))
@@ -399,6 +412,7 @@ export function ManualBookingModal({
     workspace.id,
   ]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: openedVersion re-runs the query once a closed day gets working hours.
   useEffect(() => {
     if (!visible || !serviceIdsForAvailability.length || !draft.date) return;
     let active = true;
@@ -436,6 +450,7 @@ export function ManualBookingModal({
     };
   }, [
     client,
+    closedDay.openedVersion,
     draft.date,
     initialStartsAt,
     serviceIdsForAvailability,
@@ -592,6 +607,11 @@ export function ManualBookingModal({
     selectedLines.map(({ price }) => price.price),
     discount.valid ? discount.percent : null,
   );
+  // Extra hours outside the schedule may still offer times on a day off.
+  // Without a service the slot state is left over from an earlier query.
+  const isDayClosed =
+    closedDay.isClosed &&
+    (!draft.lines.length || (!isLoadingSlots && !slots.length));
   const errorMessage = validationError
     ? validationMessage(
         validationError === "name" && isExistingCustomer
@@ -599,7 +619,11 @@ export function ManualBookingModal({
           : validationError,
         t,
       )
-    : error;
+    : isDayClosed && step === "time" && !closedDay.hasValidHours
+      ? t("mobile.calendarDayInvalidHours")
+      : isDayClosed && step === "time" && closedDay.hasError
+        ? t("mobile.calendarDaySaveFailed")
+        : error;
   const stepLabelKeys: Record<ManualBookingStep, MessageKey> = {
     customer: "mobile.manualBookingStepCustomer",
     review: "mobile.manualBookingStepReview",
@@ -623,7 +647,16 @@ export function ManualBookingModal({
               {errorMessage}
             </Text>
           ) : null}
-          {step === "time" ? (
+          {step === "time" && isDayClosed ? (
+            <ActionButton
+              disabled={!closedDay.hasValidHours}
+              label={t("mobile.closedDayOpen")}
+              loading={closedDay.isSaving}
+              loadingLabel={t("common.loading")}
+              onPress={() => void closedDay.open()}
+              variant="primary"
+            />
+          ) : step === "time" ? (
             <ActionButton
               disabled={
                 isLoadingSlots ||
@@ -705,7 +738,9 @@ export function ManualBookingModal({
 
           {step === "time" ? (
             <TimeStep
+              closedDay={closedDay}
               draft={draft}
+              isDayClosed={isDayClosed}
               isLastServiceSuggested={isLastServiceSuggested}
               isLoadingSlots={isLoadingSlots}
               locale={locale}
@@ -941,7 +976,9 @@ export function ManualBookingModal({
 }
 
 function TimeStep({
+  closedDay,
   draft,
+  isDayClosed,
   isLastServiceSuggested,
   isLoadingSlots,
   locale,
@@ -955,7 +992,9 @@ function TimeStep({
   t,
   workspace,
 }: {
+  readonly closedDay: ReturnType<typeof useClosedDay>;
   readonly draft: ManualBookingDraft;
+  readonly isDayClosed: boolean;
   readonly isLastServiceSuggested: boolean;
   readonly isLoadingSlots: boolean;
   readonly locale: SupportedLocale;
@@ -1005,10 +1044,21 @@ function TimeStep({
       </View>
 
       <View style={styles.field}>
-        <Text style={styles.sectionTitle}>{t("mobile.manualBookingTime")}</Text>
-        {draft.lines.length ? (
+        {isDayClosed ? null : (
+          <Text style={styles.sectionTitle}>
+            {t("mobile.manualBookingTime")}
+          </Text>
+        )}
+        {isDayClosed ? (
+          <ClosedDayNotice
+            closedDay={closedDay}
+            date={draft.date}
+            locale={locale}
+            t={t}
+          />
+        ) : draft.lines.length ? (
           <SlotGrid
-            isLoading={isLoadingSlots}
+            isLoading={isLoadingSlots || closedDay.isLoading}
             locale={locale}
             onSelect={onSelectSlot}
             selectedStartsAt={draft.startsAt}
