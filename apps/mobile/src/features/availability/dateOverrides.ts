@@ -121,6 +121,40 @@ export function getEffectiveAvailability(
     : { isClosed: true, startLocalTime: null, endLocalTime: null };
 }
 
+const fallbackWorkingHours = { endLocalTime: "17:00", startLocalTime: "09:00" };
+
+/**
+ * Hours suggested when the master opens a closed day: that weekday's own
+ * hours, otherwise the hours most of the working days have.
+ */
+export function getSuggestedOpeningHours(
+  date: string,
+  rules: readonly WorkspaceAvailabilityRule[],
+): { readonly endLocalTime: string; readonly startLocalTime: string } {
+  const toHours = (rule: WorkspaceAvailabilityRule) => ({
+    endLocalTime: rule.endLocalTime.slice(0, 5),
+    startLocalTime: rule.startLocalTime.slice(0, 5),
+  });
+  const dayOfWeek = getIsoDayOfWeek(date);
+  const ownRule = rules.find((rule) => rule.dayOfWeek === dayOfWeek);
+  if (ownRule) return toHours(ownRule);
+
+  let suggested = fallbackWorkingHours;
+  let suggestedCount = 0;
+  for (const rule of rules) {
+    const count = rules.filter(
+      (other) =>
+        other.startLocalTime === rule.startLocalTime &&
+        other.endLocalTime === rule.endLocalTime,
+    ).length;
+    if (count > suggestedCount) {
+      suggested = toHours(rule);
+      suggestedCount = count;
+    }
+  }
+  return suggested;
+}
+
 export function findAvailabilityConflicts(
   appointments: readonly MasterAppointment[],
   draft: AvailabilityOverrideDraft & { readonly timezone: string },

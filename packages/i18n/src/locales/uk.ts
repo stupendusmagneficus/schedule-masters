@@ -687,6 +687,10 @@ export const ukrainianMessages: Messages = {
   "mobile.manualBookingDate": "Дата *",
   "mobile.manualBookingTime": "Вільний час *",
   "mobile.manualBookingNoSlots": "На цю дату немає вільного часу.",
+  "mobile.closedDayTitle": "День закрито",
+  "mobile.closedDayDescription":
+    "{date} — вихідний день. Відкриється лише ця дата, зокрема для онлайн-запису.",
+  "mobile.closedDayOpen": "Відкрити день",
   "mobile.slotsShowAllTimes": "Інший час · кожні 15 хв",
   "mobile.slotsShowGridTimes": "Лише час онлайн-запису",
   "mobile.slotsGridHint":

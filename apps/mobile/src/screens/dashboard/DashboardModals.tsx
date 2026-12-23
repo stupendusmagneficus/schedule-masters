@@ -770,6 +770,7 @@ export const DashboardModals = forwardRef<
               source: "master_created",
             });
           }}
+          onDayOpened={() => void calendar.reload()}
           services={bookingServices}
           t={t}
           visible={isManualBookingVisible}

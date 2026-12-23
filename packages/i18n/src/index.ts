@@ -573,6 +573,9 @@ export type MessageKey =
   | "mobile.manualBookingDate"
   | "mobile.manualBookingTime"
   | "mobile.manualBookingNoSlots"
+  | "mobile.closedDayTitle"
+  | "mobile.closedDayDescription"
+  | "mobile.closedDayOpen"
   | "mobile.slotsShowAllTimes"
   | "mobile.slotsShowGridTimes"
   | "mobile.slotsGridHint"
@@ -1673,6 +1676,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingDate": "Дата *",
     "mobile.manualBookingTime": "Свободное время *",
     "mobile.manualBookingNoSlots": "На эту дату нет свободных окон.",
+    "mobile.closedDayTitle": "День закрыт",
+    "mobile.closedDayDescription":
+      "{date} — нерабочий день. Откроется только эта дата, в том числе для онлайн-записи.",
+    "mobile.closedDayOpen": "Открыть день",
     "mobile.slotsShowAllTimes": "Другое время · каждые 15 мин",
     "mobile.slotsShowGridTimes": "Только время онлайн-записи",
     "mobile.slotsGridHint":
@@ -2841,6 +2848,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingDate": "Datum *",
     "mobile.manualBookingTime": "Volný termín *",
     "mobile.manualBookingNoSlots": "Pro toto datum nejsou volné termíny.",
+    "mobile.closedDayTitle": "Den je zavřený",
+    "mobile.closedDayDescription":
+      "{date} nepracujete. Otevře se jen toto datum, a to i pro online rezervace.",
+    "mobile.closedDayOpen": "Otevřít den",
     "mobile.slotsShowAllTimes": "Jiný čas · po 15 min",
     "mobile.slotsShowGridTimes": "Jen časy online rezervace",
     "mobile.slotsGridHint":
@@ -4009,6 +4020,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingDate": "Date *",
     "mobile.manualBookingTime": "Available time *",
     "mobile.manualBookingNoSlots": "There are no available times on this date.",
+    "mobile.closedDayTitle": "This day is closed",
+    "mobile.closedDayDescription":
+      "{date} is a day off. Only this date will open, including for online booking.",
+    "mobile.closedDayOpen": "Open the day",
     "mobile.slotsShowAllTimes": "Other time · every 15 min",
     "mobile.slotsShowGridTimes": "Online booking times only",
     "mobile.slotsGridHint":
