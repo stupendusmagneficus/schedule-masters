@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { Service } from "../../types";
 import {
-  toAppointmentServicesDraft,
+  toBookingLines,
   updateAppointmentServices,
 } from "./editAppointmentServices";
 import { RescheduleConflictError } from "./rescheduleAppointment";
@@ -21,50 +21,36 @@ const service = (id: string, price: number): Service => ({
   sort_order: 0,
 });
 
-describe("toAppointmentServicesDraft", () => {
+describe("toBookingLines", () => {
   const services = [service("manicure", 1000), service("design", 300)];
+  const toLines = (lines: Parameters<typeof toBookingLines>[0]) =>
+    toBookingLines(lines, services).map(({ price, serviceId }) => ({
+      price,
+      serviceId,
+    }));
 
-  it("keeps the visit order, repeats and custom line prices", () => {
+  it("keeps the order and a separate price for each repeat", () => {
     expect(
-      toAppointmentServicesDraft(
-        [
-          { listPriceAmount: null, priceAmount: 1000, serviceId: "manicure" },
-          { listPriceAmount: null, priceAmount: 250, serviceId: "design" },
-          { listPriceAmount: null, priceAmount: 1000, serviceId: "manicure" },
-        ],
-        services,
-      ),
-    ).toEqual({
-      listPrices: {},
-      priceOverrides: { design: 250 },
-      serviceIds: ["manicure", "design", "manicure"],
-    });
-  });
-
-  it("keeps the price before a line discount", () => {
-    expect(
-      toAppointmentServicesDraft(
-        [{ listPriceAmount: 1000, priceAmount: 500, serviceId: "manicure" }],
-        services,
-      ),
-    ).toEqual({
-      listPrices: { manicure: 1000 },
-      priceOverrides: { manicure: 500 },
-      serviceIds: ["manicure"],
-    });
+      toLines([
+        { listPriceAmount: null, priceAmount: 1000, serviceId: "manicure" },
+        { listPriceAmount: null, priceAmount: 250, serviceId: "design" },
+        { listPriceAmount: 1000, priceAmount: 500, serviceId: "manicure" },
+      ]),
+    ).toEqual([
+      { price: { listPrice: 1000, price: 1000 }, serviceId: "manicure" },
+      { price: { listPrice: 250, price: 250 }, serviceId: "design" },
+      { price: { listPrice: 1000, price: 500 }, serviceId: "manicure" },
+    ]);
   });
 
   it("drops lines of services that are no longer offered", () => {
     expect(
-      toAppointmentServicesDraft(
-        [
-          { listPriceAmount: null, priceAmount: 500, serviceId: null },
-          { listPriceAmount: null, priceAmount: 500, serviceId: "archived" },
-          { listPriceAmount: null, priceAmount: 300, serviceId: "design" },
-        ],
-        services,
-      ),
-    ).toEqual({ listPrices: {}, priceOverrides: {}, serviceIds: ["design"] });
+      toLines([
+        { listPriceAmount: null, priceAmount: 500, serviceId: null },
+        { listPriceAmount: null, priceAmount: 500, serviceId: "archived" },
+        { listPriceAmount: null, priceAmount: 300, serviceId: "design" },
+      ]),
+    ).toEqual([{ price: { listPrice: 300, price: 300 }, serviceId: "design" }]);
   });
 });
 

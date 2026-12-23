@@ -2,6 +2,7 @@ import type { Database } from "@schedule-app/api";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 
+import { createBookingLine } from "./bookingLines";
 import {
   createIdempotencyKey,
   createMasterBooking,
@@ -15,12 +16,6 @@ import {
   shouldSearchManualBookingCustomers,
   validateManualBookingDraft,
 } from "./manualBooking";
-import {
-  countManualBookingService,
-  moveManualBookingService,
-  removeManualBookingServiceAt,
-  removeOneManualBookingService,
-} from "./manualBookingServices";
 
 const validDraft: ManualBookingDraft = {
   customerId: null,
@@ -30,9 +25,7 @@ const validDraft: ManualBookingDraft = {
   masterNote: "",
   name: "Anna",
   phone: "",
-  listPrices: {},
-  priceOverrides: {},
-  serviceIds: ["service-id"],
+  lines: [createBookingLine("service-id")],
   startsAt: "2030-01-03T08:30:00.000Z",
 };
 
@@ -101,7 +94,7 @@ describe("manual booking validation", () => {
   });
 
   it("requires at least one selected service", () => {
-    expect(validateManualBookingDraft({ ...validDraft, serviceIds: [] })).toBe(
+    expect(validateManualBookingDraft({ ...validDraft, lines: [] })).toBe(
       "services",
     );
   });
@@ -110,9 +103,8 @@ describe("manual booking validation", () => {
     expect(
       validateManualBookingDraft({
         ...validDraft,
-        serviceIds: Array.from(
-          { length: 21 },
-          (_, index) => `service-${index}`,
+        lines: Array.from({ length: 21 }, (_, index) =>
+          createBookingLine(`service-${index}`),
         ),
       }),
     ).toBe("serviceLimit");
@@ -186,51 +178,6 @@ describe("manual booking customer search", () => {
     expect(shouldSearchManualBookingCustomers("a")).toBe(false);
     expect(shouldSearchManualBookingCustomers("  ")).toBe(false);
     expect(shouldSearchManualBookingCustomers("an")).toBe(true);
-  });
-});
-
-describe("manual booking service order", () => {
-  it("moves a selected line without losing the remaining order", () => {
-    expect(moveManualBookingService(["a", "b", "c"], 2, -1)).toEqual([
-      "a",
-      "c",
-      "b",
-    ]);
-  });
-
-  it("moves one copy of a repeated service by its position", () => {
-    expect(moveManualBookingService(["a", "b", "a"], 2, -1)).toEqual([
-      "a",
-      "a",
-      "b",
-    ]);
-  });
-
-  it("keeps the order unchanged at its boundary or for an unknown line", () => {
-    expect(moveManualBookingService(["a", "b"], 0, -1)).toEqual(["a", "b"]);
-    expect(moveManualBookingService(["a", "b"], 5, 1)).toEqual(["a", "b"]);
-  });
-});
-
-describe("repeated services", () => {
-  it("removes only the line at the given position", () => {
-    expect(removeManualBookingServiceAt(["a", "b", "a"], 0)).toEqual([
-      "b",
-      "a",
-    ]);
-  });
-
-  it("removes the last copy of a service from the picker", () => {
-    expect(removeOneManualBookingService(["a", "b", "a"], "a")).toEqual([
-      "a",
-      "b",
-    ]);
-    expect(removeOneManualBookingService(["a"], "x")).toEqual(["a"]);
-  });
-
-  it("counts how many times a service is selected", () => {
-    expect(countManualBookingService(["a", "b", "a"], "a")).toBe(2);
-    expect(countManualBookingService(["a"], "b")).toBe(0);
   });
 });
 
@@ -348,7 +295,10 @@ describe("multi-service manual booking API", () => {
       .fn()
       .mockResolvedValue({ data: { id: "appointment-id" }, error: null });
     const client = { rpc } as unknown as SupabaseClient<Database>;
-    const draft = { ...validDraft, serviceIds: ["pedicure-id", "manicure-id"] };
+    const draft = {
+      ...validDraft,
+      lines: ["pedicure-id", "manicure-id"].map((id) => createBookingLine(id)),
+    };
 
     await createMasterBooking(
       client,
@@ -374,8 +324,11 @@ describe("multi-service manual booking API", () => {
     const draft = {
       ...validDraft,
       discountPercent: "10",
-      priceOverrides: { "manicure-id": 1000, "gone-id": 5 },
-      serviceIds: ["pedicure-id", "manicure-id"],
+      // The same service twice: only the second copy is cheaper.
+      lines: [
+        createBookingLine("manicure-id"),
+        createBookingLine("manicure-id", { listPrice: 1200, price: 1000 }),
+      ],
     };
 
     await createMasterBooking(client, "workspace-id", draft, catalog, "key");
@@ -384,7 +337,7 @@ describe("multi-service manual booking API", () => {
       "create_master_booking_with_services",
       expect.objectContaining({
         p_discount_percent: 10,
-        p_price_amounts: [900, 1000],
+        p_price_amounts: [1200, 1000],
       }),
     );
     const plain = rpc.mock.calls[0][1];
@@ -392,7 +345,7 @@ describe("multi-service manual booking API", () => {
     await createMasterBooking(client, "workspace-id", validDraft, catalog, "k");
     expect(rpc.mock.calls[0][1]).not.toHaveProperty("p_price_amounts", [1000]);
     expect(rpc.mock.calls[0][1].p_discount_percent).toBeUndefined();
-    expect(plain.p_price_amounts).toEqual([900, 1000]);
+    expect(plain.p_price_amounts).toEqual([1200, 1000]);
   });
 
   it("rejects an invalid discount", () => {

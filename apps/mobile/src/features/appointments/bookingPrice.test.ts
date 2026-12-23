@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildPriceAmounts,
   computeBookingPrice,
   formatDiscountPercent,
   getAppointmentDiscount,
   parseDiscountInput,
   parsePriceInput,
-  resolveLinePrice,
 } from "./bookingPrice";
 
 describe("computeBookingPrice", () => {
@@ -66,25 +64,6 @@ describe("parseDiscountInput", () => {
     for (const value of ["101", "-5", "7.5", "1e1", "abc"]) {
       expect(parseDiscountInput(value).valid, value).toBe(false);
     }
-  });
-});
-
-describe("price overrides", () => {
-  const services = [
-    { id: "a", price_amount: 1000 },
-    { id: "b", price_amount: 300 },
-  ];
-
-  it("falls back to the catalog price", () => {
-    expect(resolveLinePrice(services[0], { b: 1 })).toBe(1000);
-    expect(resolveLinePrice(services[1], { b: 1 })).toBe(1);
-  });
-
-  it("only sends a price list when something was overridden", () => {
-    expect(buildPriceAmounts(services, {})).toBeUndefined();
-    expect(buildPriceAmounts(services, { b: 250 })).toEqual([1000, 250]);
-    // An override of a service that is no longer selected is ignored.
-    expect(buildPriceAmounts([services[0]], { b: 250 })).toBeUndefined();
   });
 });
 

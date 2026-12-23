@@ -15,18 +15,17 @@ import {
   View,
 } from "react-native";
 import {
-  getLineDiscountPercent,
-  getLinePrice,
-  type LinePriceOverrides,
-  setLinePrice,
-} from "../features/appointments/linePrice";
+  type BookingLine,
+  countLinesOfService,
+  createBookingLine,
+  moveBookingLine,
+  removeBookingLine,
+  removeLastLineOfService,
+  resolveBookingLines,
+  setBookingLinePrice,
+} from "../features/appointments/bookingLines";
+import { getLineDiscountPercent } from "../features/appointments/linePrice";
 import { MANUAL_BOOKING_MAX_SERVICES } from "../features/appointments/manualBooking";
-import {
-  countManualBookingService,
-  moveManualBookingService,
-  removeManualBookingServiceAt,
-  removeOneManualBookingService,
-} from "../features/appointments/manualBookingServices";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import type { Service } from "../types";
@@ -37,40 +36,35 @@ import { ServiceLinePriceEditor } from "./ServiceLinePriceEditor";
 
 type ManualBookingServicesFieldProps = {
   readonly locale: SupportedLocale;
-  readonly onChange: (serviceIds: string[]) => void;
-  /** This booking's prices and discounts per service. */
-  readonly linePrices: LinePriceOverrides;
-  readonly onChangeLinePrices: (linePrices: LinePriceOverrides) => void;
+  readonly lines: readonly BookingLine[];
+  /** Services were added, removed or moved. */
+  readonly onChange: (lines: BookingLine[]) => void;
+  /** Only the price of a line changed. */
+  readonly onChangePrices: (lines: BookingLine[]) => void;
   /** Pass a stable function (a state setter). */
   readonly onPriceInvalidChange?: (invalid: boolean) => void;
   readonly services: readonly Service[];
-  readonly serviceIds: readonly string[];
   readonly t: (key: MessageKey) => string;
 };
 
 export function ManualBookingServicesField({
   locale,
+  lines,
   onChange,
-  linePrices,
-  onChangeLinePrices,
+  onChangePrices,
   onPriceInvalidChange,
   services,
-  serviceIds,
   t,
 }: ManualBookingServicesFieldProps) {
   const [isOpen, setOpen] = useState(false);
-  const [pendingServiceIds, setPendingServiceIds] = useState<string[]>([]);
+  const [pendingLines, setPendingLines] = useState<BookingLine[]>([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [limitReached, setLimitReached] = useState(false);
   const [currencyMismatch, setCurrencyMismatch] = useState(false);
-  // Position of the line whose price is being edited; a service can repeat.
-  const [editingPriceIndex, setEditingPriceIndex] = useState<number | null>(
-    null,
-  );
-  const selectedServices = serviceIds
-    .map((id) => services.find((service) => service.id === id))
-    .filter((service): service is Service => Boolean(service));
+  // The line whose price is being edited; a service can repeat.
+  const [editingKey, setEditingKey] = useState<string | null>(null);
+  const selectedLines = resolveBookingLines(lines, services);
   const categories = useMemo(
     () =>
       [
@@ -105,15 +99,15 @@ export function ManualBookingServicesField({
       return left.localeCompare(right, locale);
     });
   }, [filteredServices, locale, t]);
-  const totalDuration = selectedServices.reduce(
-    (total, service) => total + service.duration_minutes,
+  const totalDuration = selectedLines.reduce(
+    (total, { service }) => total + service.duration_minutes,
     0,
   );
-  const totalPrice = selectedServices.reduce(
-    (total, service) => total + getLinePrice(service, linePrices).price,
+  const totalPrice = selectedLines.reduce(
+    (total, { price }) => total + price.price,
     0,
   );
-  const currency = selectedServices[0]?.currency;
+  const currency = selectedLines[0]?.service.currency;
 
   function close() {
     setOpen(false);
@@ -125,32 +119,29 @@ export function ManualBookingServicesField({
 
   /** Adds one more line of the service; the same service may repeat. */
   function addService(service: Service) {
-    if (pendingServiceIds.length >= MANUAL_BOOKING_MAX_SERVICES) {
+    if (pendingLines.length >= MANUAL_BOOKING_MAX_SERVICES) {
       setLimitReached(true);
       return;
     }
-    const selectedCurrency = pendingServiceIds
-      .map((id) => services.find((item) => item.id === id))
-      .find((item): item is Service => Boolean(item))?.currency;
+    const selectedCurrency = resolveBookingLines(pendingLines, services)[0]
+      ?.service.currency;
     if (selectedCurrency && service.currency !== selectedCurrency) {
       setCurrencyMismatch(true);
       return;
     }
     setLimitReached(false);
     setCurrencyMismatch(false);
-    setPendingServiceIds([...pendingServiceIds, service.id]);
+    setPendingLines([...pendingLines, createBookingLine(service.id)]);
   }
 
   function removeService(service: Service) {
     setLimitReached(false);
     setCurrencyMismatch(false);
-    setPendingServiceIds(
-      removeOneManualBookingService(pendingServiceIds, service.id),
-    );
+    setPendingLines(removeLastLineOfService(pendingLines, service.id));
   }
 
   function openPicker() {
-    setPendingServiceIds([...serviceIds]);
+    setPendingLines([...lines]);
     setOpen(true);
   }
 
@@ -168,7 +159,7 @@ export function ManualBookingServicesField({
           <MaterialCommunityIcons color={colors.accent} name="plus" size={20} />
           <Text style={styles.addButtonText}>
             {t(
-              selectedServices.length
+              selectedLines.length
                 ? "mobile.manualBookingAddService"
                 : "mobile.manualBookingChooseService",
             )}
@@ -176,22 +167,17 @@ export function ManualBookingServicesField({
         </Pressable>
       </View>
 
-      {selectedServices.length ? (
+      {selectedLines.length ? (
         <View style={styles.selectedList}>
-          {selectedServices.map((service, index) => {
-            const line = getLinePrice(service, linePrices);
-            const percent = getLineDiscountPercent(line);
+          {selectedLines.map(({ line, price, service }, index) => {
+            const percent = getLineDiscountPercent(price);
             // Struck through: the price before discount, or the catalog
             // price when the master only changed the price.
             const original =
-              percent > 0 ? line.listPrice : service.price_amount;
-            const isEditing = editingPriceIndex === index;
+              percent > 0 ? price.listPrice : service.price_amount;
+            const isEditing = editingKey === line.key;
             return (
-              <View
-                // biome-ignore lint/suspicious/noArrayIndexKey: a service can repeat, its position is the line identity.
-                key={`${service.id}:${index}`}
-                style={styles.selectedRow}
-              >
+              <View key={line.key} style={styles.selectedRow}>
                 <View style={styles.selectedHeader}>
                   <View style={styles.serviceCopy}>
                     <Text style={styles.serviceName}>{service.name}</Text>
@@ -203,16 +189,20 @@ export function ManualBookingServicesField({
                         accessibilityHint={t(
                           "mobile.manualBookingEditPriceHint",
                         )}
-                        accessibilityLabel={`${t("mobile.manualBookingServicePrice")}: ${formatCurrency(line.price, locale, service.currency)}`}
+                        accessibilityLabel={`${t("mobile.manualBookingServicePrice")}: ${formatCurrency(price.price, locale, service.currency)}`}
                         accessibilityRole="button"
                         hitSlop={{ bottom: 10, left: 8, right: 8, top: 10 }}
-                        onPress={() => setEditingPriceIndex(index)}
+                        onPress={() => setEditingKey(line.key)}
                         style={styles.priceButton}
                       >
                         <Text style={styles.priceText}>
-                          {formatCurrency(line.price, locale, service.currency)}
+                          {formatCurrency(
+                            price.price,
+                            locale,
+                            service.currency,
+                          )}
                         </Text>
-                        {original !== line.price ? (
+                        {original !== price.price ? (
                           <Text style={styles.catalogPrice}>
                             {formatCurrency(original, locale, service.currency)}
                           </Text>
@@ -229,7 +219,7 @@ export function ManualBookingServicesField({
                     )}
                   </View>
                   <View style={styles.rowActions}>
-                    {selectedServices.length > 1 ? (
+                    {selectedLines.length > 1 ? (
                       <>
                         <IconAction
                           disabled={index === 0}
@@ -237,22 +227,18 @@ export function ManualBookingServicesField({
                           name="arrow-up"
                           quiet
                           onPress={() => {
-                            setEditingPriceIndex(null);
-                            onChange(
-                              moveManualBookingService(serviceIds, index, -1),
-                            );
+                            setEditingKey(null);
+                            onChange(moveBookingLine(lines, line.key, -1));
                           }}
                         />
                         <IconAction
-                          disabled={index === selectedServices.length - 1}
+                          disabled={index === selectedLines.length - 1}
                           label={t("mobile.manualBookingMoveServiceDown")}
                           name="arrow-down"
                           quiet
                           onPress={() => {
-                            setEditingPriceIndex(null);
-                            onChange(
-                              moveManualBookingService(serviceIds, index, 1),
-                            );
+                            setEditingKey(null);
+                            onChange(moveBookingLine(lines, line.key, 1));
                           }}
                         />
                       </>
@@ -262,10 +248,8 @@ export function ManualBookingServicesField({
                       name="close"
                       onPress={() => {
                         setCurrencyMismatch(false);
-                        setEditingPriceIndex(null);
-                        onChange(
-                          removeManualBookingServiceAt(serviceIds, index),
-                        );
+                        setEditingKey(null);
+                        onChange(removeBookingLine(lines, line.key));
                       }}
                     />
                   </View>
@@ -273,13 +257,11 @@ export function ManualBookingServicesField({
                 {isEditing ? (
                   <ServiceLinePriceEditor
                     currency={service.currency.trim()}
-                    line={line}
+                    line={price}
                     onChange={(next) =>
-                      onChangeLinePrices(
-                        setLinePrice(linePrices, service, next),
-                      )
+                      onChangePrices(setBookingLinePrice(lines, line.key, next))
                     }
-                    onDone={() => setEditingPriceIndex(null)}
+                    onDone={() => setEditingKey(null)}
                     onInvalidChange={onPriceInvalidChange}
                     t={t}
                   />
@@ -294,7 +276,7 @@ export function ManualBookingServicesField({
         </Text>
       )}
 
-      {selectedServices.length ? (
+      {selectedLines.length ? (
         <View accessibilityLiveRegion="polite" style={styles.totalRow}>
           <Text style={styles.totalLabel}>
             {formatDuration(totalDuration, locale)} ·{" "}
@@ -315,8 +297,8 @@ export function ManualBookingServicesField({
           <ActionButton
             label={t("common.done")}
             onPress={() => {
-              setEditingPriceIndex(null);
-              onChange(pendingServiceIds);
+              setEditingKey(null);
+              onChange(pendingLines);
               close();
             }}
             variant="primary"
@@ -386,10 +368,7 @@ export function ManualBookingServicesField({
                     <Text style={styles.categoryHeading}>{group}</Text>
                   ) : null}
                   {items.map((service) => {
-                    const count = countManualBookingService(
-                      pendingServiceIds,
-                      service.id,
-                    );
+                    const count = countLinesOfService(pendingLines, service.id);
                     const selected = count > 0;
                     return (
                       <Pressable
