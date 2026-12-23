@@ -7,7 +7,7 @@ import {
 } from "../../packages/api/src/supabase.integration.helpers";
 import { formatTime } from "../../packages/i18n/src/index";
 
-test("master moves a booking to another free time", async ({
+test("master moves a booking to another free time and shortens it", async ({
   page: masterPage,
 }) => {
   test.setTimeout(60_000);
@@ -134,6 +134,16 @@ test("master moves a booking to another free time", async ({
       .getByRole("button", { name: "Reschedule", exact: true })
       .click();
 
+    // This visit takes half an hour; the service itself stays an hour long.
+    await masterPage
+      .getByRole("button", { name: /^Fixture service, Duration/ })
+      .last()
+      .click();
+    await masterPage
+      .getByRole("textbox", { name: "Fixture service", exact: true })
+      .fill("30");
+    await masterPage.getByRole("button", { name: "Done", exact: true }).click();
+
     const targetLabel = formatTime(new Date(target.starts_at), "en", {
       hour: "2-digit",
       minute: "2-digit",
@@ -161,12 +171,22 @@ test("master moves a booking to another free time", async ({
 
     const stored = await admin
       .from("appointments")
-      .select("starts_at")
+      .select("ends_at, starts_at")
       .eq("id", appointmentId)
       .single();
     expect(new Date(stored.data?.starts_at ?? "").toISOString()).toBe(
       new Date(target.starts_at).toISOString(),
     );
+    expect(
+      Date.parse(stored.data?.ends_at ?? "") -
+        Date.parse(stored.data?.starts_at ?? ""),
+    ).toBe(30 * 60_000);
+    const catalog = await admin
+      .from("services")
+      .select("duration_minutes")
+      .eq("id", serviceId)
+      .single();
+    expect(catalog.data?.duration_minutes).toBe(60);
   } finally {
     await admin.from("workspaces").delete().eq("id", workspaceId);
     if (userId) await admin.auth.admin.deleteUser(userId);
