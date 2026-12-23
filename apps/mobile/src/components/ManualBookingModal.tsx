@@ -17,6 +17,7 @@ import {
   type BookingLine,
   buildListPriceAmounts,
   createBookingLine,
+  getDurationOverride,
   resolveBookingLines,
 } from "../features/appointments/bookingLines";
 import {
@@ -51,6 +52,7 @@ import {
   previousManualBookingStep,
 } from "../features/appointments/manualBookingFlow";
 import type { MasterSlotOption } from "../features/appointments/slotOptions";
+import { getVisitDuration } from "../features/appointments/visitDurations";
 import {
   type CustomerProfile,
   listCustomerDirectory,
@@ -164,7 +166,13 @@ export function ManualBookingModal({
     () => (serviceIdsKey ? serviceIdsKey.split(",") : []),
     [serviceIdsKey],
   );
+  const totalDuration = getVisitDuration(
+    selectedLines.map((line) => line.durationMinutes),
+  );
+  const durationOverride = getDurationOverride(selectedLines);
   const initialSlotResolved = useRef(false);
+  // The time chosen before a duration changed; kept when it is still offered.
+  const startsAtToKeep = useRef("");
   const recurrenceCount =
     recurrenceEndMode === "count"
       ? Math.max(2, Math.min(24, Number(recurrenceOccurrenceCount) || 4))
@@ -217,6 +225,7 @@ export function ManualBookingModal({
     setPopularCustomers(null);
     setSlots([]);
     initialSlotResolved.current = false;
+    startsAtToKeep.current = "";
     setError(null);
     setValidationError(null);
     setIdempotencyKey(createIdempotencyKey());
@@ -365,6 +374,7 @@ export function ManualBookingModal({
         draft.startsAt,
         recurrenceIntervalWeeks,
         recurrenceCount,
+        durationOverride,
       )
         .then((preview) => {
           if (recurrencePreviewRequest.current !== request) return;
@@ -389,6 +399,7 @@ export function ManualBookingModal({
   }, [
     client,
     draft.startsAt,
+    durationOverride,
     isRecurring,
     recurrenceCount,
     recurrenceIntervalWeeks,
@@ -405,11 +416,17 @@ export function ManualBookingModal({
     setLoadingSlots(true);
     setSlots([]);
     setDraft((current) => ({ ...current, startsAt: "" }));
+    // Only services without a duration of their own: there is no time to pick.
+    if (durationOverride === 0) {
+      setLoadingSlots(false);
+      return;
+    }
     void listMasterAvailableSlots(
       client,
       workspace.id,
       serviceIdsForAvailability,
       draft.date,
+      durationOverride,
     )
       .then((nextSlots) => {
         if (!active) return;
@@ -423,7 +440,17 @@ export function ManualBookingModal({
             startsAt: matchingSlot?.starts_at ?? "",
           }));
           initialSlotResolved.current = true;
+        } else if (startsAtToKeep.current) {
+          const kept = startsAtToKeep.current;
+          const matchingSlot = nextSlots.find((slot) =>
+            sameInstant(slot.starts_at, kept),
+          );
+          setDraft((current) => ({
+            ...current,
+            startsAt: matchingSlot?.starts_at ?? "",
+          }));
         }
+        startsAtToKeep.current = "";
       })
       .catch(() => {
         if (active) setError(t("mobile.manualBookingLoadFailed"));
@@ -437,6 +464,7 @@ export function ManualBookingModal({
   }, [
     client,
     draft.date,
+    durationOverride,
     initialStartsAt,
     serviceIdsForAvailability,
     t,
@@ -461,6 +489,10 @@ export function ManualBookingModal({
     // The same services in the same order keep the chosen time.
     const sameServices =
       lines.map((line) => line.serviceId).join(",") === serviceIdsKey;
+    // Another duration reloads the times; the chosen one is picked again.
+    startsAtToKeep.current = sameServices
+      ? draft.startsAt || startsAtToKeep.current
+      : "";
     updateDraft(sameServices ? { lines } : { lines, startsAt: "" });
     setStep("time");
   }
@@ -717,6 +749,7 @@ export function ManualBookingModal({
               services={services}
               slots={slots}
               t={t}
+              takesNoTime={totalDuration === 0}
               workspace={workspace}
             />
           ) : step === "customer" ? (
@@ -745,6 +778,7 @@ export function ManualBookingModal({
           ) : (
             <ReviewStep
               draft={draft}
+              duration={totalDuration}
               locale={locale}
               selectedServices={selectedLines.map(({ service }) => service)}
               slots={slots}
@@ -953,6 +987,7 @@ function TimeStep({
   services,
   slots,
   t,
+  takesNoTime,
   workspace,
 }: {
   readonly draft: ManualBookingDraft;
@@ -967,6 +1002,7 @@ function TimeStep({
   readonly services: readonly Service[];
   readonly slots: readonly MasterSlotOption[];
   readonly t: (key: MessageKey) => string;
+  readonly takesNoTime: boolean;
   readonly workspace: Workspace;
 }) {
   return (
@@ -1006,7 +1042,9 @@ function TimeStep({
 
       <View style={styles.field}>
         <Text style={styles.sectionTitle}>{t("mobile.manualBookingTime")}</Text>
-        {draft.lines.length ? (
+        {draft.lines.length && takesNoTime ? (
+          <Text style={styles.helper}>{t("mobile.visitDurationRequired")}</Text>
+        ) : draft.lines.length ? (
           <SlotGrid
             isLoading={isLoadingSlots}
             locale={locale}
@@ -1198,6 +1236,7 @@ function CustomerOptions({
 
 function ReviewStep({
   draft,
+  duration,
   locale,
   selectedServices,
   slots,
@@ -1205,6 +1244,7 @@ function ReviewStep({
   workspace,
 }: {
   readonly draft: ManualBookingDraft;
+  readonly duration: number;
   readonly locale: SupportedLocale;
   readonly selectedServices: readonly Service[];
   readonly slots: readonly MasterSlotOption[];
@@ -1213,10 +1253,6 @@ function ReviewStep({
 }) {
   const selectedSlot = slots.find((slot) =>
     sameInstant(slot.starts_at, draft.startsAt),
-  );
-  const duration = selectedServices.reduce(
-    (total, service) => total + service.duration_minutes,
-    0,
   );
   const fallbackEndsAt = new Date(
     new Date(draft.startsAt).getTime() + duration * 60_000,

@@ -537,16 +537,18 @@ export function AppointmentDetailsModal({
                           {t("mobile.visitDuration")}
                         </Text>
                         {canChangeDurations ? (
-                          <DurationValueButton
-                            disabled={isSaving || isSavingDurations}
-                            locale={locale}
-                            minutes={appointment.duration_minutes}
-                            onChange={(minutes) =>
-                              void changeDurations([minutes])
-                            }
-                            serviceName={appointment.service_name}
-                            t={t}
-                          />
+                          <View style={styles.durationValue}>
+                            <DurationValueButton
+                              disabled={isSaving || isSavingDurations}
+                              locale={locale}
+                              minutes={appointment.duration_minutes}
+                              onChange={(minutes) =>
+                                void changeDurations([minutes])
+                              }
+                              serviceName={appointment.service_name}
+                              t={t}
+                            />
+                          </View>
                         ) : (
                           <Text style={styles.detailValue}>
                             {formatDuration(
@@ -954,6 +956,7 @@ const styles = StyleSheet.create({
     paddingTop: 16,
   },
   actions: { gap: 10 },
+  durationValue: { flexDirection: "row" },
   content: { gap: 16, padding: 16, paddingBottom: 32 },
   contactActions: { alignItems: "center", flexDirection: "row", gap: 4 },
   confirmationActions: { flexDirection: "row", gap: 10, marginTop: 12 },

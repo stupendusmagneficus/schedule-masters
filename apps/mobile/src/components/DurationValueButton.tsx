@@ -13,6 +13,8 @@ import { DurationSheet } from "./DurationSheet";
 
 type DurationValueButtonProps = {
   readonly allowZero?: boolean;
+  /** Caption size, for dense rows such as the service picker. */
+  readonly compact?: boolean;
   readonly disabled?: boolean;
   readonly locale: SupportedLocale;
   readonly minutes: number;
@@ -28,6 +30,7 @@ type DurationValueButtonProps = {
  */
 export function DurationValueButton({
   allowZero = false,
+  compact = false,
   disabled = false,
   locale,
   minutes,
@@ -52,11 +55,13 @@ export function DurationValueButton({
           (pressed || disabled) && styles.dimmed,
         ]}
       >
-        <Text style={styles.value}>{label}</Text>
+        <Text style={[styles.value, compact && styles.valueCompact]}>
+          {label}
+        </Text>
         <MaterialCommunityIcons
           color={colors.accent}
           name="pencil-outline"
-          size={14}
+          size={compact ? 14 : 18}
         />
       </Pressable>
       <DurationSheet
@@ -78,10 +83,10 @@ export function DurationValueButton({
 const styles = StyleSheet.create({
   button: {
     alignItems: "center",
-    alignSelf: "flex-start",
     flexDirection: "row",
     gap: 6,
   },
   dimmed: { opacity: 0.6 },
-  value: { ...typography.caption, color: colors.accent, fontWeight: "700" },
+  value: { ...typography.body, color: colors.accent, fontWeight: "600" },
+  valueCompact: { ...typography.caption, fontWeight: "700" },
 });

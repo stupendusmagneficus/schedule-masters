@@ -30,9 +30,9 @@ const validDraft: ManualBookingDraft = {
 };
 
 const catalog = [
-  { id: "service-id", price_amount: 1000 },
-  { id: "pedicure-id", price_amount: 900 },
-  { id: "manicure-id", price_amount: 1200 },
+  { duration_minutes: 60, id: "service-id", price_amount: 1000 },
+  { duration_minutes: 60, id: "pedicure-id", price_amount: 900 },
+  { duration_minutes: 60, id: "manicure-id", price_amount: 1200 },
 ];
 
 describe("manual booking validation", () => {
@@ -346,6 +346,27 @@ describe("multi-service manual booking API", () => {
     expect(rpc.mock.calls[0][1]).not.toHaveProperty("p_price_amounts", [1000]);
     expect(rpc.mock.calls[0][1].p_discount_percent).toBeUndefined();
     expect(plain.p_price_amounts).toEqual([1200, 1000]);
+  });
+
+  it("sends durations only when one differs from the catalog", async () => {
+    const rpc = vi
+      .fn()
+      .mockResolvedValue({ data: { id: "appointment-id" }, error: null });
+    const client = { rpc } as unknown as SupabaseClient<Database>;
+    const lines = [
+      createBookingLine("manicure-id", null, 45),
+      createBookingLine("pedicure-id"),
+    ];
+    await createMasterBooking(
+      client,
+      "workspace-id",
+      { ...validDraft, lines },
+      catalog,
+      "key",
+    );
+    await createMasterBooking(client, "workspace-id", validDraft, catalog, "k");
+    expect(rpc.mock.calls[0][1].p_duration_minutes).toEqual([45, 60]);
+    expect(rpc.mock.calls[1][1]).not.toHaveProperty("p_duration_minutes");
   });
 
   it("rejects an invalid discount", () => {
