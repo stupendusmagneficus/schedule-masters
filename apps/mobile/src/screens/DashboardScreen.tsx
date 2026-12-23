@@ -6,25 +6,24 @@ import {
 } from "@schedule-app/i18n";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AppState,
-  Linking,
-  ScrollView,
-  Share,
-  StyleSheet,
-  View,
-} from "react-native";
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
+import { AppState, Linking, ScrollView, Share, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ActionFeedback } from "../components/ActionFeedback";
-import {
-  BottomNavigation,
-  type MobileTab,
-} from "../components/BottomNavigation";
+import { BottomNavigation } from "../components/BottomNavigation";
 import { FirstStepsCard } from "../components/FirstStepsCard";
 import { FloatingBookingAction } from "../components/FloatingBookingAction";
 import { MoveConfirmationBar } from "../components/MoveConfirmationBar";
 import { PushPrimerSheet } from "../components/PushPrimerSheet";
+import { ScreenTransition } from "../components/ScreenTransition";
 import { TabErrorBoundary } from "../components/TabErrorBoundary";
 import { mobileEnv } from "../config/env";
 import type { DemoData } from "../demo/types";
@@ -35,6 +34,11 @@ import { createPageScrollEvents } from "../features/calendar/pageScrollEvents";
 import { useCalendarData } from "../features/calendar/useCalendarData";
 import { useCalendarMonthWindow } from "../features/calendar/useCalendarMonthWindow";
 import { WorkspaceLocationsProvider } from "../features/locations/WorkspaceLocationsContext";
+import {
+  initialTabState,
+  type MobileTab,
+  moveToTab,
+} from "../features/navigation/tabTransition";
 import type { NotificationRoute } from "../features/notifications/masterPushState";
 import { useAppBadgeCount } from "../features/notifications/useAppBadgeCount";
 import { useMasterPushRegistration } from "../features/notifications/useMasterPushRegistration";
@@ -102,7 +106,10 @@ export function DashboardScreen({
   services,
   workspace,
 }: DashboardScreenProps) {
-  const [activeTab, setActiveTab] = useState<MobileTab>("today");
+  const [{ activeTab, direction: tabDirection }, setActiveTab] = useReducer(
+    moveToTab,
+    initialTabState,
+  );
   const [financeRefreshVersion, setFinanceRefreshVersion] = useState(0);
   const [customerHistoryRefreshVersion, setCustomerHistoryRefreshVersion] =
     useState(0);
@@ -115,6 +122,12 @@ export function DashboardScreen({
 
   // The day view scrolls the page to the next booking when it opens.
   const pageScrollRef = useRef<ScrollView>(null);
+  // The tabs share one page scroll: a newly opened tab starts at its top
+  // instead of at the previous tab's position.
+  useLayoutEffect(() => {
+    if (activeTab === "customers") return;
+    pageScrollRef.current?.scrollTo({ animated: false, y: 0 });
+  }, [activeTab]);
   const [customersScrollToTopRequest, setCustomersScrollToTopRequest] =
     useState(0);
   // Scroll position for the day's "more below" chip, without re-rendering
@@ -460,117 +473,130 @@ export function DashboardScreen({
           scrollEnabled={!isFullscreenMonthCalendar && !isCalendarDragActive}
         >
           {activeTab === "today" && (
-            <TabErrorBoundary tab="today" {...tabCrashCopy}>
-              <TodayTab
-                locale={locale}
-                demoData={demoData}
-                masterAppointments={calendar.appointments}
-                appointmentsError={calendar.error}
-                appointmentsLoading={calendar.isLoading}
-                appointmentsRefreshing={calendar.isRefreshing}
-                bookingRequestCount={bookingRequestCount}
-                bookingRequestsError={Boolean(bookingRequests.error)}
-                bookingRequestsLoading={bookingRequests.isLoading}
-                waitingListCount={waitingListCount}
-                waitingListError={Boolean(waitingList.error)}
-                waitingListLoading={waitingList.isLoading}
-                defaultCurrency={defaultCurrency}
-                onGoToToday={calendar.goToTodayDay}
-                onNextDay={calendar.goToNext}
-                onPreviousDay={calendar.goToPrevious}
-                onRetryAppointments={retryAppointments}
-                onOpenBookingRequests={openBookingRequests}
-                onOpenWaitingList={openWaitingList}
-                hasActiveServices={bookingServices.length > 0}
-                onOpenFreeSlots={openFreeSlots}
-                onSelectAppointment={client ? openAppointment : undefined}
-                selectedDate={calendar.selectedDate}
-                t={t}
-                topCard={firstStepsCard}
-                workspace={workspace}
-              />
-            </TabErrorBoundary>
+            <ScreenTransition direction={tabDirection}>
+              <TabErrorBoundary tab="today" {...tabCrashCopy}>
+                <TodayTab
+                  locale={locale}
+                  demoData={demoData}
+                  masterAppointments={calendar.appointments}
+                  appointmentsError={calendar.error}
+                  appointmentsLoading={calendar.isLoading}
+                  appointmentsRefreshing={calendar.isRefreshing}
+                  bookingRequestCount={bookingRequestCount}
+                  bookingRequestsError={Boolean(bookingRequests.error)}
+                  bookingRequestsLoading={bookingRequests.isLoading}
+                  waitingListCount={waitingListCount}
+                  waitingListError={Boolean(waitingList.error)}
+                  waitingListLoading={waitingList.isLoading}
+                  defaultCurrency={defaultCurrency}
+                  onGoToToday={calendar.goToTodayDay}
+                  onNextDay={calendar.goToNext}
+                  onPreviousDay={calendar.goToPrevious}
+                  onRetryAppointments={retryAppointments}
+                  onOpenBookingRequests={openBookingRequests}
+                  onOpenWaitingList={openWaitingList}
+                  hasActiveServices={bookingServices.length > 0}
+                  onOpenFreeSlots={openFreeSlots}
+                  onSelectAppointment={client ? openAppointment : undefined}
+                  selectedDate={calendar.selectedDate}
+                  t={t}
+                  topCard={firstStepsCard}
+                  workspace={workspace}
+                />
+              </TabErrorBoundary>
+            </ScreenTransition>
           )}
           {activeTab === "calendar" && (
-            <TabErrorBoundary tab="calendar" {...tabCrashCopy}>
-              <CalendarTab
-                calendar={calendar}
-                onDayMoreBelowChange={dayMoreBelow.set}
-                onDragActiveChange={setCalendarDragActive}
-                pageScrollEvents={pageScrollEvents}
-                pageScrollRef={pageScrollRef}
-                monthWindow={calendarMonthWindow}
-                client={client}
-                demoData={demoData}
-                locale={locale}
-                onSelectAppointment={client ? openAppointment : undefined}
-                onMoveAppointment={client ? calendarMove.start : undefined}
-                pendingMove={
-                  calendarMove.move
-                    ? {
-                        appointmentId: calendarMove.move.appointment.id,
-                        startsAt: calendarMove.move.startsAt,
-                      }
-                    : null
-                }
-                onFeedback={setFeedback}
-                onWorkspaceSaved={onWorkspaceSaved}
-                onSelectTime={(date, startsAt) =>
-                  client
-                    ? modalsRef.current?.openManualBooking({ date, startsAt })
-                    : openNewBookingNotice()
-                }
-                t={t}
-                workspace={workspace}
-              />
-            </TabErrorBoundary>
+            <ScreenTransition
+              direction={tabDirection}
+              style={isFullscreenMonthCalendar && styles.calendarMonthPane}
+            >
+              <TabErrorBoundary tab="calendar" {...tabCrashCopy}>
+                <CalendarTab
+                  calendar={calendar}
+                  onDayMoreBelowChange={dayMoreBelow.set}
+                  onDragActiveChange={setCalendarDragActive}
+                  pageScrollEvents={pageScrollEvents}
+                  pageScrollRef={pageScrollRef}
+                  monthWindow={calendarMonthWindow}
+                  client={client}
+                  demoData={demoData}
+                  locale={locale}
+                  onSelectAppointment={client ? openAppointment : undefined}
+                  onMoveAppointment={client ? calendarMove.start : undefined}
+                  pendingMove={
+                    calendarMove.move
+                      ? {
+                          appointmentId: calendarMove.move.appointment.id,
+                          startsAt: calendarMove.move.startsAt,
+                        }
+                      : null
+                  }
+                  onFeedback={setFeedback}
+                  onWorkspaceSaved={onWorkspaceSaved}
+                  onSelectTime={(date, startsAt) =>
+                    client
+                      ? modalsRef.current?.openManualBooking({ date, startsAt })
+                      : openNewBookingNotice()
+                  }
+                  t={t}
+                  workspace={workspace}
+                />
+              </TabErrorBoundary>
+            </ScreenTransition>
           )}
           {visitedTabs.current.has("finances") && (
-            <TabErrorBoundary tab="finances" {...tabCrashCopy}>
-              <FinancesTab
-                client={client}
-                defaultCurrency={defaultCurrency}
-                demoData={demoData}
-                locale={locale}
-                refreshVersion={financeRefreshVersion}
-                t={t}
-                visible={activeTab === "finances"}
-                workspace={workspace}
-              />
-            </TabErrorBoundary>
+            <ScreenTransition
+              direction={tabDirection}
+              visible={activeTab === "finances"}
+            >
+              <TabErrorBoundary tab="finances" {...tabCrashCopy}>
+                <FinancesTab
+                  client={client}
+                  defaultCurrency={defaultCurrency}
+                  demoData={demoData}
+                  locale={locale}
+                  refreshVersion={financeRefreshVersion}
+                  t={t}
+                  visible={activeTab === "finances"}
+                  workspace={workspace}
+                />
+              </TabErrorBoundary>
+            </ScreenTransition>
           )}
           {activeTab === "profile" && (
-            <TabErrorBoundary tab="profile" {...tabCrashCopy}>
-              <ProfileTab
-                isSigningOut={isSigningOut}
-                client={client}
-                canManageWorkspace={canManageWorkspace}
-                canManageServices={canManageServices}
-                locale={locale}
-                onLocaleChange={onLocaleChange}
-                onOpenBookingLink={() => void Linking.openURL(bookingUrl)}
-                onLinkShared={firstSteps.markLinkShared}
-                notificationsState={masterPush.rowState}
-                onEnableNotifications={() => void masterPush.enable()}
-                onSignOut={onSignOut}
-                onWorkspaceSaved={onWorkspaceSaved}
-                signOutFailed={signOutFailed}
-                serviceCatalog={serviceCatalog}
-                t={t}
-                bookingUrl={bookingUrl}
-                workspace={workspace}
-              />
-            </TabErrorBoundary>
+            <ScreenTransition direction={tabDirection}>
+              <TabErrorBoundary tab="profile" {...tabCrashCopy}>
+                <ProfileTab
+                  isSigningOut={isSigningOut}
+                  client={client}
+                  canManageWorkspace={canManageWorkspace}
+                  canManageServices={canManageServices}
+                  locale={locale}
+                  onLocaleChange={onLocaleChange}
+                  onOpenBookingLink={() => void Linking.openURL(bookingUrl)}
+                  onLinkShared={firstSteps.markLinkShared}
+                  notificationsState={masterPush.rowState}
+                  onEnableNotifications={() => void masterPush.enable()}
+                  onSignOut={onSignOut}
+                  onWorkspaceSaved={onWorkspaceSaved}
+                  signOutFailed={signOutFailed}
+                  serviceCatalog={serviceCatalog}
+                  t={t}
+                  bookingUrl={bookingUrl}
+                  workspace={workspace}
+                />
+              </TabErrorBoundary>
+            </ScreenTransition>
           )}
         </ScrollView>
         {visitedTabs.current.has("customers") && (
           // The client list is virtualized, so it scrolls on its own instead of
           // inside the page ScrollView.
-          <View
-            style={[
-              styles.customersPane,
-              activeTab !== "customers" && styles.hidden,
-            ]}
+          <ScreenTransition
+            direction={tabDirection}
+            style={styles.customersPane}
+            visible={activeTab === "customers"}
           >
             <TabErrorBoundary tab="customers" {...tabCrashCopy}>
               <CustomersTab
@@ -586,7 +612,7 @@ export function DashboardScreen({
                 workspace={workspace}
               />
             </TabErrorBoundary>
-          </View>
+          </ScreenTransition>
         )}
         <ActionFeedback message={feedback} onDismiss={dismissFeedback} />
         <DayMoreBelowChip
@@ -672,6 +698,7 @@ const styles = StyleSheet.create({
   },
   // Clears the floating New booking action (gap + 44pt button) above the bottom navigation.
   content: { gap: spacing.section, padding: spacing.page, paddingBottom: 144 },
+  calendarMonthPane: { flex: 1, minHeight: 0 },
   customersPane: { flex: 1 },
   hidden: { display: "none" },
   monthCalendarContent: {

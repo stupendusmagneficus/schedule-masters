@@ -897,3 +897,70 @@ test.describe("mobile web smoke", () => {
     expect(spacing).toBeGreaterThan(4);
   });
 });
+
+test.describe("screen transitions", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("fades every tab in without a flash and leaves it fully shown", async ({
+    page,
+  }) => {
+    await page.goto("/?demo=1");
+    await expect(page.getByRole("heading", { name: "Dnes" })).toBeVisible();
+
+    for (const tab of ["Kalendář", "Klienti", "Finance", "Profil", "Dnes"]) {
+      const opacities = await page.evaluate(async (label) => {
+        const button = [
+          ...document.querySelectorAll<HTMLElement>('[role="tab"]'),
+        ].find((item) => item.getAttribute("aria-label") === label);
+        // The screen's own opacity is the product of its ancestors' ones.
+        const readOpacity = () => {
+          const heading = [
+            ...document.querySelectorAll<HTMLElement>('h1,h2,[role="heading"]'),
+          ].find((item) => item.offsetParent && item.textContent === label);
+          if (!heading) return null;
+          let opacity = 1;
+          for (
+            let node: HTMLElement | null = heading;
+            node;
+            node = node.parentElement
+          ) {
+            opacity *= Number(getComputedStyle(node).opacity);
+          }
+          return opacity;
+        };
+        const samples: number[] = [];
+        button?.click();
+        const startedAt = performance.now();
+        while (performance.now() - startedAt < 1500) {
+          await new Promise(requestAnimationFrame);
+          const opacity = readOpacity();
+          if (opacity !== null) samples.push(opacity);
+          if (opacity === 1) break;
+        }
+        return samples;
+      }, tab);
+
+      expect(opacities[0], `${tab}: first frame`).toBeLessThan(1);
+      expect(opacities.at(-1), `${tab}: last frame`).toBe(1);
+      expect(opacities, `${tab}: only fades in`).toEqual(
+        [...opacities].sort((left, right) => left - right),
+      );
+    }
+  });
+
+  test("opens a tab at its top after the previous one was scrolled", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await page.goto("/?demo=1");
+    await page.getByRole("tab", { name: "Profil" }).click();
+    await page
+      .getByRole("button", { name: "Odhlásit" })
+      .scrollIntoViewIfNeeded();
+    await page.getByRole("tab", { name: "Kalendář" }).click();
+
+    await expect(
+      page.getByRole("heading", { name: "Kalendář" }),
+    ).toBeInViewport();
+  });
+});

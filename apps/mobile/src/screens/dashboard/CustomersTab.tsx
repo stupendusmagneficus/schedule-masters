@@ -39,6 +39,7 @@ import { CustomerNoteSection } from "../../components/CustomerNoteSection";
 import { CustomerRegularDiscountField } from "../../components/CustomerRegularDiscountField";
 import { DashboardPageHeader } from "../../components/DashboardPageHeader";
 import { InfoCard } from "../../components/InfoCard";
+import { ScreenTransition } from "../../components/ScreenTransition";
 import {
   formatDiscountPercent,
   getAppointmentDiscount,
@@ -151,348 +152,367 @@ function CustomersTabView({
     }
   }
 
+  // The list slides back from the left only after a card was open.
+  const cardWasOpen = useRef(false);
   if (selected) {
+    cardWasOpen.current = true;
     return (
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-        contentContainerStyle={styles.pageContent}
-        keyboardDismissMode="interactive"
-        onContentSizeChange={() => {
-          if (!revealDeleteConfirmation.current) return;
-          revealDeleteConfirmation.current = false;
-          detailScrollRef.current?.scrollToEnd({ animated: true });
-        }}
-        ref={detailScrollRef}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${t("common.back")}: ${t("mobile.customers")}`}
-          onPress={() => {
-            setShowDeleteConfirmation(false);
-            setDeleteCustomerError(false);
-            directory.selectCustomer(null);
+      <ScreenTransition direction={1} key="card" style={styles.screen}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          contentContainerStyle={styles.pageContent}
+          keyboardDismissMode="interactive"
+          onContentSizeChange={() => {
+            if (!revealDeleteConfirmation.current) return;
+            revealDeleteConfirmation.current = false;
+            detailScrollRef.current?.scrollToEnd({ animated: true });
           }}
-          style={styles.backButton}
+          ref={detailScrollRef}
         >
-          <MaterialCommunityIcons
-            color={colors.primaryText}
-            name="chevron-left"
-            size={24}
-          />
-          <Text style={styles.backText}>{t("mobile.customers")}</Text>
-        </Pressable>
-        {directory.profileError ? (
-          <ErrorState
-            message={t("mobile.customerLoadFailed")}
-            onRetry={() => void directory.reloadProfile()}
-            retryLabel={t("mobile.customerRetry")}
-          />
-        ) : null}
-        <View style={styles.customerHeading}>
-          <View style={styles.header}>
-            <Text style={styles.eyebrow}>{t("mobile.customers")}</Text>
-            <Text accessibilityRole="header" style={styles.title}>
-              {selected.name}
-            </Text>
-            <Text style={styles.helper}>
-              {t("mobile.customerVisitCount")}: {selected.completed_visits}
-            </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t("common.back")}: ${t("mobile.customers")}`}
+            onPress={() => {
+              setShowDeleteConfirmation(false);
+              setDeleteCustomerError(false);
+              directory.selectCustomer(null);
+            }}
+            style={styles.backButton}
+          >
+            <MaterialCommunityIcons
+              color={colors.primaryText}
+              name="chevron-left"
+              size={24}
+            />
+            <Text style={styles.backText}>{t("mobile.customers")}</Text>
+          </Pressable>
+          {directory.profileError ? (
+            <ErrorState
+              message={t("mobile.customerLoadFailed")}
+              onRetry={() => void directory.reloadProfile()}
+              retryLabel={t("mobile.customerRetry")}
+            />
+          ) : null}
+          <View style={styles.customerHeading}>
+            <View style={styles.header}>
+              <Text style={styles.eyebrow}>{t("mobile.customers")}</Text>
+              <Text accessibilityRole="header" style={styles.title}>
+                {selected.name}
+              </Text>
+              <Text style={styles.helper}>
+                {t("mobile.customerVisitCount")}: {selected.completed_visits}
+              </Text>
+            </View>
+            {selected.phone ? (
+              <View style={styles.contactActions}>
+                {customerCallUrl ? (
+                  <Pressable
+                    accessibilityLabel={t("mobile.customerCall")}
+                    accessibilityRole="button"
+                    onPress={() =>
+                      void Linking.openURL(customerCallUrl).catch(() =>
+                        Alert.alert(t("mobile.customerContactActionFailed")),
+                      )
+                    }
+                    style={styles.contactAction}
+                  >
+                    <MaterialCommunityIcons
+                      color={colors.accent}
+                      name="phone-outline"
+                      size={22}
+                    />
+                  </Pressable>
+                ) : null}
+                {customerSmsUrl ? (
+                  <Pressable
+                    accessibilityLabel={t("mobile.customerSms")}
+                    accessibilityRole="button"
+                    onPress={() =>
+                      void Linking.openURL(customerSmsUrl).catch(() =>
+                        Alert.alert(t("mobile.customerContactActionFailed")),
+                      )
+                    }
+                    style={styles.contactAction}
+                  >
+                    <MaterialCommunityIcons
+                      color={colors.accent}
+                      name="message-text-outline"
+                      size={22}
+                    />
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
           </View>
-          {selected.phone ? (
-            <View style={styles.contactActions}>
-              {customerCallUrl ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => onCreateBooking(selected)}
+            style={styles.primaryButton}
+          >
+            <Text style={styles.primaryButtonText}>
+              {t("mobile.customerBooking")}
+            </Text>
+          </Pressable>
+          <CustomerNoteSection
+            note={selected.notes}
+            onSave={async (note) => {
+              if (!client) return;
+              await updateCustomerNote(client, workspace.id, selected.id, note);
+              await Promise.all([
+                directory.reloadProfile(),
+                directory.reload(),
+              ]);
+            }}
+            t={t}
+          />
+          <View style={styles.contactSection}>
+            <View style={styles.contactHeading}>
+              <Text style={styles.sectionTitle}>
+                {t("mobile.customerContact")}
+              </Text>
+              {client ? (
                 <Pressable
-                  accessibilityLabel={t("mobile.customerCall")}
+                  accessibilityLabel={t("mobile.customerEdit")}
                   accessibilityRole="button"
-                  onPress={() =>
-                    void Linking.openURL(customerCallUrl).catch(() =>
-                      Alert.alert(t("mobile.customerContactActionFailed")),
-                    )
-                  }
-                  style={styles.contactAction}
+                  hitSlop={8}
+                  onPress={() => setEditingCustomer(true)}
+                  style={({ pressed }) => [
+                    styles.editButton,
+                    pressed && styles.editButtonPressed,
+                  ]}
                 >
                   <MaterialCommunityIcons
                     color={colors.accent}
-                    name="phone-outline"
-                    size={22}
+                    name="pencil-outline"
+                    size={18}
                   />
-                </Pressable>
-              ) : null}
-              {customerSmsUrl ? (
-                <Pressable
-                  accessibilityLabel={t("mobile.customerSms")}
-                  accessibilityRole="button"
-                  onPress={() =>
-                    void Linking.openURL(customerSmsUrl).catch(() =>
-                      Alert.alert(t("mobile.customerContactActionFailed")),
-                    )
-                  }
-                  style={styles.contactAction}
-                >
-                  <MaterialCommunityIcons
-                    color={colors.accent}
-                    name="message-text-outline"
-                    size={22}
-                  />
+                  <Text style={styles.editButtonText}>
+                    {t("mobile.customerEditAction")}
+                  </Text>
                 </Pressable>
               ) : null}
             </View>
-          ) : null}
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => onCreateBooking(selected)}
-          style={styles.primaryButton}
-        >
-          <Text style={styles.primaryButtonText}>
-            {t("mobile.customerBooking")}
-          </Text>
-        </Pressable>
-        <CustomerNoteSection
-          note={selected.notes}
-          onSave={async (note) => {
-            if (!client) return;
-            await updateCustomerNote(client, workspace.id, selected.id, note);
-            await Promise.all([directory.reloadProfile(), directory.reload()]);
-          }}
-          t={t}
-        />
-        <View style={styles.contactSection}>
-          <View style={styles.contactHeading}>
+            {selected.phone ? (
+              <Text style={styles.body}>{selected.phone}</Text>
+            ) : null}
+            {selected.email ? (
+              <Text numberOfLines={1} style={styles.body}>
+                {selected.email}
+              </Text>
+            ) : null}
+            {!selected.phone && !selected.email ? (
+              <Text style={styles.helper}>{t("mobile.customerNoContact")}</Text>
+            ) : null}
+            <CustomerRegularDiscountField
+              onSave={async (percent) => {
+                if (!client) return;
+                await setCustomerRegularDiscount(
+                  client,
+                  workspace.id,
+                  selected.id,
+                  percent,
+                );
+                await directory.reloadProfile();
+              }}
+              t={t}
+              value={selected.regular_discount_percent}
+            />
+          </View>
+          <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>
-              {t("mobile.customerContact")}
+              {t("mobile.customerHistory")}
             </Text>
-            {client ? (
-              <Pressable
-                accessibilityLabel={t("mobile.customerEdit")}
-                accessibilityRole="button"
-                hitSlop={8}
-                onPress={() => setEditingCustomer(true)}
-                style={({ pressed }) => [
-                  styles.editButton,
-                  pressed && styles.editButtonPressed,
-                ]}
-              >
-                <MaterialCommunityIcons
-                  color={colors.accent}
-                  name="pencil-outline"
-                  size={18}
-                />
-                <Text style={styles.editButtonText}>
-                  {t("mobile.customerEditAction")}
-                </Text>
-              </Pressable>
+            {directory.isHistoryLoading ? (
+              <ActivityIndicator color={colors.accent} />
             ) : null}
           </View>
-          {selected.phone ? (
-            <Text style={styles.body}>{selected.phone}</Text>
+          {directory.historyError ? (
+            <ErrorState
+              message={t("mobile.customerLoadFailed")}
+              onRetry={() => void directory.reloadHistory()}
+              retryLabel={t("mobile.customerRetry")}
+            />
           ) : null}
-          {selected.email ? (
-            <Text numberOfLines={1} style={styles.body}>
-              {selected.email}
-            </Text>
+          {!directory.isHistoryLoading &&
+          !directory.historyError &&
+          directory.history.length === 0 ? (
+            <InfoCard>
+              <Text style={styles.helper}>
+                {t("mobile.customerHistoryEmpty")}
+              </Text>
+            </InfoCard>
           ) : null}
-          {!selected.phone && !selected.email ? (
-            <Text style={styles.helper}>{t("mobile.customerNoContact")}</Text>
-          ) : null}
-          <CustomerRegularDiscountField
-            onSave={async (percent) => {
-              if (!client) return;
-              await setCustomerRegularDiscount(
-                client,
-                workspace.id,
-                selected.id,
-                percent,
-              );
-              await directory.reloadProfile();
-            }}
-            t={t}
-            value={selected.regular_discount_percent}
-          />
-        </View>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>{t("mobile.customerHistory")}</Text>
-          {directory.isHistoryLoading ? (
-            <ActivityIndicator color={colors.accent} />
-          ) : null}
-        </View>
-        {directory.historyError ? (
-          <ErrorState
-            message={t("mobile.customerLoadFailed")}
-            onRetry={() => void directory.reloadHistory()}
-            retryLabel={t("mobile.customerRetry")}
-          />
-        ) : null}
-        {!directory.isHistoryLoading &&
-        !directory.historyError &&
-        directory.history.length === 0 ? (
-          <InfoCard>
-            <Text style={styles.helper}>
-              {t("mobile.customerHistoryEmpty")}
-            </Text>
-          </InfoCard>
-        ) : null}
-        {directory.history.length > 0 ? (
-          <View style={styles.historyList}>
-            {directory.history.map((visit, index) => {
-              const discount = getAppointmentDiscount(visit);
-              const noteExpanded = expandedVisitNotes.has(visit.id);
-              const noteCanCollapse = (visit.master_note?.length ?? 0) > 80;
+          {directory.history.length > 0 ? (
+            <View style={styles.historyList}>
+              {directory.history.map((visit, index) => {
+                const discount = getAppointmentDiscount(visit);
+                const noteExpanded = expandedVisitNotes.has(visit.id);
+                const noteCanCollapse = (visit.master_note?.length ?? 0) > 80;
 
-              return (
-                <View
-                  key={visit.id}
-                  style={index > 0 ? styles.visitRowSeparated : undefined}
-                >
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`${formatAccessibleDate(new Date(visit.starts_at), locale, workspace.timezone)} ${visit.service_name}`}
-                    onPress={() => onSelectAppointment(visit)}
-                    style={styles.visitRow}
+                return (
+                  <View
+                    key={visit.id}
+                    style={index > 0 ? styles.visitRowSeparated : undefined}
                   >
-                    <View style={styles.visitHeading}>
-                      <Text style={styles.visitDate}>
-                        {formatCompactDate(new Date(visit.starts_at), locale, {
-                          timeZone: workspace.timezone,
-                        })}
-                        {" · "}
-                        {formatTime(new Date(visit.starts_at), locale, {
-                          hour: "numeric",
-                          minute: "2-digit",
-                          timeZone: workspace.timezone,
-                        })}
-                      </Text>
-                      <AppointmentStatusBadge
-                        label={getAppointmentStatusLabel(visit.status, t)}
-                        status={visit.status}
-                      />
-                    </View>
-                    <View style={styles.visitServiceRow}>
-                      <Text style={[styles.body, styles.visitService]}>
-                        {visit.service_name}
-                      </Text>
-                      <Text style={[styles.helper, styles.visitPrice]}>
-                        {formatCurrency(
-                          visit.price_amount,
-                          visit.currency,
-                          locale,
-                        )}
-                        {discount ? (
-                          <>
-                            <Text style={styles.visitOriginalPrice}>
-                              {` ${formatCurrency(discount.originalAmount, visit.currency, locale)}`}
-                            </Text>
-                            {discount.percent
-                              ? ` ${formatDiscountPercent(discount.percent, locale)}`
-                              : null}
-                          </>
-                        ) : null}
-                      </Text>
-                    </View>
-                  </Pressable>
-                  {visit.master_note ? (
-                    <View style={styles.visitNote}>
-                      <Text
-                        numberOfLines={noteExpanded ? undefined : 2}
-                        style={styles.helper}
-                      >
-                        {visit.master_note}
-                      </Text>
-                      {noteCanCollapse ? (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={t(
-                            noteExpanded
-                              ? "mobile.customerNoteShowLess"
-                              : "mobile.customerNoteShowMore",
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${formatAccessibleDate(new Date(visit.starts_at), locale, workspace.timezone)} ${visit.service_name}`}
+                      onPress={() => onSelectAppointment(visit)}
+                      style={styles.visitRow}
+                    >
+                      <View style={styles.visitHeading}>
+                        <Text style={styles.visitDate}>
+                          {formatCompactDate(
+                            new Date(visit.starts_at),
+                            locale,
+                            {
+                              timeZone: workspace.timezone,
+                            },
                           )}
-                          onPress={() =>
-                            setExpandedVisitNotes((current) => {
-                              const next = new Set(current);
-                              if (noteExpanded) next.delete(visit.id);
-                              else next.add(visit.id);
-                              return next;
-                            })
-                          }
-                          style={styles.noteToggle}
+                          {" · "}
+                          {formatTime(new Date(visit.starts_at), locale, {
+                            hour: "numeric",
+                            minute: "2-digit",
+                            timeZone: workspace.timezone,
+                          })}
+                        </Text>
+                        <AppointmentStatusBadge
+                          label={getAppointmentStatusLabel(visit.status, t)}
+                          status={visit.status}
+                        />
+                      </View>
+                      <View style={styles.visitServiceRow}>
+                        <Text style={[styles.body, styles.visitService]}>
+                          {visit.service_name}
+                        </Text>
+                        <Text style={[styles.helper, styles.visitPrice]}>
+                          {formatCurrency(
+                            visit.price_amount,
+                            visit.currency,
+                            locale,
+                          )}
+                          {discount ? (
+                            <>
+                              <Text style={styles.visitOriginalPrice}>
+                                {` ${formatCurrency(discount.originalAmount, visit.currency, locale)}`}
+                              </Text>
+                              {discount.percent
+                                ? ` ${formatDiscountPercent(discount.percent, locale)}`
+                                : null}
+                            </>
+                          ) : null}
+                        </Text>
+                      </View>
+                    </Pressable>
+                    {visit.master_note ? (
+                      <View style={styles.visitNote}>
+                        <Text
+                          numberOfLines={noteExpanded ? undefined : 2}
+                          style={styles.helper}
                         >
-                          <Text style={styles.noteToggleText}>
-                            {t(
+                          {visit.master_note}
+                        </Text>
+                        {noteCanCollapse ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t(
                               noteExpanded
                                 ? "mobile.customerNoteShowLess"
                                 : "mobile.customerNoteShowMore",
                             )}
-                          </Text>
-                        </Pressable>
-                      ) : null}
-                    </View>
-                  ) : null}
-                </View>
-              );
-            })}
-          </View>
-        ) : null}
-        {showDeleteConfirmation ? (
-          <InfoCard style={styles.deleteConfirmation}>
-            <Text style={styles.body}>{t("mobile.customerDeleteConfirm")}</Text>
-            {deleteCustomerError ? (
-              <Text accessibilityRole="alert" style={styles.error}>
-                {t("mobile.customerDeleteFailed")}
-              </Text>
-            ) : null}
-            <View style={styles.deleteActions}>
-              <ActionButton
-                disabled={isDeletingCustomer}
-                label={t("mobile.customerDeleteCancel")}
-                onPress={() => setShowDeleteConfirmation(false)}
-                size="compact"
-                variant="quiet"
-              />
-              <ActionButton
-                label={t("mobile.customerDeleteConfirmAction")}
-                loading={isDeletingCustomer}
-                loadingLabel={t("mobile.customerDeleteSaving")}
-                onPress={() => void deleteSelectedCustomer()}
-                size="compact"
-                variant="destructiveConfirm"
-              />
+                            onPress={() =>
+                              setExpandedVisitNotes((current) => {
+                                const next = new Set(current);
+                                if (noteExpanded) next.delete(visit.id);
+                                else next.add(visit.id);
+                                return next;
+                              })
+                            }
+                            style={styles.noteToggle}
+                          >
+                            <Text style={styles.noteToggleText}>
+                              {t(
+                                noteExpanded
+                                  ? "mobile.customerNoteShowLess"
+                                  : "mobile.customerNoteShowMore",
+                              )}
+                            </Text>
+                          </Pressable>
+                        ) : null}
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })}
             </View>
-          </InfoCard>
-        ) : (
-          <ActionButton
-            label={t("mobile.customerDelete")}
-            onPress={() => {
-              revealDeleteConfirmation.current = true;
-              setShowDeleteConfirmation(true);
+          ) : null}
+          {showDeleteConfirmation ? (
+            <InfoCard style={styles.deleteConfirmation}>
+              <Text style={styles.body}>
+                {t("mobile.customerDeleteConfirm")}
+              </Text>
+              {deleteCustomerError ? (
+                <Text accessibilityRole="alert" style={styles.error}>
+                  {t("mobile.customerDeleteFailed")}
+                </Text>
+              ) : null}
+              <View style={styles.deleteActions}>
+                <ActionButton
+                  disabled={isDeletingCustomer}
+                  label={t("mobile.customerDeleteCancel")}
+                  onPress={() => setShowDeleteConfirmation(false)}
+                  size="compact"
+                  variant="quiet"
+                />
+                <ActionButton
+                  label={t("mobile.customerDeleteConfirmAction")}
+                  loading={isDeletingCustomer}
+                  loadingLabel={t("mobile.customerDeleteSaving")}
+                  onPress={() => void deleteSelectedCustomer()}
+                  size="compact"
+                  variant="destructiveConfirm"
+                />
+              </View>
+            </InfoCard>
+          ) : (
+            <ActionButton
+              label={t("mobile.customerDelete")}
+              onPress={() => {
+                revealDeleteConfirmation.current = true;
+                setShowDeleteConfirmation(true);
+              }}
+              size="compact"
+              style={styles.deleteCustomerButton}
+              variant="destructive"
+            />
+          )}
+          <CustomerEditModal
+            customer={{
+              email: selected.email ?? "",
+              name: selected.name,
+              phone: selected.phone ?? "",
             }}
-            size="compact"
-            style={styles.deleteCustomerButton}
-            variant="destructive"
+            onClose={() => setEditingCustomer(false)}
+            onSave={async (draft) => {
+              if (!client) return;
+              await updateCustomerDetails(
+                client,
+                workspace.id,
+                selected.id,
+                draft,
+              );
+              setEditingCustomer(false);
+              await Promise.all([
+                directory.reloadProfile(),
+                directory.reload(),
+              ]);
+            }}
+            t={t}
+            visible={isEditingCustomer}
           />
-        )}
-        <CustomerEditModal
-          customer={{
-            email: selected.email ?? "",
-            name: selected.name,
-            phone: selected.phone ?? "",
-          }}
-          onClose={() => setEditingCustomer(false)}
-          onSave={async (draft) => {
-            if (!client) return;
-            await updateCustomerDetails(
-              client,
-              workspace.id,
-              selected.id,
-              draft,
-            );
-            setEditingCustomer(false);
-            await Promise.all([directory.reloadProfile(), directory.reload()]);
-          }}
-          t={t}
-          visible={isEditingCustomer}
-        />
-      </ScrollView>
+        </ScrollView>
+      </ScreenTransition>
     );
   }
 
@@ -541,38 +561,44 @@ function CustomersTabView({
   // Full-width list like iOS Contacts: recent visits on top, then A–Z under
   // letter headers, so the order never looks random. Rows are virtualized.
   return (
-    <SectionList
-      ref={listRef}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      contentContainerStyle={styles.listContent}
-      keyboardDismissMode="interactive"
-      keyExtractor={(customer) => customer.id}
-      ListHeaderComponent={listHeader}
-      renderItem={({ index, item }) => (
-        <CustomerRow
-          customer={item}
-          locale={locale}
-          onOpen={directory.selectCustomer}
-          separated={index > 0}
-          t={t}
-          timeZone={workspace.timezone}
-        />
-      )}
-      renderSectionHeader={({ section }) => (
-        <Text
-          accessibilityRole="header"
-          style={[
-            styles.listSectionTitle,
-            section.key === "recent" && styles.listSectionTitleRecent,
-          ]}
-        >
-          {section.title}
-        </Text>
-      )}
-      sections={sections}
-      stickySectionHeadersEnabled={false}
-    />
+    <ScreenTransition
+      direction={cardWasOpen.current ? -1 : 0}
+      key="list"
+      style={styles.screen}
+    >
+      <SectionList
+        ref={listRef}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.listContent}
+        keyboardDismissMode="interactive"
+        keyExtractor={(customer) => customer.id}
+        ListHeaderComponent={listHeader}
+        renderItem={({ index, item }) => (
+          <CustomerRow
+            customer={item}
+            locale={locale}
+            onOpen={directory.selectCustomer}
+            separated={index > 0}
+            t={t}
+            timeZone={workspace.timezone}
+          />
+        )}
+        renderSectionHeader={({ section }) => (
+          <Text
+            accessibilityRole="header"
+            style={[
+              styles.listSectionTitle,
+              section.key === "recent" && styles.listSectionTitleRecent,
+            ]}
+          >
+            {section.title}
+          </Text>
+        )}
+        sections={sections}
+        stickySectionHeadersEnabled={false}
+      />
+    </ScreenTransition>
   );
 }
 
@@ -725,6 +751,7 @@ const styles = StyleSheet.create({
   },
   errorState: { alignItems: "flex-start", gap: 4 },
   retryButton: { alignSelf: "flex-start", marginLeft: -10 },
+  screen: { flex: 1 },
   search: {
     ...typography.input,
     backgroundColor: colors.surface,

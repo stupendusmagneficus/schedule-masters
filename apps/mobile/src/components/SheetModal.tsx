@@ -9,7 +9,6 @@ import {
   useState,
 } from "react";
 import {
-  AccessibilityInfo,
   Animated,
   Easing,
   type GestureResponderHandlers,
@@ -28,6 +27,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "../theme/tokens";
 import { useModalDismissed } from "./useModalDismissed";
+import { useReducedMotion } from "./useReducedMotion";
 
 // DESIGN.md motion rule: 220ms for panels. Exits are a little shorter and
 // accelerate without the slow start of a cubic ease-in, which read as lag.
@@ -294,25 +294,6 @@ export function SheetModal({
       </SheetCloseContext.Provider>
     </Modal>
   );
-}
-
-function useReducedMotion() {
-  const [reduceMotion, setReduceMotion] = useState(false);
-  useEffect(() => {
-    let active = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-      if (active) setReduceMotion(enabled);
-    });
-    const subscription = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      setReduceMotion,
-    );
-    return () => {
-      active = false;
-      subscription.remove();
-    };
-  }, []);
-  return reduceMotion;
 }
 
 const styles = StyleSheet.create({
