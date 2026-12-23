@@ -67,10 +67,17 @@ export function getAppointmentStatusActions(
           variant: "destructive",
         },
       ];
-    case "cancelled_by_customer":
-    case "cancelled_by_master":
     case "completed":
     case "no_show":
+      return [
+        {
+          label: t("mobile.cancelBooking"),
+          status: "cancelled_by_master",
+          variant: "destructive",
+        },
+      ];
+    case "cancelled_by_customer":
+    case "cancelled_by_master":
       return [];
   }
 }
