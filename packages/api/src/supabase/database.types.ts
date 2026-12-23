@@ -2450,6 +2450,16 @@ export type Database = {
         Args: { p_rules: Json; p_workspace_id: string }
         Returns: Json
       }
+      settle_master_appointment: {
+        Args: {
+          p_amount: number
+          p_appointment_id: string
+          p_discount_amount?: number
+          p_discount_percent?: number
+          p_method?: Database["public"]["Enums"]["payment_method"]
+        }
+        Returns: Json
+      }
       settle_platform_integration_usage: {
         Args: { p_actual_amount?: number; p_reservation_id: string }
         Returns: Json
@@ -2466,6 +2476,10 @@ export type Database = {
       unregister_master_push_device: {
         Args: { p_token: string }
         Returns: undefined
+      }
+      unsettle_master_appointment_payment: {
+        Args: { p_payment_id: string }
+        Returns: Json
       }
       update_customer_appointment: {
         Args: { p_action: string; p_token: string }

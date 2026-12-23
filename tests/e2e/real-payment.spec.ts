@@ -139,7 +139,7 @@ test("master records a payment and sees it in Finances", async ({
       masterPage.waitForResponse(
         (response) =>
           new URL(response.url()).pathname ===
-          "/rest/v1/rpc/record_master_appointment_payment",
+          "/rest/v1/rpc/settle_master_appointment",
       ),
       masterPage
         .getByRole("button", { name: "Accept payment", exact: true })
@@ -149,7 +149,17 @@ test("master records a payment and sees it in Finances", async ({
     expect(await payment.json()).toMatchObject({
       paidAmount: paymentAmount,
       payment: { amount: paymentAmount, method: "cash" },
+      // Less than the price of 500: the rest is a discount, not a debt.
+      listPriceAmount: 500,
+      priceAmount: paymentAmount,
     });
+    // The last step confirms the closed visit; the details list the payment.
+    await expect(
+      masterPage.getByText("Visit completed", { exact: true }),
+    ).toBeVisible();
+    await masterPage
+      .getByRole("button", { name: "Back to the booking", exact: true })
+      .click();
     // The details stay open and list the payment with its method.
     const paidAmount = formatCurrency(paymentAmount, "en", "CZK");
     await expect(

@@ -32,20 +32,20 @@ import type {
   MasterAppointment,
 } from "../features/appointments/manualBooking";
 import { canRescheduleAppointment } from "../features/appointments/rescheduleAppointment";
-import {
-  getVisitDiscountDraft,
-  type VisitDiscount,
-} from "../features/appointments/visitDiscount";
+import { getVisitDiscountDraft } from "../features/appointments/visitDiscount";
 import type {
   AppointmentPayment,
   PaymentChange,
-  SelectablePaymentMethod,
 } from "../features/finance/appointmentPayments";
 import { useWorkspaceLocations } from "../features/locations/WorkspaceLocationsContext";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import { ActionButton } from "./ActionButton";
-import { AppointmentPaymentSection } from "./AppointmentPaymentSection";
+import {
+  AppointmentPaymentSection,
+  methodLabelKeys,
+  type VisitSettlement,
+} from "./AppointmentPaymentSection";
 import { AppointmentServiceLines } from "./AppointmentServiceLines";
 import {
   AppointmentStatusBadge,
@@ -54,7 +54,7 @@ import {
 import { FullscreenModal } from "./FullscreenModal";
 import { InfoCard } from "./InfoCard";
 import { LocationPickerField } from "./LocationPickerField";
-import { VisitDiscountField } from "./VisitDiscountField";
+import { VisitCompletedView } from "./VisitCompletedView";
 
 type AppointmentDetailsModalProps = {
   readonly emailStatus?: ReactNode;
@@ -67,14 +67,12 @@ type AppointmentDetailsModalProps = {
   readonly onDismissed?: () => void;
   readonly onStatusChange: (status: AppointmentStatus) => Promise<void>;
   readonly onLoadPayments?: () => Promise<AppointmentPayment[]>;
-  readonly onPaymentRecord?: (
-    amount: number,
-    method: SelectablePaymentMethod,
+  readonly onSettle?: (
+    settlement: VisitSettlement,
   ) => Promise<PaymentChange | null>;
   readonly onPaymentVoid?: (paymentId: string) => Promise<PaymentChange | null>;
   /** Services of the visit with their prices and discounts. */
   readonly onLoadServiceLines?: () => Promise<AppointmentServiceLine[]>;
-  readonly onDiscountSave?: (discount: VisitDiscount) => Promise<boolean>;
   readonly onNoteSave?: (note: string) => Promise<boolean>;
   /** Sets or clears the booking's place; shown only when places exist. */
   readonly onLocationChange?: (locationId: string | null) => Promise<boolean>;
@@ -112,9 +110,8 @@ export function AppointmentDetailsModal({
   onDismissed,
   onStatusChange,
   onLoadPayments,
-  onPaymentRecord,
+  onSettle,
   onPaymentVoid,
-  onDiscountSave,
   onLoadServiceLines,
   onNoteSave,
   onLocationChange,
@@ -133,6 +130,16 @@ export function AppointmentDetailsModal({
   visible,
 }: AppointmentDetailsModalProps) {
   const discount = appointment ? getAppointmentDiscount(appointment) : null;
+  const discountLabel =
+    appointment && discount
+      ? discount.percent
+        ? formatDiscountPercent(discount.percent, locale)
+        : `−${formatCurrency(
+            discount.amount,
+            locale,
+            appointment.currency.trim(),
+          )}`
+      : null;
   const { locations } = useWorkspaceLocations();
   const [serviceLines, setServiceLines] = useState<AppointmentServiceLine[]>(
     [],
@@ -215,6 +222,21 @@ export function AppointmentDetailsModal({
     }
   }
 
+  // What was just received; shown as the last step instead of the details.
+  const [completedSettlement, setCompletedSettlement] =
+    useState<VisitSettlement | null>(null);
+
+  async function settle(settlement: VisitSettlement) {
+    const change = (await onSettle?.(settlement)) ?? null;
+    if (change) setCompletedSettlement(settlement);
+    return change;
+  }
+
+  function close() {
+    setStatusConfirmation(null);
+    onClose();
+  }
+
   async function saveStatus(status: AppointmentStatus) {
     setPendingStatus(status);
     try {
@@ -228,484 +250,475 @@ export function AppointmentDetailsModal({
     <FullscreenModal
       closeDisabled={isSaving}
       closeLabel={t("common.cancel")}
-      onClose={() => {
-        setStatusConfirmation(null);
-        onClose();
-      }}
+      onClose={close}
       onDismissed={onDismissed}
       title={t("mobile.appointmentDetails")}
       visible={visible}
     >
-      <ScrollView
-        automaticallyAdjustKeyboardInsets
-        keyboardDismissMode="interactive"
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-      >
-        {appointment ? (
-          <>
-            <InfoCard>
-              <View style={styles.header}>
-                <View style={styles.nameRow}>
-                  <Text style={styles.customerName}>
-                    {appointment.customer_name}
-                  </Text>
-                  {customerContactLoading ? (
-                    <View style={styles.contactLoading}>
-                      <ActivityIndicator
-                        accessibilityLabel={t("mobile.customerContactLoading")}
-                        color={colors.secondaryText}
-                        size="small"
-                      />
-                    </View>
-                  ) : customerContactError ? (
-                    <Pressable
-                      accessibilityLabel={`${t("mobile.customerContactLoadFailed")} ${t("common.retry")}`}
-                      accessibilityRole="button"
-                      onPress={onRetryCustomerContact}
-                      style={({ pressed }) => [
-                        styles.iconAction,
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <MaterialCommunityIcons
-                        color={colors.secondaryText}
-                        name="refresh"
-                        size={22}
-                      />
-                    </Pressable>
-                  ) : customerPhone ? (
-                    <View style={styles.contactActions}>
+      {appointment && completedSettlement ? (
+        <VisitCompletedView
+          customerName={appointment.customer_name}
+          discount={discountLabel}
+          onBack={() => setCompletedSettlement(null)}
+          onDone={close}
+          received={
+            completedSettlement.method
+              ? `${formatCurrency(
+                  completedSettlement.amount,
+                  locale,
+                  appointment.currency.trim(),
+                )} · ${t(methodLabelKeys[completedSettlement.method])}`
+              : formatCurrency(0, locale, appointment.currency.trim())
+          }
+          serviceName={appointment.service_name}
+          t={t}
+        />
+      ) : (
+        <ScrollView
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="interactive"
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          {appointment ? (
+            <>
+              <InfoCard>
+                <View style={styles.header}>
+                  <View style={styles.nameRow}>
+                    <Text style={styles.customerName}>
+                      {appointment.customer_name}
+                    </Text>
+                    {customerContactLoading ? (
+                      <View style={styles.contactLoading}>
+                        <ActivityIndicator
+                          accessibilityLabel={t(
+                            "mobile.customerContactLoading",
+                          )}
+                          color={colors.secondaryText}
+                          size="small"
+                        />
+                      </View>
+                    ) : customerContactError ? (
                       <Pressable
-                        accessibilityHint={customerPhone}
-                        accessibilityLabel={t("mobile.customerCall")}
+                        accessibilityLabel={`${t("mobile.customerContactLoadFailed")} ${t("common.retry")}`}
                         accessibilityRole="button"
-                        onPress={onCallCustomer}
+                        onPress={onRetryCustomerContact}
                         style={({ pressed }) => [
                           styles.iconAction,
                           pressed && styles.pressed,
                         ]}
                       >
                         <MaterialCommunityIcons
-                          color={colors.primaryText}
-                          name="phone-outline"
+                          color={colors.secondaryText}
+                          name="refresh"
                           size={22}
                         />
                       </Pressable>
-                      <Pressable
-                        accessibilityHint={customerPhone}
-                        accessibilityLabel={t("mobile.customerSms")}
-                        accessibilityRole="button"
-                        onPress={onTextCustomer}
-                        style={({ pressed }) => [
-                          styles.iconAction,
-                          pressed && styles.pressed,
-                        ]}
-                      >
-                        <MaterialCommunityIcons
-                          color={colors.primaryText}
-                          name="message-text-outline"
-                          size={22}
-                        />
-                      </Pressable>
-                    </View>
-                  ) : null}
+                    ) : customerPhone ? (
+                      <View style={styles.contactActions}>
+                        <Pressable
+                          accessibilityHint={customerPhone}
+                          accessibilityLabel={t("mobile.customerCall")}
+                          accessibilityRole="button"
+                          onPress={onCallCustomer}
+                          style={({ pressed }) => [
+                            styles.iconAction,
+                            pressed && styles.pressed,
+                          ]}
+                        >
+                          <MaterialCommunityIcons
+                            color={colors.primaryText}
+                            name="phone-outline"
+                            size={22}
+                          />
+                        </Pressable>
+                        <Pressable
+                          accessibilityHint={customerPhone}
+                          accessibilityLabel={t("mobile.customerSms")}
+                          accessibilityRole="button"
+                          onPress={onTextCustomer}
+                          style={({ pressed }) => [
+                            styles.iconAction,
+                            pressed && styles.pressed,
+                          ]}
+                        >
+                          <MaterialCommunityIcons
+                            color={colors.primaryText}
+                            name="message-text-outline"
+                            size={22}
+                          />
+                        </Pressable>
+                      </View>
+                    ) : null}
+                  </View>
+                  <View style={styles.serviceStatusRow}>
+                    <Text style={styles.serviceName}>
+                      {appointment.service_name}
+                    </Text>
+                    {shouldShowAppointmentStatus(appointment) ? (
+                      <AppointmentStatusBadge
+                        label={getAppointmentStatusLabel(appointment.status, t)}
+                        status={appointment.status}
+                      />
+                    ) : null}
+                  </View>
                 </View>
-                <View style={styles.serviceStatusRow}>
-                  <Text style={styles.serviceName}>
-                    {appointment.service_name}
-                  </Text>
-                  {shouldShowAppointmentStatus(appointment) ? (
-                    <AppointmentStatusBadge
-                      label={getAppointmentStatusLabel(appointment.status, t)}
-                      status={appointment.status}
-                    />
-                  ) : null}
-                </View>
-              </View>
-              <View style={styles.details}>
-                <DetailRow
-                  label={t("mobile.appointmentDate")}
-                  value={formatDate(new Date(appointment.starts_at), locale, {
-                    day: "numeric",
-                    month: "long",
-                    timeZone: timezone,
-                    year: "numeric",
-                  })}
-                />
-                <DetailRow
-                  label={t("mobile.appointmentTime")}
-                  value={`${formatTime(
-                    new Date(appointment.starts_at),
-                    locale,
-                    {
+                <View style={styles.details}>
+                  <DetailRow
+                    label={t("mobile.appointmentDate")}
+                    value={formatDate(new Date(appointment.starts_at), locale, {
+                      day: "numeric",
+                      month: "long",
+                      timeZone: timezone,
+                      year: "numeric",
+                    })}
+                  />
+                  <DetailRow
+                    label={t("mobile.appointmentTime")}
+                    value={`${formatTime(
+                      new Date(appointment.starts_at),
+                      locale,
+                      {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        timeZone: timezone,
+                      },
+                    )} – ${formatTime(new Date(appointment.ends_at), locale, {
                       hour: "2-digit",
                       minute: "2-digit",
                       timeZone: timezone,
-                    },
-                  )} – ${formatTime(new Date(appointment.ends_at), locale, {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    timeZone: timezone,
-                  })}`}
-                />
-                {showServiceLines ? (
-                  <AppointmentServiceLines
-                    currency={appointment.currency.trim()}
-                    label={t("mobile.services")}
-                    lines={serviceLines}
-                    locale={locale}
+                    })}`}
                   />
-                ) : (
-                  <DetailRow
-                    label={t("mobile.appointmentService")}
-                    value={`${appointment.service_name} · ${formatDuration(appointment.duration_minutes, locale)}`}
-                  />
-                )}
-                <DetailRow
-                  label={t("mobile.appointmentPrice")}
-                  original={
-                    discount
-                      ? formatCurrency(
-                          discount.originalAmount,
-                          locale,
-                          appointment.currency.trim(),
-                        )
-                      : undefined
-                  }
-                  value={formatCurrency(
-                    Number(appointment.price_amount),
-                    locale,
-                    appointment.currency.trim(),
+                  {showServiceLines ? (
+                    <AppointmentServiceLines
+                      currency={appointment.currency.trim()}
+                      label={t("mobile.services")}
+                      lines={serviceLines}
+                      locale={locale}
+                    />
+                  ) : (
+                    <DetailRow
+                      label={t("mobile.appointmentService")}
+                      value={`${appointment.service_name} · ${formatDuration(appointment.duration_minutes, locale)}`}
+                    />
                   )}
-                />
-                {discount ? (
                   <DetailRow
-                    label={t("mobile.appointmentDiscount")}
-                    value={
-                      discount.percent
-                        ? formatDiscountPercent(discount.percent, locale)
-                        : `−${formatCurrency(
-                            discount.amount,
+                    label={t("mobile.appointmentPrice")}
+                    original={
+                      discount
+                        ? formatCurrency(
+                            discount.originalAmount,
                             locale,
                             appointment.currency.trim(),
-                          )}`
+                          )
+                        : undefined
                     }
+                    value={formatCurrency(
+                      Number(appointment.price_amount),
+                      locale,
+                      appointment.currency.trim(),
+                    )}
                   />
-                ) : null}
-              </View>
-              {onLocationChange && locations.length > 0 ? (
-                <View style={styles.location}>
-                  <LocationPickerField
-                    disabled={isSavingLocation}
-                    hint={
-                      locationFailed ? t("mobile.placeChangeFailed") : undefined
-                    }
-                    locations={locations}
-                    onChange={(locationId) => {
-                      setSavingLocation(true);
-                      setLocationFailed(false);
-                      void onLocationChange(locationId)
-                        .then((saved) => setLocationFailed(!saved))
-                        .finally(() => setSavingLocation(false));
-                    }}
-                    t={t}
-                    value={appointment.location_id ?? null}
-                  />
+                  {discount ? (
+                    <DetailRow
+                      label={t("mobile.appointmentDiscount")}
+                      value={discountLabel ?? ""}
+                    />
+                  ) : null}
                 </View>
-              ) : null}
-            </InfoCard>
+                {onLocationChange && locations.length > 0 ? (
+                  <View style={styles.location}>
+                    <LocationPickerField
+                      disabled={isSavingLocation}
+                      hint={
+                        locationFailed
+                          ? t("mobile.placeChangeFailed")
+                          : undefined
+                      }
+                      locations={locations}
+                      onChange={(locationId) => {
+                        setSavingLocation(true);
+                        setLocationFailed(false);
+                        void onLocationChange(locationId)
+                          .then((saved) => setLocationFailed(!saved))
+                          .finally(() => setSavingLocation(false));
+                      }}
+                      t={t}
+                      value={appointment.location_id ?? null}
+                    />
+                  </View>
+                ) : null}
+              </InfoCard>
 
-            {onDiscountSave &&
-            (appointment.status === "pending" ||
-              appointment.status === "confirmed") ? (
-              // A completed visit has the same field next to its payments.
-              <InfoCard>
-                <Text style={styles.sectionTitle}>
-                  {t("mobile.visitDiscount")}
-                </Text>
-                <VisitDiscountField
+              {onNoteSave ? (
+                <InfoCard>
+                  <Text style={styles.sectionTitle}>
+                    {t("mobile.visitNote")}
+                  </Text>
+                  <TextInput
+                    accessibilityLabel={t("mobile.visitNote")}
+                    editable={!isSavingNote}
+                    maxLength={1000}
+                    multiline
+                    onChangeText={(value) => {
+                      setNoteDraft(value);
+                      setNoteMessage(null);
+                    }}
+                    placeholder={t("mobile.visitNotePlaceholder")}
+                    placeholderTextColor={colors.secondaryText}
+                    style={styles.noteInput}
+                    textAlignVertical="top"
+                    value={noteDraft}
+                  />
+                  <ActionButton
+                    disabled={
+                      isSavingNote ||
+                      noteDraft === (appointment.master_note ?? "")
+                    }
+                    label={t("mobile.visitNoteSave")}
+                    loading={isSavingNote}
+                    onPress={async () => {
+                      setSavingNote(true);
+                      savingNote.current = noteDraft.trim();
+                      const saved = await onNoteSave(noteDraft);
+                      setSavingNote(false);
+                      setNoteMessage(
+                        saved
+                          ? t("mobile.visitNoteSaved")
+                          : t("mobile.visitNoteSaveFailed"),
+                      );
+                    }}
+                    variant="secondary"
+                  />
+                  {noteMessage ? (
+                    <Text
+                      accessibilityRole={
+                        noteMessage === t("mobile.visitNoteSaved")
+                          ? undefined
+                          : "alert"
+                      }
+                      style={
+                        noteMessage === t("mobile.visitNoteSaved")
+                          ? styles.helper
+                          : styles.error
+                      }
+                    >
+                      {noteMessage}
+                    </Text>
+                  ) : null}
+                </InfoCard>
+              ) : null}
+
+              {appointment.appointment_series_id && onCancelFutureSeries ? (
+                <InfoCard>
+                  <Text style={styles.sectionTitle}>
+                    {t("mobile.recurringCancelFuture")}
+                  </Text>
+                  {confirmSeriesCancellation ? (
+                    <>
+                      <Text style={styles.helper}>
+                        {t("mobile.recurringCancelPrompt")}
+                      </Text>
+                      {isLoadingFutureSeries ? (
+                        <ActivityIndicator color={colors.action} />
+                      ) : futureSeriesLoadError ? (
+                        <View>
+                          <Text accessibilityRole="alert" style={styles.error}>
+                            {t("mobile.recurringCancelPreviewFailed")}
+                          </Text>
+                          <ActionButton
+                            label={t("mobile.recurringCancelRetry")}
+                            onPress={() => void loadFutureSeriesAppointments()}
+                            variant="secondary"
+                          />
+                        </View>
+                      ) : futureSeriesAppointments.length === 0 ? (
+                        <Text style={styles.helper}>
+                          {t("mobile.recurringCancelNoFuture")}
+                        </Text>
+                      ) : (
+                        <View style={styles.futureSeriesList}>
+                          <Text style={styles.detailLabel}>
+                            {t("mobile.recurringCancelAffectedTitle")}
+                          </Text>
+                          {futureSeriesAppointments.map((item) => (
+                            <View key={item.id} style={styles.futureSeriesRow}>
+                              <Text style={styles.detailValue}>
+                                {formatDate(new Date(item.starts_at), locale, {
+                                  day: "numeric",
+                                  month: "short",
+                                  timeZone: timezone,
+                                })}{" "}
+                                {formatTime(new Date(item.starts_at), locale, {
+                                  hour: "numeric",
+                                  minute: "2-digit",
+                                  timeZone: timezone,
+                                })}
+                              </Text>
+                              <Text style={styles.detailLabel}>
+                                {item.service_name}
+                              </Text>
+                            </View>
+                          ))}
+                        </View>
+                      )}
+                      {seriesCancellationError ? (
+                        <Text accessibilityRole="alert" style={styles.error}>
+                          {t("mobile.recurringCancelFailed")}
+                        </Text>
+                      ) : null}
+                      <View style={styles.confirmationActions}>
+                        <ActionButton
+                          disabled={isSaving || isLoadingFutureSeries}
+                          label={t("common.cancel")}
+                          onPress={() => setConfirmSeriesCancellation(false)}
+                          style={styles.confirmationAction}
+                          variant="quiet"
+                        />
+                        <ActionButton
+                          disabled={
+                            isSaving ||
+                            isLoadingFutureSeries ||
+                            futureSeriesLoadError ||
+                            futureSeriesAppointments.length === 0
+                          }
+                          label={t("mobile.recurringCancelConfirm")}
+                          loading={isSaving}
+                          onPress={() => {
+                            setSeriesCancellationError(false);
+                            void onCancelFutureSeries().then((cancelled) => {
+                              if (!cancelled) setSeriesCancellationError(true);
+                            });
+                          }}
+                          style={styles.confirmationAction}
+                          variant="destructiveConfirm"
+                        />
+                      </View>
+                    </>
+                  ) : (
+                    <ActionButton
+                      label={t("mobile.recurringCancelFuture")}
+                      onPress={() => {
+                        setConfirmSeriesCancellation(true);
+                        void loadFutureSeriesAppointments();
+                      }}
+                      variant="destructive"
+                    />
+                  )}
+                </InfoCard>
+              ) : null}
+
+              {appointment.status === "completed" &&
+              onLoadPayments &&
+              onSettle &&
+              onPaymentVoid ? (
+                <AppointmentPaymentSection
+                  appointmentId={appointment.id}
                   currency={appointment.currency.trim()}
-                  disabled={isSaving}
-                  key={appointment.id}
+                  discountDraft={getVisitDiscountDraft(appointment)}
                   listPrice={Number(
                     appointment.list_price_amount ?? appointment.price_amount,
                   )}
+                  loadPayments={onLoadPayments}
                   locale={locale}
-                  onSave={onDiscountSave}
-                  savedDraft={getVisitDiscountDraft(appointment)}
+                  onSettle={settle}
+                  onVoid={onPaymentVoid}
+                  paidAmount={Number(appointment.paid_amount ?? 0)}
+                  price={Number(appointment.price_amount)}
                   t={t}
+                  timezone={timezone}
                 />
-              </InfoCard>
-            ) : null}
+              ) : null}
 
-            {onNoteSave ? (
-              <InfoCard>
-                <Text style={styles.sectionTitle}>{t("mobile.visitNote")}</Text>
-                <TextInput
-                  accessibilityLabel={t("mobile.visitNote")}
-                  editable={!isSavingNote}
-                  maxLength={1000}
-                  multiline
-                  onChangeText={(value) => {
-                    setNoteDraft(value);
-                    setNoteMessage(null);
-                  }}
-                  placeholder={t("mobile.visitNotePlaceholder")}
-                  placeholderTextColor={colors.secondaryText}
-                  style={styles.noteInput}
-                  textAlignVertical="top"
-                  value={noteDraft}
-                />
-                <ActionButton
-                  disabled={
-                    isSavingNote ||
-                    noteDraft === (appointment.master_note ?? "")
-                  }
-                  label={t("mobile.visitNoteSave")}
-                  loading={isSavingNote}
-                  onPress={async () => {
-                    setSavingNote(true);
-                    savingNote.current = noteDraft.trim();
-                    const saved = await onNoteSave(noteDraft);
-                    setSavingNote(false);
-                    setNoteMessage(
-                      saved
-                        ? t("mobile.visitNoteSaved")
-                        : t("mobile.visitNoteSaveFailed"),
-                    );
-                  }}
-                  variant="secondary"
-                />
-                {noteMessage ? (
-                  <Text
-                    accessibilityRole={
-                      noteMessage === t("mobile.visitNoteSaved")
-                        ? undefined
-                        : "alert"
-                    }
-                    style={
-                      noteMessage === t("mobile.visitNoteSaved")
-                        ? styles.helper
-                        : styles.error
-                    }
-                  >
-                    {noteMessage}
-                  </Text>
-                ) : null}
-              </InfoCard>
-            ) : null}
-
-            {appointment.appointment_series_id && onCancelFutureSeries ? (
-              <InfoCard>
-                <Text style={styles.sectionTitle}>
-                  {t("mobile.recurringCancelFuture")}
-                </Text>
-                {confirmSeriesCancellation ? (
-                  <>
+              {actions.length > 0 || error || canEdit ? (
+                <View style={styles.actions}>
+                  {appointment.status === "confirmed" && !hasStarted ? (
                     <Text style={styles.helper}>
-                      {t("mobile.recurringCancelPrompt")}
+                      {t("mobile.completeAfterStartHint")}
                     </Text>
-                    {isLoadingFutureSeries ? (
-                      <ActivityIndicator color={colors.action} />
-                    ) : futureSeriesLoadError ? (
-                      <View>
-                        <Text accessibilityRole="alert" style={styles.error}>
-                          {t("mobile.recurringCancelPreviewFailed")}
-                        </Text>
+                  ) : null}
+                  {canEdit && onEdit ? (
+                    <ActionButton
+                      disabled={isSaving || Boolean(activeStatusConfirmation)}
+                      label={t("mobile.editBooking")}
+                      onPress={onEdit}
+                      variant="secondary"
+                    />
+                  ) : null}
+                  {onReschedule && canRescheduleAppointment(appointment) ? (
+                    <ActionButton
+                      disabled={isSaving || Boolean(activeStatusConfirmation)}
+                      label={t("mobile.rescheduleBooking")}
+                      onPress={onReschedule}
+                      variant="secondary"
+                    />
+                  ) : null}
+                  {actions.map((action) => (
+                    <ActionButton
+                      disabled={isSaving || Boolean(activeStatusConfirmation)}
+                      label={action.label}
+                      loading={isSaving && pendingStatus === action.status}
+                      key={action.status}
+                      onPress={() => {
+                        if (action.variant === "destructive") {
+                          setStatusConfirmation({
+                            appointmentId: appointment.id,
+                            appointmentStatus: appointment.status,
+                            status: action.status,
+                          });
+                        } else {
+                          void saveStatus(action.status);
+                        }
+                      }}
+                      variant={action.variant}
+                    />
+                  ))}
+                  {activeStatusConfirmation ? (
+                    <View accessibilityRole="alert" style={styles.confirmation}>
+                      <Text style={styles.helper}>
+                        {t("mobile.cancelBookingConfirmDescription")}
+                      </Text>
+                      <View style={styles.confirmationActions}>
                         <ActionButton
-                          label={t("mobile.recurringCancelRetry")}
-                          onPress={() => void loadFutureSeriesAppointments()}
-                          variant="secondary"
+                          disabled={isSaving}
+                          label={t("common.cancel")}
+                          onPress={() => setStatusConfirmation(null)}
+                          style={styles.confirmationAction}
+                          variant="neutral"
+                        />
+                        <ActionButton
+                          disabled={isSaving}
+                          label={t("mobile.cancelBooking")}
+                          loading={
+                            isSaving &&
+                            pendingStatus === activeStatusConfirmation.status
+                          }
+                          onPress={() => {
+                            const confirmation = activeStatusConfirmation;
+                            setStatusConfirmation(null);
+                            if (confirmation.appointmentId === appointment.id) {
+                              void saveStatus(confirmation.status);
+                            }
+                          }}
+                          style={styles.confirmationAction}
+                          variant="destructive"
                         />
                       </View>
-                    ) : futureSeriesAppointments.length === 0 ? (
-                      <Text style={styles.helper}>
-                        {t("mobile.recurringCancelNoFuture")}
-                      </Text>
-                    ) : (
-                      <View style={styles.futureSeriesList}>
-                        <Text style={styles.detailLabel}>
-                          {t("mobile.recurringCancelAffectedTitle")}
-                        </Text>
-                        {futureSeriesAppointments.map((item) => (
-                          <View key={item.id} style={styles.futureSeriesRow}>
-                            <Text style={styles.detailValue}>
-                              {formatDate(new Date(item.starts_at), locale, {
-                                day: "numeric",
-                                month: "short",
-                                timeZone: timezone,
-                              })}{" "}
-                              {formatTime(new Date(item.starts_at), locale, {
-                                hour: "numeric",
-                                minute: "2-digit",
-                                timeZone: timezone,
-                              })}
-                            </Text>
-                            <Text style={styles.detailLabel}>
-                              {item.service_name}
-                            </Text>
-                          </View>
-                        ))}
-                      </View>
-                    )}
-                    {seriesCancellationError ? (
-                      <Text accessibilityRole="alert" style={styles.error}>
-                        {t("mobile.recurringCancelFailed")}
-                      </Text>
-                    ) : null}
-                    <View style={styles.confirmationActions}>
-                      <ActionButton
-                        disabled={isSaving || isLoadingFutureSeries}
-                        label={t("common.cancel")}
-                        onPress={() => setConfirmSeriesCancellation(false)}
-                        style={styles.confirmationAction}
-                        variant="quiet"
-                      />
-                      <ActionButton
-                        disabled={
-                          isSaving ||
-                          isLoadingFutureSeries ||
-                          futureSeriesLoadError ||
-                          futureSeriesAppointments.length === 0
-                        }
-                        label={t("mobile.recurringCancelConfirm")}
-                        loading={isSaving}
-                        onPress={() => {
-                          setSeriesCancellationError(false);
-                          void onCancelFutureSeries().then((cancelled) => {
-                            if (!cancelled) setSeriesCancellationError(true);
-                          });
-                        }}
-                        style={styles.confirmationAction}
-                        variant="destructiveConfirm"
-                      />
                     </View>
-                  </>
-                ) : (
-                  <ActionButton
-                    label={t("mobile.recurringCancelFuture")}
-                    onPress={() => {
-                      setConfirmSeriesCancellation(true);
-                      void loadFutureSeriesAppointments();
-                    }}
-                    variant="destructive"
-                  />
-                )}
-              </InfoCard>
-            ) : null}
-
-            {appointment.status === "completed" &&
-            onLoadPayments &&
-            onPaymentRecord &&
-            onPaymentVoid ? (
-              <AppointmentPaymentSection
-                appointmentId={appointment.id}
-                currency={appointment.currency.trim()}
-                discountDraft={getVisitDiscountDraft(appointment)}
-                listPrice={Number(
-                  appointment.list_price_amount ?? appointment.price_amount,
-                )}
-                onDiscountSave={onDiscountSave}
-                loadPayments={onLoadPayments}
-                locale={locale}
-                onRecord={onPaymentRecord}
-                onVoid={onPaymentVoid}
-                paidAmount={Number(appointment.paid_amount ?? 0)}
-                price={Number(appointment.price_amount)}
-                t={t}
-                timezone={timezone}
-              />
-            ) : null}
-
-            {actions.length > 0 || error || canEdit ? (
-              <View style={styles.actions}>
-                {appointment.status === "confirmed" && !hasStarted ? (
-                  <Text style={styles.helper}>
-                    {t("mobile.completeAfterStartHint")}
-                  </Text>
-                ) : null}
-                {canEdit && onEdit ? (
-                  <ActionButton
-                    disabled={isSaving || Boolean(activeStatusConfirmation)}
-                    label={t("mobile.editBooking")}
-                    onPress={onEdit}
-                    variant="secondary"
-                  />
-                ) : null}
-                {onReschedule && canRescheduleAppointment(appointment) ? (
-                  <ActionButton
-                    disabled={isSaving || Boolean(activeStatusConfirmation)}
-                    label={t("mobile.rescheduleBooking")}
-                    onPress={onReschedule}
-                    variant="secondary"
-                  />
-                ) : null}
-                {actions.map((action) => (
-                  <ActionButton
-                    disabled={isSaving || Boolean(activeStatusConfirmation)}
-                    label={action.label}
-                    loading={isSaving && pendingStatus === action.status}
-                    key={action.status}
-                    onPress={() => {
-                      if (action.variant === "destructive") {
-                        setStatusConfirmation({
-                          appointmentId: appointment.id,
-                          appointmentStatus: appointment.status,
-                          status: action.status,
-                        });
-                      } else {
-                        void saveStatus(action.status);
-                      }
-                    }}
-                    variant={action.variant}
-                  />
-                ))}
-                {activeStatusConfirmation ? (
-                  <View accessibilityRole="alert" style={styles.confirmation}>
-                    <Text style={styles.helper}>
-                      {t("mobile.cancelBookingConfirmDescription")}
+                  ) : null}
+                  {error ? (
+                    <Text accessibilityRole="alert" style={styles.error}>
+                      {error}
                     </Text>
-                    <View style={styles.confirmationActions}>
-                      <ActionButton
-                        disabled={isSaving}
-                        label={t("common.cancel")}
-                        onPress={() => setStatusConfirmation(null)}
-                        style={styles.confirmationAction}
-                        variant="neutral"
-                      />
-                      <ActionButton
-                        disabled={isSaving}
-                        label={t("mobile.cancelBooking")}
-                        loading={
-                          isSaving &&
-                          pendingStatus === activeStatusConfirmation.status
-                        }
-                        onPress={() => {
-                          const confirmation = activeStatusConfirmation;
-                          setStatusConfirmation(null);
-                          if (confirmation.appointmentId === appointment.id) {
-                            void saveStatus(confirmation.status);
-                          }
-                        }}
-                        style={styles.confirmationAction}
-                        variant="destructive"
-                      />
-                    </View>
-                  </View>
-                ) : null}
-                {error ? (
-                  <Text accessibilityRole="alert" style={styles.error}>
-                    {error}
-                  </Text>
-                ) : null}
-              </View>
-            ) : null}
+                  ) : null}
+                </View>
+              ) : null}
 
-            {emailStatus}
-          </>
-        ) : null}
-      </ScrollView>
+              {emailStatus}
+            </>
+          ) : null}
+        </ScrollView>
+      )}
     </FullscreenModal>
   );
 }

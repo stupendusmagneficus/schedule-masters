@@ -1,10 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   getDiscountedPrice,
   getVisitDiscountDraft,
   parseVisitDiscount,
-  setVisitDiscount,
 } from "./visitDiscount";
 
 describe("parseVisitDiscount", () => {
@@ -68,38 +67,6 @@ describe("getVisitDiscountDraft", () => {
     expect(
       getVisitDiscountDraft({ list_price_amount: null, price_amount: 1500 }),
     ).toEqual({ unit: "percent", value: "" });
-  });
-});
-
-describe("setVisitDiscount", () => {
-  it("sends only the chosen kind of discount and reads the new price", async () => {
-    const rpc = vi.fn().mockResolvedValue({
-      data: {
-        discountPercent: null,
-        listPriceAmount: "1500",
-        priceAmount: "1300",
-      },
-      error: null,
-    });
-    const client = { rpc } as unknown as Parameters<typeof setVisitDiscount>[0];
-
-    await expect(
-      setVisitDiscount(client, "w", "a", { unit: "amount", value: 200 }),
-    ).resolves.toEqual({
-      discountPercent: null,
-      listPriceAmount: 1500,
-      priceAmount: 1300,
-    });
-    await setVisitDiscount(client, "w", "a", null);
-    expect(rpc.mock.calls[0][1]).toEqual({
-      p_appointment_id: "a",
-      p_discount_amount: 200,
-      p_workspace_id: "w",
-    });
-    expect(rpc.mock.calls[1][1]).toEqual({
-      p_appointment_id: "a",
-      p_workspace_id: "w",
-    });
   });
 });
 

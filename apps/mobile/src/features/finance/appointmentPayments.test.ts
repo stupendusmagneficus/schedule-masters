@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   parsePaymentChange,
   parsePaymentList,
   remainingAmount,
+  settleMasterAppointment,
   toPaymentListEntries,
 } from "./appointmentPayments";
 
@@ -17,12 +18,56 @@ const cash = {
   eet: null,
 };
 
+describe("settleMasterAppointment", () => {
+  it("sends the discount and a method only when something is paid", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: {
+        discountPercent: 100,
+        listPriceAmount: 600,
+        paidAmount: 0,
+        payment: null,
+        priceAmount: 0,
+      },
+      error: null,
+    });
+    const client = { rpc } as unknown as Parameters<
+      typeof settleMasterAppointment
+    >[0];
+    await settleMasterAppointment(client, "a1", {
+      amount: 0,
+      discount: { unit: "percent", value: 100 },
+      method: "cash",
+    });
+    await settleMasterAppointment(client, "a1", {
+      amount: 500,
+      discount: { unit: "amount", value: 100 },
+      method: "card",
+    });
+    expect(rpc.mock.calls.map((call) => call[1])).toEqual([
+      { p_amount: 0, p_appointment_id: "a1", p_discount_percent: 100 },
+      {
+        p_amount: 500,
+        p_appointment_id: "a1",
+        p_discount_amount: 100,
+        p_method: "card",
+      },
+    ]);
+  });
+});
+
 describe("appointment payments", () => {
   it("parses a recorded payment with the new total", () => {
-    expect(parsePaymentChange({ payment: cash, paidAmount: 500 })).toEqual({
-      payment: cash,
+    const state = {
+      discountPercent: null,
+      listPriceAmount: 600,
       paidAmount: 500,
+      priceAmount: 500,
+    };
+    expect(parsePaymentChange({ ...state, payment: cash })).toEqual({
+      ...state,
+      payment: cash,
     });
+    expect(parsePaymentChange({ ...state, payment: null }).payment).toBeNull();
   });
 
   it("rejects an unknown method or a missing total", () => {
