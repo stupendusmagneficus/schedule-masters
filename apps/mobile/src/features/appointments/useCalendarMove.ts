@@ -2,11 +2,11 @@ import type { Database } from "@schedule-app/api";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useRef, useState } from "react";
 
+import { moveCalendarAppointment } from "./customerlessAppointment";
 import type { MasterAppointment } from "./manualBooking";
 import {
   moveCancelsPayment,
   RescheduleConflictError,
-  rescheduleMasterAppointment,
 } from "./rescheduleAppointment";
 
 export type CalendarMove = {
@@ -72,10 +72,10 @@ export function useCalendarMove({
         startsAt,
       });
       try {
-        await rescheduleMasterAppointment(
+        await moveCalendarAppointment(
           client,
           workspaceId,
-          appointment.id,
+          appointment,
           startsAt,
           { allowOverlap, cancelPayment },
         );

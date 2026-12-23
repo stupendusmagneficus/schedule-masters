@@ -618,6 +618,23 @@ export const slovakMessages: Messages = {
   "mobile.newBookingNoticeDescription":
     "Formulár na vytvorenie rezervácie pribudne v ďalšom kroku MVP.",
   "mobile.newBookingNoticeClose": "Zavrieť",
+  "mobile.bookingWithCustomer": "S klientom",
+  "mobile.bookingWithoutCustomer": "Bez klienta",
+  "mobile.customerlessDescription":
+    "Na veci bez klienta, napríklad box alebo manikúru s kolegyňou. Čas bude obsadený, ale do prehľadov sa rezervácia nezapočíta.",
+  "mobile.customerlessTitle": "Názov *",
+  "mobile.customerlessTitlePlaceholder": "Napríklad box",
+  "mobile.customerlessTitleRequired": "Zadajte názov rezervácie.",
+  "mobile.customerlessDurationInvalid": "Zadajte dĺžku aspoň 5 minút.",
+  "mobile.customerlessEndsNextDay":
+    "Rezervácia sa musí skončiť v ten istý deň.",
+  "mobile.customerlessConflict":
+    "Tento čas je obsadený inou rezerváciou alebo prestávkou. Napriek tomu uložiť?",
+  "mobile.customerlessConflictYes": "Áno, uložiť",
+  "mobile.customerlessEditTitle": "Rezervácia bez klienta",
+  "mobile.customerlessDeleteConfirm":
+    "Rezervácia bude odstránená a tento čas bude opäť dostupný.",
+  "mobile.customerlessDeleted": "Rezervácia odstránená",
   "mobile.manualBookingTitle": "Nová rezervácia",
   "mobile.manualBookingDescription":
     "Vytvorte potvrdenú rezerváciu klienta z kalendára alebo správ.",

@@ -613,6 +613,23 @@ export const ukrainianMessages: Messages = {
   "mobile.newBookingNoticeDescription":
     "Форму створення запису буде додано в наступному кроці MVP.",
   "mobile.newBookingNoticeClose": "Закрити",
+  "mobile.bookingWithCustomer": "З клієнтом",
+  "mobile.bookingWithoutCustomer": "Без клієнта",
+  "mobile.customerlessDescription":
+    "Для справ без клієнта, наприклад бокс або манікюр одна одній. Цей час буде зайнятий, але у звіти запис не потрапить.",
+  "mobile.customerlessTitle": "Назва *",
+  "mobile.customerlessTitlePlaceholder": "Наприклад, бокс",
+  "mobile.customerlessTitleRequired": "Вкажіть назву запису.",
+  "mobile.customerlessDurationInvalid":
+    "Вкажіть тривалість щонайменше 5 хвилин.",
+  "mobile.customerlessEndsNextDay": "Запис має закінчитися того самого дня.",
+  "mobile.customerlessConflict":
+    "Цей час зайнятий іншим записом або перервою. Усе одно зберегти?",
+  "mobile.customerlessConflictYes": "Так, зберегти",
+  "mobile.customerlessEditTitle": "Запис без клієнта",
+  "mobile.customerlessDeleteConfirm":
+    "Запис буде видалено, і цей час знову стане доступним для запису.",
+  "mobile.customerlessDeleted": "Запис видалено",
   "mobile.manualBookingTitle": "Новий запис",
   "mobile.manualBookingDescription":
     "Створіть підтверджений запис для клієнта з календаря або повідомлень.",

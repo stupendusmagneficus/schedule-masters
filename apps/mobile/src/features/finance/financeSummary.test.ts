@@ -46,6 +46,20 @@ describe("monthly finance summary", () => {
     });
   });
 
+  it("does not count bookings without a client", () => {
+    const summary = summarizeFinanceMonth({
+      appointments: [
+        appointment("boxing", "2030-02-20T09:00:00.000Z", "confirmed", {
+          customer_id: null,
+        }),
+      ],
+      month: "2030-02-01",
+      now: new Date("2030-02-15T00:00:00.000Z"),
+      timezone: "UTC",
+    });
+    expect(summary).toMatchObject({ bookedMinutes: 0, upcomingCount: 0 });
+  });
+
   it("uses recorded payments instead of completed appointment prices", () => {
     const summary = summarizeFinanceMonth({
       appointments: [

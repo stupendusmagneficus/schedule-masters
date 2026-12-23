@@ -16,6 +16,7 @@ import {
 
 import { getAppointmentStatusLabel } from "../../components/AppointmentStatusBadge";
 import { shouldShowAppointmentStatus } from "../../features/appointments/appointmentStatusVisibility";
+import { isCustomerlessAppointment } from "../../features/appointments/customerlessAppointment";
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
 import { canRescheduleAppointment } from "../../features/appointments/rescheduleAppointment";
 import type { PersonalBlock } from "../../features/availability/personalBlocks";
@@ -32,6 +33,7 @@ import type {
   WeekCalendarDay,
   WeekCalendarEvent,
 } from "../../features/calendar/weekCalendar";
+import { getWeekGridRange } from "../../features/calendar/weekCalendar";
 import { useWorkspaceLocations } from "../../features/locations/WorkspaceLocationsContext";
 import { findLocation } from "../../features/locations/workspaceLocations";
 import { getLocationColorValue } from "../../theme/locationColors";
@@ -122,13 +124,7 @@ export function WeekCalendar({
   useEffect(() => () => dragActiveChange.current?.(false), []);
   const canDrag = Boolean(onMoveAppointment) && !disabled && columnWidth > 0;
   const todayDate = getTodayCalendarDate(timezone);
-  const openDays = days.filter((day) => !day.isClosed);
-  const startMinute = Math.min(
-    ...(openDays.length ? openDays : days).map((day) => day.startMinute),
-  );
-  const endMinute = Math.max(
-    ...(openDays.length ? openDays : days).map((day) => day.endMinute),
-  );
+  const { endMinute, startMinute } = getWeekGridRange(days, timezone);
   const timeSlots = createCompactSlots(startMinute, endMinute);
   const timeSlotGroups = groupWeekCalendarSlots(timeSlots);
   const totalEvents = days.reduce((total, day) => total + day.bookingCount, 0);
@@ -433,6 +429,7 @@ function WeekCalendarEventCard({
     event.kind === "appointment" && event.status
       ? getAppointmentVisualState(
           {
+            customerId: event.appointment?.customer_id,
             endAt: event.endAt,
             source: event.appointment?.source,
             startAt: event.startAt,
@@ -447,7 +444,9 @@ function WeekCalendarEventCard({
     event.appointment && event.status
       ? [
           event.title,
-          event.subtitle,
+          isCustomerlessAppointment(event.appointment)
+            ? t("mobile.bookingWithoutCustomer")
+            : event.subtitle,
           location?.name,
           t(
             event.appointment.source === "public_booking"

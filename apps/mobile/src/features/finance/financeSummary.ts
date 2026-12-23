@@ -59,6 +59,8 @@ export function summarizeFinanceRange({
       timezone,
     );
     if (localDate < fromDate || localDate > toDate) continue;
+    // A booking without a client is not a visit, same as in the report RPC.
+    if (appointment.customer_id === null) continue;
 
     if (appointment.status === "completed") {
       completedCount += 1;

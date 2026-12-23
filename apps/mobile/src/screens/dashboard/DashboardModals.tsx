@@ -14,6 +14,7 @@ import {
   type DurationsChangeResult,
 } from "../../components/AppointmentDetailsModal";
 import { BookingRequestsModal } from "../../components/BookingRequestsModal";
+import { CustomerlessAppointmentModal } from "../../components/CustomerlessAppointmentModal";
 import { EditAppointmentServicesModal } from "../../components/EditAppointmentServicesModal";
 import { FreeSlotsModal } from "../../components/FreeSlotsModal";
 import { ManualBookingModal } from "../../components/ManualBookingModal";
@@ -23,6 +24,7 @@ import { WaitingListMatchesModal } from "../../components/WaitingListMatchesModa
 import { WaitingListModal } from "../../components/WaitingListModal";
 import type { DemoData } from "../../demo/types";
 import { hasAppointmentStarted } from "../../features/appointments/appointmentActions";
+import { isCustomerlessAppointment } from "../../features/appointments/customerlessAppointment";
 import { deleteMasterAppointment } from "../../features/appointments/deleteAppointment";
 import { loadAppointmentServiceLines } from "../../features/appointments/editAppointmentServices";
 import {
@@ -192,6 +194,8 @@ export const DashboardModals = forwardRef<
   const [rescheduleTarget, setRescheduleTarget] =
     useState<MasterAppointment | null>(null);
   const [editTarget, setEditTarget] = useState<MasterAppointment | null>(null);
+  const [customerlessTarget, setCustomerlessTarget] =
+    useState<MasterAppointment | null>(null);
   const [rescheduleStartsAt, setRescheduleStartsAt] = useState<
     string | undefined
   >(undefined);
@@ -222,7 +226,8 @@ export const DashboardModals = forwardRef<
     isNewBookingNoticeVisible ||
     Boolean(selectedAppointment) ||
     Boolean(rescheduleTarget) ||
-    Boolean(editTarget);
+    Boolean(editTarget) ||
+    Boolean(customerlessTarget);
 
   const openManualBooking = useCallback(
     (
@@ -253,9 +258,15 @@ export const DashboardModals = forwardRef<
         setSelectedAppointment(null);
         setRescheduleTarget(null);
         setEditTarget(null);
+        setCustomerlessTarget(null);
         return hadOpenModal;
       },
-      openAppointment: setSelectedAppointment,
+      openAppointment: (appointment) => {
+        // No client, payment or status there: only the booking itself.
+        if (isCustomerlessAppointment(appointment)) {
+          setCustomerlessTarget(appointment);
+        } else setSelectedAppointment(appointment);
+      },
       openBookingRequests: () => {
         setBookingRequestActionError(false);
         setBookingRequestsVisible(true);
@@ -311,6 +322,12 @@ export const DashboardModals = forwardRef<
     } finally {
       setUpdatingAppointment(false);
     }
+  }
+
+  async function finishCustomerlessChange(feedback: string) {
+    setCustomerlessTarget(null);
+    await calendar.reload();
+    setFeedback(feedback);
   }
 
   async function deleteAppointment() {
@@ -713,6 +730,7 @@ export const DashboardModals = forwardRef<
             formatDateInTimeZone(new Date(), workspace.timezone)
           }
           initialStartsAt={manualBookingStartAt ?? undefined}
+          shownDate={manualBookingDate ?? calendar.selectedDate}
           initialServiceId={manualBookingServiceId ?? undefined}
           initialCustomer={manualBookingCustomer ?? undefined}
           locale={locale}
@@ -769,6 +787,22 @@ export const DashboardModals = forwardRef<
           services={bookingServices}
           t={t}
           visible
+          workspaceId={workspace.id}
+        />
+      ) : null}
+      {client && customerlessTarget ? (
+        <CustomerlessAppointmentModal
+          appointment={customerlessTarget}
+          client={client}
+          key={customerlessTarget.id}
+          locale={locale}
+          onClose={() => setCustomerlessTarget(null)}
+          onDeleted={() =>
+            finishCustomerlessChange(t("mobile.customerlessDeleted"))
+          }
+          onSaved={() => finishCustomerlessChange(t("mobile.editBookingSaved"))}
+          t={t}
+          timezone={workspace.timezone}
           workspaceId={workspace.id}
         />
       ) : null}
