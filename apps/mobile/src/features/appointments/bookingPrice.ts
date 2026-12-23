@@ -72,7 +72,9 @@ export function buildPriceAmounts(
 
 /** "−10 %" (a no-break space before % outside English, as in cs/sk/ru/uk). */
 export function formatDiscountPercent(percent: number, locale: string): string {
-  return `−${percent}${locale === "en" ? "" : " "}%`;
+  return locale === "en"
+    ? `−${percent}%`
+    : `−${String(percent).replace(".", ",")}\u00a0%`;
 }
 
 /**

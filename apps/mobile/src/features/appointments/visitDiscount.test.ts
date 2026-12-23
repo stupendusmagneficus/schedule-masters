@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  getDiscountedPrice,
   getVisitDiscountDraft,
   parseVisitDiscount,
   setVisitDiscount,
@@ -99,5 +100,13 @@ describe("setVisitDiscount", () => {
       p_appointment_id: "a",
       p_workspace_id: "w",
     });
+  });
+});
+
+describe("getDiscountedPrice", () => {
+  it("applies a percent, an amount or nothing", () => {
+    expect(getDiscountedPrice(1500, { unit: "percent", value: 15 })).toBe(1275);
+    expect(getDiscountedPrice(1500, { unit: "amount", value: 200 })).toBe(1300);
+    expect(getDiscountedPrice(1500, null)).toBe(1500);
   });
 });

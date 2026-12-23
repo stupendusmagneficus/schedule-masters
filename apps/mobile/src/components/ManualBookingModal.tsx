@@ -20,6 +20,11 @@ import {
 } from "../features/appointments/bookingPrice";
 import { getLastCustomerServiceIds } from "../features/appointments/lastCustomerService";
 import {
+  buildListPriceAmounts,
+  type LinePriceOverrides,
+  saveLineListPrices,
+} from "../features/appointments/linePrice";
+import {
   createIdempotencyKey,
   createMasterBooking,
   createMasterRecurringBookings,
@@ -107,6 +112,7 @@ export function ManualBookingModal({
       initialDate,
     ),
   );
+  const [isPriceInvalid, setPriceInvalid] = useState(false);
   const [isLastServiceSuggested, setLastServiceSuggested] = useState(false);
   const [order, setOrder] = useState<ManualBookingOrder>("timeFirst");
   const [step, setStep] = useState<ManualBookingStep>("time");
@@ -465,14 +471,6 @@ export function ManualBookingModal({
     });
   }
 
-  function changeServicePrice(serviceId: string, price: number | null) {
-    const rest = { ...draft.priceOverrides };
-    delete rest[serviceId];
-    updateDraft({
-      priceOverrides: price === null ? rest : { ...rest, [serviceId]: price },
-    });
-  }
-
   function handleBack() {
     if (step === firstStep) {
       onClose();
@@ -549,6 +547,17 @@ export function ManualBookingModal({
             ).id as string,
           ];
       if (!appointmentIds[0]) throw new Error("Booking response is invalid");
+      const listPrices = buildListPriceAmounts(selectedServices, draft);
+      if (listPrices) {
+        // Same as the place below: the booking exists with the right price,
+        // only the "before discount" label would be missing.
+        await saveLineListPrices(
+          client,
+          workspace.id,
+          appointmentIds,
+          listPrices,
+        ).catch(() => undefined);
+      }
       if (locationId && locations.some((place) => place.id === locationId)) {
         // The booking already exists: a failed label must not fail it or
         // invite a duplicate; the place can be set again in its details.
@@ -610,7 +619,10 @@ export function ManualBookingModal({
           {step === "time" ? (
             <ActionButton
               disabled={
-                isLoadingSlots || !selectedServices.length || !draft.startsAt
+                isLoadingSlots ||
+                isPriceInvalid ||
+                !selectedServices.length ||
+                !draft.startsAt
               }
               label={t("common.next")}
               onPress={handleNext}
@@ -691,7 +703,8 @@ export function ManualBookingModal({
               isLoadingSlots={isLoadingSlots}
               locale={locale}
               onChangeDate={(date) => updateDraft({ date })}
-              onChangePrice={changeServicePrice}
+              onChangeLinePrices={updateDraft}
+              onPriceInvalidChange={setPriceInvalid}
               onChangeServices={selectServices}
               onSelectSlot={(startsAt) => updateDraft({ startsAt })}
               services={services}
@@ -926,7 +939,8 @@ function TimeStep({
   isLoadingSlots,
   locale,
   onChangeDate,
-  onChangePrice,
+  onChangeLinePrices,
+  onPriceInvalidChange,
   onChangeServices,
   onSelectSlot,
   services,
@@ -939,7 +953,8 @@ function TimeStep({
   readonly isLoadingSlots: boolean;
   readonly locale: SupportedLocale;
   readonly onChangeDate: (date: string) => void;
-  readonly onChangePrice: (serviceId: string, price: number | null) => void;
+  readonly onChangeLinePrices: (linePrices: LinePriceOverrides) => void;
+  readonly onPriceInvalidChange: (invalid: boolean) => void;
   readonly onChangeServices: (serviceIds: string[]) => void;
   readonly onSelectSlot: (startsAt: string) => void;
   readonly services: readonly Service[];
@@ -954,8 +969,9 @@ function TimeStep({
           <ManualBookingServicesField
             locale={locale}
             onChange={onChangeServices}
-            onChangePrice={onChangePrice}
-            priceOverrides={draft.priceOverrides}
+            linePrices={draft}
+            onChangeLinePrices={onChangeLinePrices}
+            onPriceInvalidChange={onPriceInvalidChange}
             services={services}
             serviceIds={draft.serviceIds}
             t={t}
@@ -1349,6 +1365,7 @@ function createInitialDraft(
     masterNote: "",
     name: "",
     phone: "",
+    listPrices: {},
     priceOverrides: {},
     serviceIds: service ? [service.id] : [],
     startsAt: startsAt ?? "",

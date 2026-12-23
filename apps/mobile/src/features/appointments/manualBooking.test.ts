@@ -30,6 +30,7 @@ const validDraft: ManualBookingDraft = {
   masterNote: "",
   name: "Anna",
   phone: "",
+  listPrices: {},
   priceOverrides: {},
   serviceIds: ["service-id"],
   startsAt: "2030-01-03T08:30:00.000Z",

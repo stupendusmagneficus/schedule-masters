@@ -539,6 +539,9 @@ export type MessageKey =
   | "mobile.manualBookingTotal"
   | "mobile.manualBookingServicePrice"
   | "mobile.manualBookingEditPriceHint"
+  | "mobile.linePrice"
+  | "mobile.lineTotal"
+  | "mobile.linePriceInvalid"
   | "mobile.manualBookingDiscount"
   | "mobile.manualBookingDiscountInvalid"
   | "mobile.manualBookingListTotal"
@@ -1337,7 +1340,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBooking": "Перенести",
     "mobile.editBooking": "Изменить запись",
     "mobile.editBookingDescription":
-      "Поменяйте услуги и цены. Время начала, клиент и скидка останутся прежними.",
+      "Поменяйте услуги, цены и скидки. Время начала и клиент останутся прежними.",
     "mobile.editBookingSave": "Сохранить изменения",
     "mobile.editBookingSaved": "Запись изменена",
     "mobile.editBookingFailed":
@@ -1587,7 +1590,12 @@ const messages: Record<SupportedLocale, Messages> = {
       "В одной записи можно объединить услуги только в одной валюте.",
     "mobile.manualBookingTotal": "итого",
     "mobile.manualBookingServicePrice": "Цена для этой записи",
-    "mobile.manualBookingEditPriceHint": "Изменить цену только для этой записи",
+    "mobile.manualBookingEditPriceHint":
+      "Изменить цену или скидку только для этой записи",
+    "mobile.linePrice": "Цена",
+    "mobile.lineTotal": "Итог",
+    "mobile.linePriceInvalid":
+      "Цена и итог — от 0, скидка — от 0 до 100 %. Итог не больше цены.",
     "mobile.manualBookingDiscount": "Скидка, %",
     "mobile.manualBookingDiscountInvalid":
       "Скидка должна быть целым числом от 0 до 100.",
@@ -2453,7 +2461,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBooking": "Přesunout",
     "mobile.editBooking": "Upravit rezervaci",
     "mobile.editBookingDescription":
-      "Změňte služby a ceny. Začátek, klient a sleva zůstanou stejné.",
+      "Změňte služby, ceny a slevy. Začátek a klient zůstanou stejné.",
     "mobile.editBookingSave": "Uložit změny",
     "mobile.editBookingSaved": "Rezervace upravena",
     "mobile.editBookingFailed":
@@ -2703,7 +2711,12 @@ const messages: Record<SupportedLocale, Messages> = {
       "V jedné rezervaci lze kombinovat pouze služby ve stejné měně.",
     "mobile.manualBookingTotal": "celkem",
     "mobile.manualBookingServicePrice": "Cena pro tuto rezervaci",
-    "mobile.manualBookingEditPriceHint": "Změnit cenu jen pro tuto rezervaci",
+    "mobile.manualBookingEditPriceHint":
+      "Změnit cenu nebo slevu jen pro tuto rezervaci",
+    "mobile.linePrice": "Cena",
+    "mobile.lineTotal": "Celkem",
+    "mobile.linePriceInvalid":
+      "Cena a celkem od 0, sleva 0 až 100 %. Celkem nejvýše cena.",
     "mobile.manualBookingDiscount": "Sleva, %",
     "mobile.manualBookingDiscountInvalid":
       "Sleva musí být celé číslo od 0 do 100.",
@@ -3567,7 +3580,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBooking": "Reschedule",
     "mobile.editBooking": "Edit booking",
     "mobile.editBookingDescription":
-      "Change the services and prices. The start time, client and discount stay the same.",
+      "Change the services, prices and discounts. The start time and client stay the same.",
     "mobile.editBookingSave": "Save changes",
     "mobile.editBookingSaved": "Booking updated",
     "mobile.editBookingFailed":
@@ -3817,7 +3830,11 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingTotal": "total",
     "mobile.manualBookingServicePrice": "Price for this booking",
     "mobile.manualBookingEditPriceHint":
-      "Change the price for this booking only",
+      "Change the price or discount for this booking only",
+    "mobile.linePrice": "Price",
+    "mobile.lineTotal": "Total",
+    "mobile.linePriceInvalid":
+      "Price and total start at 0, discount is 0–100%. Total cannot exceed the price.",
     "mobile.manualBookingDiscount": "Discount, %",
     "mobile.manualBookingDiscountInvalid":
       "Discount must be a whole number from 0 to 100.",

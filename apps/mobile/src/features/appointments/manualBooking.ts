@@ -58,6 +58,8 @@ export type ManualBookingDraft = {
   readonly masterNote: string;
   readonly name: string;
   readonly phone: string;
+  /** Prices before a line discount keyed by service id; absent without one. */
+  readonly listPrices: Readonly<Record<string, number>>;
   /** Per-booking prices keyed by service id; absent means catalog price. */
   readonly priceOverrides: Readonly<Record<string, number>>;
   readonly serviceIds: readonly string[];

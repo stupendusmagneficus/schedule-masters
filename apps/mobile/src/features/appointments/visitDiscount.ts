@@ -1,7 +1,7 @@
 import type { Database } from "@schedule-app/api";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { parsePriceInput } from "./bookingPrice";
+import { computeBookingPrice, parsePriceInput } from "./bookingPrice";
 
 export type DiscountUnit = "amount" | "percent";
 
@@ -47,6 +47,17 @@ export function parseVisitDiscount(
     discount: amount === 0 ? null : { unit, value: amount },
     valid: true,
   };
+}
+
+/** What the visit costs with the discount; mirrors the server rounding. */
+export function getDiscountedPrice(
+  listPrice: number,
+  discount: VisitDiscount,
+): number {
+  if (discount?.unit === "amount") {
+    return Math.round((listPrice - discount.value) * 100) / 100;
+  }
+  return computeBookingPrice([listPrice], discount?.value ?? null).finalTotal;
 }
 
 /** What the discount field shows for a visit's saved price. */

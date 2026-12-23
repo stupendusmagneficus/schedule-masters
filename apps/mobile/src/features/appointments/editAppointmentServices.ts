@@ -2,6 +2,7 @@ import type { Database } from "@schedule-app/api";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Service } from "../../types";
+import { type LinePriceOverrides, setLinePrice } from "./linePrice";
 import {
   isRescheduleConflictMessage,
   RescheduleConflictError,
@@ -10,12 +11,15 @@ import {
 type EditClient = SupabaseClient<Database>;
 
 export type AppointmentServiceLine = {
+  readonly durationMinutes: number;
+  /** Price before the line's own discount; null without one. */
+  readonly listPriceAmount: number | null;
   readonly priceAmount: number;
   readonly serviceId: string | null;
+  readonly serviceName: string;
 };
 
-export type AppointmentServicesDraft = {
-  readonly priceOverrides: Readonly<Record<string, number>>;
+export type AppointmentServicesDraft = LinePriceOverrides & {
   readonly serviceIds: readonly string[];
 };
 
@@ -30,34 +34,43 @@ export async function loadAppointmentServiceLines(
   });
   if (error) throw new Error(error.message);
   return (data ?? []).map((line) => ({
+    durationMinutes: line.duration_minutes,
+    // Absent until the backend has line discounts.
+    listPriceAmount:
+      line.list_price_amount == null ? null : Number(line.list_price_amount),
     priceAmount: Number(line.price_amount),
     serviceId: line.service_id,
+    serviceName: line.service_name,
   }));
 }
 
 /**
  * The visit's lines as a picker selection. Lines of a deleted or archived
  * service are left out (the master picks a current one); a line price that
- * differs from the catalog becomes that service's price override.
+ * differs from the catalog becomes that service's price override, with its
+ * price before discount.
  */
 export function toAppointmentServicesDraft(
-  lines: readonly AppointmentServiceLine[],
+  lines: readonly Pick<
+    AppointmentServiceLine,
+    "listPriceAmount" | "priceAmount" | "serviceId"
+  >[],
   services: readonly Service[],
 ): AppointmentServicesDraft {
   const serviceIds: string[] = [];
-  const priceOverrides: Record<string, number> = {};
+  let overrides: LinePriceOverrides = { listPrices: {}, priceOverrides: {} };
   for (const line of lines) {
     const service = services.find((item) => item.id === line.serviceId);
     if (!service) continue;
-    serviceIds.push(service.id);
-    if (
-      line.priceAmount !== Number(service.price_amount) &&
-      priceOverrides[service.id] === undefined
-    ) {
-      priceOverrides[service.id] = line.priceAmount;
+    if (!serviceIds.includes(service.id)) {
+      overrides = setLinePrice(overrides, service, {
+        listPrice: line.listPriceAmount ?? line.priceAmount,
+        price: line.priceAmount,
+      });
     }
+    serviceIds.push(service.id);
   }
-  return { priceOverrides, serviceIds };
+  return { ...overrides, serviceIds };
 }
 
 export async function updateAppointmentServices(
