@@ -392,7 +392,7 @@ export const ukrainianMessages: Messages = {
   "mobile.rescheduleBooking": "Перенести",
   "mobile.editBooking": "Змінити запис",
   "mobile.editBookingDescription":
-    "Змініть послуги, ціни та знижки. Час початку й клієнт залишаться.",
+    "Змініть послуги, їхню тривалість, ціни та знижки. Час початку й клієнт залишаться.",
   "mobile.editBookingSave": "Зберегти зміни",
   "mobile.editBookingSaved": "Запис змінено",
   "mobile.editBookingFailed": "Не вдалося змінити запис. Спробуйте ще раз.",
@@ -991,7 +991,15 @@ export const ukrainianMessages: Messages = {
     "Послуга зникне з нових записів, але наявні записи залишаться.",
   "mobile.serviceLoadFailed": "Не вдалося завантажити послуги.",
   "mobile.serviceNameInvalid": "Введіть назву довжиною до 120 символів.",
-  "mobile.serviceDurationInvalid": "Тривалість має бути від 1 до 1440 хвилин.",
+  "mobile.durationNoTime": "Не займає часу · 0 хв",
+  "mobile.visitDuration": "Тривалість",
+  "mobile.visitDurationHint": "Змінити тривалість лише для цього запису",
+  "mobile.visitDurationRequired":
+    "Вибрані послуги не займають часу. Вкажіть тривалість хоча б однієї з них.",
+  "mobile.visitDurationConflictConfirm":
+    "З новою тривалістю запис перетнеться з іншим або вийде за робочі години. Все одно зберегти?",
+  "booking.addTimedService": "Додайте основну послугу, щоб вибрати час",
+  "mobile.serviceDurationInvalid": "Тривалість має бути від 0 до 1440 хвилин.",
   "mobile.servicePriceInvalid": "Ціна має бути числом від 0 до 1 000 000.",
   "mobile.serviceCurrencyInvalid": "Використовуйте трилітерний код валюти.",
   "mobile.serviceBufferInvalid":

@@ -12,6 +12,7 @@ import {
 
 import {
   type BookingLine,
+  buildDurationMinutes,
   buildListPriceAmounts,
   buildPriceAmounts,
   resolveBookingLines,
@@ -24,6 +25,7 @@ import {
 import { saveLineListPrices } from "../features/appointments/linePrice";
 import type { MasterAppointment } from "../features/appointments/manualBooking";
 import { RescheduleConflictError } from "../features/appointments/rescheduleAppointment";
+import { getVisitDuration } from "../features/appointments/visitDurations";
 import { colors } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import type { Service } from "../types";
@@ -90,6 +92,12 @@ export function EditAppointmentServicesModal({
     };
   }, [appointment.id, client, services, workspaceId]);
 
+  const takesNoTime =
+    lines.length > 0 &&
+    getVisitDuration(
+      resolveBookingLines(lines, services).map((line) => line.durationMinutes),
+    ) === 0;
+
   async function save(allowOverlap: boolean) {
     const selected = resolveBookingLines(lines, services);
     if (!selected.length) return;
@@ -102,7 +110,7 @@ export function EditAppointmentServicesModal({
         appointment.id,
         selected.map(({ service }) => service.id),
         buildPriceAmounts(selected),
-        { allowOverlap },
+        { allowOverlap, durations: buildDurationMinutes(selected) },
       );
       const listPrices = buildListPriceAmounts(selected);
       if (listPrices) {
@@ -145,7 +153,8 @@ export function EditAppointmentServicesModal({
               isSaving ||
               needsConfirmation ||
               isPriceInvalid ||
-              lines.length === 0
+              lines.length === 0 ||
+              takesNoTime
             }
             label={t("mobile.editBookingSave")}
             loading={isSaving && !needsConfirmation}
@@ -187,6 +196,11 @@ export function EditAppointmentServicesModal({
             t={t}
           />
         )}
+        {takesNoTime ? (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {t("mobile.visitDurationRequired")}
+          </Text>
+        ) : null}
         {hasDiscount ? (
           <Text style={styles.hint}>{t("mobile.editBookingDiscountKept")}</Text>
         ) : null}

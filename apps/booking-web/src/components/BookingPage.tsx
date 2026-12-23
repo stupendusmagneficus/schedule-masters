@@ -244,8 +244,11 @@ export function BookingPage({
     .filter((service) => service !== undefined);
   // A step is reachable only when the earlier steps are complete, for
   // example after a browser "forward" into a booking that was reset.
+  const totals = getServiceSelectionSummary(selectedServices);
+  // An add-on of 0 minutes has no start times without a service that takes time.
+  const canChooseTime = totals.durationMinutes > 0;
   const step: BookingStep =
-    requestedStep !== "services" && selectedServices.length === 0
+    requestedStep !== "services" && !canChooseTime
       ? "services"
       : requestedStep === "details" && !selectedSlot
         ? "time"
@@ -744,7 +747,6 @@ export function BookingPage({
     );
   }
 
-  const totals = getServiceSelectionSummary(selectedServices);
   const currency =
     selectedServices[0]?.currency ?? context.services[0]?.currency ?? "CZK";
   const totalsLabel =
@@ -1194,7 +1196,7 @@ export function BookingPage({
           }
           detailsLabel={t("booking.showSelected")}
           detailsOpen={isSelectionOpen && selectedServices.length > 0}
-          disabled={selectedServices.length === 0}
+          disabled={!canChooseTime}
           onAction={() => goToStep("time")}
           onToggleDetails={
             selectedServices.length > 0
@@ -1202,9 +1204,11 @@ export function BookingPage({
               : undefined
           }
           subtitle={
-            selectedServices.length > 0
+            canChooseTime
               ? formatDuration(totals.durationMinutes, locale)
-              : undefined
+              : selectedServices.length > 0
+                ? t("booking.addTimedService")
+                : undefined
           }
           title={
             selectedServices.length > 0

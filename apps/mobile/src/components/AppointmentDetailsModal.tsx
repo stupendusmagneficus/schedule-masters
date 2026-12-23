@@ -55,6 +55,7 @@ import {
   AppointmentStatusBadge,
   getAppointmentStatusLabel,
 } from "./AppointmentStatusBadge";
+import { DurationValueButton } from "./DurationValueButton";
 import { FullscreenModal } from "./FullscreenModal";
 import { InfoCard } from "./InfoCard";
 import { LocationPickerField } from "./LocationPickerField";
@@ -77,6 +78,14 @@ type AppointmentDetailsModalProps = {
   readonly onPaymentVoid?: (paymentId: string) => Promise<PaymentChange | null>;
   /** Services of the visit with their prices and discounts. */
   readonly onLoadServiceLines?: () => Promise<AppointmentServiceLine[]>;
+  /**
+   * Saves how long each service of this visit takes. "conflict" asks the
+   * master to confirm an overlap.
+   */
+  readonly onDurationsChange?: (
+    durations: readonly number[],
+    allowOverlap: boolean,
+  ) => Promise<DurationsChangeResult>;
   readonly onNoteSave?: (note: string) => Promise<boolean>;
   /** Sets or clears the booking's place; shown only when places exist. */
   readonly onLocationChange?: (locationId: string | null) => Promise<boolean>;
@@ -100,6 +109,8 @@ type AppointmentDetailsModalProps = {
   readonly visible: boolean;
 };
 
+export type DurationsChangeResult = "conflict" | "failed" | "saved";
+
 type StatusConfirmation = {
   readonly appointmentId: string;
   readonly appointmentStatus: AppointmentStatus;
@@ -120,6 +131,7 @@ export function AppointmentDetailsModal({
   onSettle,
   onPaymentVoid,
   onLoadServiceLines,
+  onDurationsChange,
   onNoteSave,
   onLocationChange,
   onCancelFutureSeries,
@@ -172,6 +184,36 @@ export function AppointmentDetailsModal({
   const showServiceLines =
     serviceLines.length > 1 ||
     serviceLines.some((line) => line.listPriceAmount !== null);
+  const canChangeDurations =
+    Boolean(onDurationsChange) &&
+    serviceLines.length > 0 &&
+    appointment?.status !== "cancelled_by_master" &&
+    appointment?.status !== "cancelled_by_customer";
+  const [isSavingDurations, setSavingDurations] = useState(false);
+  const [durationsFailed, setDurationsFailed] = useState(false);
+  // Longer durations that need the master's "save anyway".
+  const [conflictDurations, setConflictDurations] = useState<number[] | null>(
+    null,
+  );
+
+  async function changeDurations(durations: number[], allowOverlap = false) {
+    if (!onDurationsChange) return;
+    setSavingDurations(true);
+    setDurationsFailed(false);
+    const result = await onDurationsChange(durations, allowOverlap);
+    setSavingDurations(false);
+    setConflictDurations(result === "conflict" ? durations : null);
+    setDurationsFailed(result === "failed");
+    if (result === "saved") {
+      setServiceLines((lines) =>
+        lines.map((line, index) => ({
+          ...line,
+          durationMinutes: durations[index] ?? line.durationMinutes,
+        })),
+      );
+    }
+  }
+
   const [isSavingLocation, setSavingLocation] = useState(false);
   const [locationFailed, setLocationFailed] = useState(false);
   const [noteDraft, setNoteDraft] = useState(appointment?.master_note ?? "");
@@ -474,15 +516,81 @@ export function AppointmentDetailsModal({
                     <AppointmentServiceLines
                       currency={appointment.currency.trim()}
                       label={t("mobile.services")}
+                      durationsDisabled={isSaving || isSavingDurations}
                       lines={serviceLines}
                       locale={locale}
+                      onChangeDurations={
+                        canChangeDurations
+                          ? (next) => void changeDurations(next)
+                          : undefined
+                      }
+                      t={t}
                     />
                   ) : (
-                    <DetailRow
-                      label={t("mobile.appointmentService")}
-                      value={`${appointment.service_name} · ${formatDuration(appointment.duration_minutes, locale)}`}
-                    />
+                    <>
+                      <DetailRow
+                        label={t("mobile.appointmentService")}
+                        value={appointment.service_name}
+                      />
+                      <View style={styles.detailRow}>
+                        <Text style={styles.detailLabel}>
+                          {t("mobile.visitDuration")}
+                        </Text>
+                        {canChangeDurations ? (
+                          <View style={styles.durationValue}>
+                            <DurationValueButton
+                              disabled={isSaving || isSavingDurations}
+                              locale={locale}
+                              minutes={appointment.duration_minutes}
+                              onChange={(minutes) =>
+                                void changeDurations([minutes])
+                              }
+                              serviceName={appointment.service_name}
+                              t={t}
+                            />
+                          </View>
+                        ) : (
+                          <Text style={styles.detailValue}>
+                            {formatDuration(
+                              appointment.duration_minutes,
+                              locale,
+                            )}
+                          </Text>
+                        )}
+                      </View>
+                    </>
                   )}
+                  {conflictDurations ? (
+                    <View accessibilityRole="alert" style={styles.confirmation}>
+                      <Text style={styles.helper}>
+                        {t("mobile.visitDurationConflictConfirm")}
+                      </Text>
+                      <View style={styles.confirmationActions}>
+                        <ActionButton
+                          disabled={isSavingDurations}
+                          label={t("common.cancel")}
+                          onPress={() => setConflictDurations(null)}
+                          style={styles.confirmationAction}
+                          variant="neutral"
+                        />
+                        <ActionButton
+                          disabled={isSavingDurations}
+                          label={t("mobile.editBookingConflictYes")}
+                          loading={isSavingDurations}
+                          onPress={() =>
+                            void changeDurations(conflictDurations, true)
+                          }
+                          style={styles.confirmationAction}
+                          variant="primary"
+                        />
+                      </View>
+                    </View>
+                  ) : null}
+                  {durationsFailed ? (
+                    <Text accessibilityRole="alert" style={styles.error}>
+                      {t("mobile.editBookingFailed")}
+                    </Text>
+                  ) : null}
                   <DetailRow
                     label={t("mobile.appointmentPrice")}
                     original={
@@ -848,6 +956,7 @@ const styles = StyleSheet.create({
     paddingTop: 16,
   },
   actions: { gap: 10 },
+  durationValue: { flexDirection: "row" },
   content: { gap: 16, padding: 16, paddingBottom: 32 },
   contactActions: { alignItems: "center", flexDirection: "row", gap: 4 },
   confirmationActions: { flexDirection: "row", gap: 10, marginTop: 12 },

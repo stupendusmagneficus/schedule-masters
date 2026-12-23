@@ -74,6 +74,20 @@ describe("rescheduleMasterAppointment", () => {
     expect(rpc.mock.calls[1][1]).toMatchObject({ p_allow_overlap: true });
   });
 
+  it("sends new durations only when the master changed them", async () => {
+    const { client, rpc } = clientReturning(null);
+    await rescheduleMasterAppointment(client, "w", "a", "2030-01-07T10:00:00Z");
+    await rescheduleMasterAppointment(
+      client,
+      "w",
+      "a",
+      "2030-01-07T10:00:00Z",
+      { durations: [60, 0] },
+    );
+    expect(rpc.mock.calls[0][1]).not.toHaveProperty("p_duration_minutes");
+    expect(rpc.mock.calls[1][1]).toMatchObject({ p_duration_minutes: [60, 0] });
+  });
+
   it("reports a taken time as a conflict the master can override", async () => {
     const { client } = clientReturning({
       message: "Selected time is no longer available",
