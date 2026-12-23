@@ -244,8 +244,12 @@ function ServiceRow({
       <span className="service-copy">
         <strong>{content.name}</strong>
         <small className="service-meta">
-          {formatDuration(service.durationMinutes, locale)}
-          <span aria-hidden="true"> · </span>
+          {service.durationMinutes > 0 ? (
+            <>
+              {formatDuration(service.durationMinutes, locale)}
+              <span aria-hidden="true"> · </span>
+            </>
+          ) : null}
           {formatCurrency(service.priceAmount, locale, service.currency)}
         </small>
         {content.description && !compact ? (

@@ -9,6 +9,10 @@ import { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { hasAppointmentStarted } from "../features/appointments/appointmentActions";
+import {
+  type AppointmentServiceLine,
+  loadAppointmentServiceLines,
+} from "../features/appointments/editAppointmentServices";
 import type { MasterAppointment } from "../features/appointments/manualBooking";
 import {
   listRescheduleSlots,
@@ -17,6 +21,7 @@ import {
   rescheduleMasterAppointment,
 } from "../features/appointments/rescheduleAppointment";
 import type { MasterSlotOption } from "../features/appointments/slotOptions";
+import { getVisitDuration } from "../features/appointments/visitDurations";
 import { formatDateInTimeZone } from "../features/availability/personalBlocks";
 import {
   getDayTimelineSlotStart,
@@ -28,6 +33,7 @@ import { ActionButton } from "./ActionButton";
 import { DateTimePickerField } from "./DateTimePickerField";
 import { FullscreenModal } from "./FullscreenModal";
 import { SlotGrid } from "./SlotGrid";
+import { VisitDurationFields } from "./VisitDurationFields";
 
 type RescheduleAppointmentModalProps = {
   readonly appointment: MasterAppointment;
@@ -80,16 +86,48 @@ export function RescheduleAppointmentModal({
   const [hasError, setError] = useState(false);
   const [reloadVersion, setReloadVersion] = useState(0);
 
+  const [lines, setLines] = useState<AppointmentServiceLine[]>([]);
+  // New minutes per service; null while the booked ones stay.
+  const [durations, setDurations] = useState<number[] | null>(null);
+  const newDuration = durations ? getVisitDuration(durations) : undefined;
+  // A chosen time survives a new duration if it is still free.
+  const chosenStartsAt = useRef("");
+  chosenStartsAt.current = startsAt || chosenStartsAt.current;
+
+  useEffect(() => {
+    let active = true;
+    loadAppointmentServiceLines(client, workspaceId, appointment.id)
+      .then((next) => {
+        if (active) setLines(next);
+      })
+      .catch(() => {
+        // Without the lines the booking still moves with its booked length.
+      });
+    return () => {
+      active = false;
+    };
+  }, [appointment.id, client, workspaceId]);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: reloadVersion re-runs the query after a failed save.
   useEffect(() => {
     if (!visible || !date) return;
     let active = true;
     setLoadingSlots(true);
     setStartsAt("");
-    void listRescheduleSlots(client, workspaceId, appointment.id, date)
+    void listRescheduleSlots(
+      client,
+      workspaceId,
+      appointment.id,
+      date,
+      newDuration,
+    )
       .then((nextSlots) => {
         if (!active) return;
         setSlots(nextSlots);
+        const chosen = chosenStartsAt.current;
+        if (nextSlots.some((slot) => slot.starts_at === chosen)) {
+          setStartsAt(chosen);
+        }
         const dropped = pendingDrop.current;
         if (dropped) {
           pendingDrop.current = null;
@@ -112,7 +150,15 @@ export function RescheduleAppointmentModal({
     return () => {
       active = false;
     };
-  }, [appointment.id, client, date, reloadVersion, visible, workspaceId]);
+  }, [
+    appointment.id,
+    client,
+    date,
+    newDuration,
+    reloadVersion,
+    visible,
+    workspaceId,
+  ]);
 
   const isFinished =
     appointment.status === "completed" ||
@@ -143,7 +189,11 @@ export function RescheduleAppointmentModal({
         workspaceId,
         appointment.id,
         target,
-        { allowOverlap, cancelPayment },
+        {
+          allowOverlap,
+          cancelPayment,
+          durations: durations ?? undefined,
+        },
       );
       clearConfirmations();
       await onRescheduled();
@@ -179,6 +229,7 @@ export function RescheduleAppointmentModal({
       setConflictStartsAt(null);
       setStartsAt(match.starts_at);
     } else {
+      chosenStartsAt.current = "";
       setStartsAt("");
       setConflictStartsAt(target);
     }
@@ -305,6 +356,21 @@ export function RescheduleAppointmentModal({
               />
             </View>
           </View>
+        ) : null}
+        {lines.length ? (
+          <VisitDurationFields
+            disabled={isSaving}
+            durations={durations ?? lines.map((line) => line.durationMinutes)}
+            locale={locale}
+            onChange={(next) => {
+              setError(false);
+              clearConfirmations();
+              setCustomTime("");
+              setDurations(next);
+            }}
+            serviceNames={lines.map((line) => line.serviceName)}
+            t={t}
+          />
         ) : null}
         <DateTimePickerField
           label={t("mobile.manualBookingDate")}

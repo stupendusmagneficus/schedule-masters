@@ -997,7 +997,15 @@ export const slovakMessages: Messages = {
     "Služba sa prestane zobrazovať pri nových rezerváciách, existujúce rezervácie však zostanú.",
   "mobile.serviceLoadFailed": "Služby sa nepodarilo načítať.",
   "mobile.serviceNameInvalid": "Zadajte názov s dĺžkou najviac 120 znakov.",
-  "mobile.serviceDurationInvalid": "Trvanie musí byť od 1 do 1440 minút.",
+  "mobile.durationNoTime": "Nezaberie čas · 0 min",
+  "mobile.visitDuration": "Trvanie",
+  "mobile.visitDurationHint": "Zmeniť trvanie len pre túto rezerváciu",
+  "mobile.visitDurationRequired":
+    "Vybrané služby nezaberú žiadny čas. Nastavte trvanie aspoň jednej z nich.",
+  "mobile.visitDurationConflictConfirm":
+    "S novým trvaním sa rezervácia prekryje s inou alebo presiahne pracovný čas. Napriek tomu uložiť?",
+  "booking.addTimedService": "Na výber času pridajte hlavnú službu",
+  "mobile.serviceDurationInvalid": "Trvanie musí byť od 0 do 1440 minút.",
   "mobile.servicePriceInvalid": "Cena musí byť číslo od 0 do 1 000 000.",
   "mobile.serviceCurrencyInvalid": "Zadajte trojpísmenový kód meny.",
   "mobile.serviceBufferInvalid":

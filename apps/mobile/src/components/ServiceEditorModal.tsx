@@ -277,6 +277,7 @@ export function ServiceEditorModal({
             <View style={styles.row}>
               <View style={styles.rowField}>
                 <DurationPickerField
+                  allowZero
                   error={validationError === "durationMinutes"}
                   label={t("mobile.serviceDuration")}
                   locale={locale}
@@ -286,6 +287,7 @@ export function ServiceEditorModal({
                       draft.bookingIntervalMinutes &&
                         draft.bookingIntervalMinutes ===
                           draft.durationMinutes &&
+                        Number(durationMinutes) >= 5 &&
                         Number(durationMinutes) % 5 === 0 &&
                         Number(durationMinutes) <= 420
                         ? {

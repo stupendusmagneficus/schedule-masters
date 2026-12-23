@@ -839,6 +839,12 @@ export type MessageKey =
   | "mobile.serviceLoadFailed"
   | "mobile.serviceNameInvalid"
   | "mobile.serviceDurationInvalid"
+  | "mobile.durationNoTime"
+  | "mobile.visitDuration"
+  | "mobile.visitDurationHint"
+  | "mobile.visitDurationRequired"
+  | "mobile.visitDurationConflictConfirm"
+  | "booking.addTimedService"
   | "mobile.servicePriceInvalid"
   | "mobile.serviceCurrencyInvalid"
   | "mobile.serviceBufferInvalid"
@@ -1956,8 +1962,16 @@ const messages: Record<SupportedLocale, Messages> = {
       "Услуга исчезнет из новых записей, но старые записи сохранятся.",
     "mobile.serviceLoadFailed": "Не удалось загрузить услуги.",
     "mobile.serviceNameInvalid": "Введите название до 120 символов.",
+    "mobile.durationNoTime": "Не занимает времени · 0 мин",
+    "mobile.visitDuration": "Длительность",
+    "mobile.visitDurationHint": "Изменить длительность только для этой записи",
+    "mobile.visitDurationRequired":
+      "Выбранные услуги не занимают времени. Укажите длительность хотя бы одной из них.",
+    "mobile.visitDurationConflictConfirm":
+      "С новой длительностью запись пересечётся с другой или выйдет за рабочие часы. Всё равно сохранить?",
+    "booking.addTimedService": "Добавьте основную услугу, чтобы выбрать время",
     "mobile.serviceDurationInvalid":
-      "Длительность должна быть от 1 до 1440 минут.",
+      "Длительность должна быть от 0 до 1440 минут.",
     "mobile.servicePriceInvalid": "Цена должна быть числом от 0 до 1 000 000.",
     "mobile.serviceCurrencyInvalid": "Используйте код валюты из 3 букв.",
     "mobile.serviceBufferInvalid":
@@ -3094,7 +3108,15 @@ const messages: Record<SupportedLocale, Messages> = {
       "Služba zmizí z nových rezervací, ale staré rezervace zůstanou.",
     "mobile.serviceLoadFailed": "Nepodařilo se načíst služby.",
     "mobile.serviceNameInvalid": "Zadejte název do 120 znaků.",
-    "mobile.serviceDurationInvalid": "Délka musí být mezi 1 a 1440 minutami.",
+    "mobile.durationNoTime": "Nezabere čas · 0 min",
+    "mobile.visitDuration": "Délka",
+    "mobile.visitDurationHint": "Změnit délku jen pro tuto rezervaci",
+    "mobile.visitDurationRequired":
+      "Vybrané služby nezaberou žádný čas. Nastavte délku alespoň jedné z nich.",
+    "mobile.visitDurationConflictConfirm":
+      "S novou délkou se rezervace překryje s jinou nebo přesáhne pracovní dobu. Přesto uložit?",
+    "booking.addTimedService": "Pro výběr času přidejte hlavní službu",
+    "mobile.serviceDurationInvalid": "Délka musí být mezi 0 a 1440 minutami.",
     "mobile.servicePriceInvalid": "Cena musí být číslo od 0 do 1 000 000.",
     "mobile.serviceCurrencyInvalid": "Použijte třípísmenný kód měny.",
     "mobile.serviceBufferInvalid":
@@ -4235,8 +4257,16 @@ const messages: Record<SupportedLocale, Messages> = {
       "The service will disappear from new bookings, but existing bookings will remain.",
     "mobile.serviceLoadFailed": "Services could not be loaded.",
     "mobile.serviceNameInvalid": "Enter a name up to 120 characters.",
+    "mobile.durationNoTime": "Takes no time · 0 min",
+    "mobile.visitDuration": "Duration",
+    "mobile.visitDurationHint": "Change the duration for this booking only",
+    "mobile.visitDurationRequired":
+      "The chosen services take no time. Set a duration for at least one of them.",
+    "mobile.visitDurationConflictConfirm":
+      "With the new duration the booking overlaps another one or runs past working hours. Save anyway?",
+    "booking.addTimedService": "Add a main service to choose a time",
     "mobile.serviceDurationInvalid":
-      "Duration must be between 1 and 1440 minutes.",
+      "Duration must be between 0 and 1440 minutes.",
     "mobile.servicePriceInvalid":
       "Price must be a number between 0 and 1,000,000.",
     "mobile.serviceCurrencyInvalid": "Use a three-letter currency code.",

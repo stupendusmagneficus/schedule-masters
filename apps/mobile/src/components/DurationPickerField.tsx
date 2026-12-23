@@ -1,8 +1,6 @@
-import DateTimePicker from "@react-native-community/datetimepicker";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import {
   formatDuration,
-  getIntlLocale,
   type MessageKey,
   type SupportedLocale,
 } from "@schedule-app/i18n";
@@ -16,16 +14,14 @@ import {
   View,
 } from "react-native";
 
-import {
-  durationFromPickerDate,
-  durationToPickerDate,
-} from "../features/services/durationPicker";
+import { parseDurationMinutes } from "../features/services/durationPicker";
 import { colors, radii } from "../theme/tokens";
 import { typography } from "../theme/typography";
-import { ActionButton } from "./ActionButton";
-import { BottomSheet } from "./BottomSheet";
+import { DurationSheet } from "./DurationSheet";
 
 type DurationPickerFieldProps = {
+  /** A service that takes no time of its own (0 minutes). */
+  readonly allowZero?: boolean;
   readonly error?: boolean;
   readonly label: string;
   readonly locale: SupportedLocale;
@@ -40,6 +36,7 @@ type DurationPickerFieldProps = {
  * elsewhere (web preview, tests) it stays a minutes field.
  */
 export function DurationPickerField({
+  allowZero = false,
   error = false,
   label,
   locale,
@@ -48,8 +45,7 @@ export function DurationPickerField({
   value,
 }: DurationPickerFieldProps) {
   const [isOpen, setOpen] = useState(false);
-  const [draft, setDraft] = useState(() => durationToPickerDate(value));
-  const minutes = /^\d+$/.test(value) ? Number(value) : 0;
+  const minutes = parseDurationMinutes(value, allowZero);
 
   if (Platform.OS !== "ios") {
     return (
@@ -64,7 +60,7 @@ export function DurationPickerField({
           style={[styles.input, error && styles.inputError]}
           value={value}
         />
-        {minutes > 0 ? (
+        {minutes !== null ? (
           <Text style={styles.preview}>{formatDuration(minutes, locale)}</Text>
         ) : null}
       </View>
@@ -78,12 +74,11 @@ export function DurationPickerField({
         accessibilityLabel={label}
         accessibilityRole="button"
         accessibilityValue={
-          minutes > 0 ? { text: formatDuration(minutes, locale) } : undefined
+          minutes !== null
+            ? { text: formatDuration(minutes, locale) }
+            : undefined
         }
-        onPress={() => {
-          setDraft(durationToPickerDate(value));
-          setOpen(true);
-        }}
+        onPress={() => setOpen(true)}
         style={({ pressed }) => [
           styles.input,
           styles.pressable,
@@ -91,8 +86,8 @@ export function DurationPickerField({
           pressed && styles.pressed,
         ]}
       >
-        <Text style={minutes > 0 ? styles.value : styles.placeholder}>
-          {minutes > 0 ? formatDuration(minutes, locale) : label}
+        <Text style={minutes !== null ? styles.value : styles.placeholder}>
+          {minutes !== null ? formatDuration(minutes, locale) : label}
         </Text>
         <MaterialCommunityIcons
           color={colors.secondaryText}
@@ -100,36 +95,16 @@ export function DurationPickerField({
           size={20}
         />
       </Pressable>
-      <BottomSheet
-        closeLabel={t("common.cancel")}
+      <DurationSheet
+        allowZero={allowZero}
+        locale={locale}
+        onChange={(next) => onChange(String(next))}
         onClose={() => setOpen(false)}
+        t={t}
         title={label}
+        value={value}
         visible={isOpen}
-      >
-        <DateTimePicker
-          // The app is light-only; without this a dark-mode iPhone draws white
-          // digits on our light sheet.
-          textColor={colors.primaryText}
-          display="spinner"
-          locale={getIntlLocale(locale)}
-          minuteInterval={5}
-          mode="countdown"
-          // Fabric sizes the iOS wheel to its own width; centre it in the sheet.
-          style={styles.wheel}
-          onChange={(_event, selected) => {
-            if (selected) setDraft(selected);
-          }}
-          value={draft}
-        />
-        <ActionButton
-          label={t("common.done")}
-          onPress={() => {
-            onChange(String(durationFromPickerDate(draft)));
-            setOpen(false);
-          }}
-          variant="primary"
-        />
-      </BottomSheet>
+      />
     </View>
   );
 }
@@ -161,5 +136,4 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: colors.subtleSurface },
   value: { ...typography.body, color: colors.primaryText },
-  wheel: { alignSelf: "center" },
 });
