@@ -820,7 +820,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: colors.surface,
     borderColor: colors.border,
-    borderRadius: 999,
+    borderRadius: radii.field,
     borderWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     minHeight: 52,

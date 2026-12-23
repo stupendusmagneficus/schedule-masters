@@ -418,6 +418,18 @@ export const ukrainianMessages: Messages = {
   "mobile.rescheduleBookingFailed":
     "Не вдалося перенести запис. Виберіть інший час і спробуйте ще раз.",
   "mobile.bookingRescheduled": "Запис перенесено",
+  "mobile.deleteBooking": "Видалити запис",
+  "mobile.bookingDeleted": "Запис видалено",
+  "mobile.deleteBookingConfirmDescription":
+    "Запис зникне з календаря та історії клієнта. Повернути його буде неможливо.",
+  "mobile.cancelFinishedConfirmDescription":
+    "Візит залишиться в історії клієнта як скасований. Повідомлення клієнту не надсилається.",
+  "mobile.paymentCancelledWithVisit":
+    "Оплату {amount} буде скасовано, і вона зникне з фінансів. Якщо її надіслано до EET, туди надійде й скасування.",
+  "mobile.movePaidPrompt":
+    "Візит уже оплачено. Після перенесення на {time} він знову стане майбутнім, а оплату буде скасовано. Перенести?",
+  "mobile.rescheduleFinishedDescription":
+    "Виберіть правильний час візиту. Якщо перенести його на майбутнє, він знову стане майбутнім.",
   "mobile.cancelBookingConfirmDescription": "Справді скасувати цей запис?",
   "mobile.completeBooking": "Візит відбувся",
   "mobile.markNoShow": "Позначити як неявку",

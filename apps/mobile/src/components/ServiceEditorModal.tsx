@@ -622,7 +622,7 @@ const styles = StyleSheet.create({
     ...typography.input,
     backgroundColor: colors.surface,
     borderColor: colors.border,
-    borderRadius: radii.control,
+    borderRadius: radii.field,
     borderWidth: StyleSheet.hairlineWidth,
     color: colors.primaryText,
     height: 48,
@@ -637,7 +637,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   multilineInput: {
-    borderRadius: radii.surface,
+    borderRadius: radii.field,
     height: undefined,
     lineHeight: typography.body.lineHeight,
     minHeight: 96,

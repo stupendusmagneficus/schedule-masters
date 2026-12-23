@@ -104,6 +104,8 @@ export function applyColorScheme(scheme: ColorSchemeName) {
 
 export const radii = {
   control: 999,
+  // Text inputs, search boxes and pickers styled as inputs; buttons and chips stay pills.
+  field: 8,
   pill: 999,
   surface: 16,
 } as const;

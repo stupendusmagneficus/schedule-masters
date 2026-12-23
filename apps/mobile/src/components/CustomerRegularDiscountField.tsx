@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   input: {
     ...typography.input,
     borderColor: colors.border,
-    borderRadius: radii.control,
+    borderRadius: radii.field,
     borderWidth: StyleSheet.hairlineWidth,
     color: colors.primaryText,
     flex: 1,

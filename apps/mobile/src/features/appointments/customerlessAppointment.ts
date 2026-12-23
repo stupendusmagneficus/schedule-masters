@@ -155,7 +155,10 @@ export async function moveCalendarAppointment(
   workspaceId: string,
   appointment: MasterAppointment,
   startsAt: string,
-  options: { readonly allowOverlap?: boolean } = {},
+  options: {
+    readonly allowOverlap?: boolean;
+    readonly cancelPayment?: boolean;
+  } = {},
 ): Promise<void> {
   if (!isCustomerlessAppointment(appointment)) {
     await rescheduleMasterAppointment(

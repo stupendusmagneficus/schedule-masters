@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     ...typography.input,
     backgroundColor: colors.surface,
     borderColor: colors.border,
-    borderRadius: radii.surface,
+    borderRadius: radii.field,
     borderWidth: StyleSheet.hairlineWidth,
     color: colors.primaryText,
     minHeight: 160,

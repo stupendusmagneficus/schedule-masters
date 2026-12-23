@@ -355,6 +355,13 @@ export type MessageKey =
   | "mobile.rescheduleBookingFailed"
   | "mobile.bookingRescheduled"
   | "mobile.cancelBookingConfirmDescription"
+  | "mobile.deleteBooking"
+  | "mobile.bookingDeleted"
+  | "mobile.deleteBookingConfirmDescription"
+  | "mobile.cancelFinishedConfirmDescription"
+  | "mobile.paymentCancelledWithVisit"
+  | "mobile.movePaidPrompt"
+  | "mobile.rescheduleFinishedDescription"
   | "mobile.completeBooking"
   | "mobile.markNoShow"
   | "mobile.completeAfterStartHint"
@@ -1386,6 +1393,18 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBookingFailed":
       "Не удалось перенести запись. Выберите другое время и попробуйте снова.",
     "mobile.bookingRescheduled": "Запись перенесена",
+    "mobile.deleteBooking": "Удалить запись",
+    "mobile.bookingDeleted": "Запись удалена",
+    "mobile.deleteBookingConfirmDescription":
+      "Запись исчезнет из календаря и истории клиента. Вернуть её будет нельзя.",
+    "mobile.cancelFinishedConfirmDescription":
+      "Визит останется в истории клиента как отменённый. Сообщение клиенту не отправится.",
+    "mobile.paymentCancelledWithVisit":
+      "Оплата {amount} отменится и уйдёт из финансов. Если она отправлена в EET, туда уйдёт и отмена.",
+    "mobile.movePaidPrompt":
+      "Визит уже оплачен. При переносе на {time} он снова станет предстоящим, а оплата отменится. Перенести?",
+    "mobile.rescheduleFinishedDescription":
+      "Выберите правильное время визита. Если перенести его на будущее, он снова станет предстоящим.",
     "mobile.cancelBookingConfirmDescription":
       "Вы уверены, что хотите отменить эту запись?",
     "mobile.completeBooking": "Визит состоялся",
@@ -2533,6 +2552,18 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBookingFailed":
       "Rezervaci se nepodařilo přesunout. Vyberte jiný čas a zkuste to znovu.",
     "mobile.bookingRescheduled": "Rezervace byla přesunuta",
+    "mobile.deleteBooking": "Smazat rezervaci",
+    "mobile.bookingDeleted": "Rezervace byla smazána",
+    "mobile.deleteBookingConfirmDescription":
+      "Rezervace zmizí z kalendáře i z historie klienta. Nepůjde ji obnovit.",
+    "mobile.cancelFinishedConfirmDescription":
+      "Návštěva zůstane v historii klienta jako zrušená. Klientovi se nic neodešle.",
+    "mobile.paymentCancelledWithVisit":
+      "Platba {amount} se zruší a zmizí z financí. Pokud byla odeslána do EET, odešle se tam i storno.",
+    "mobile.movePaidPrompt":
+      "Návštěva je už zaplacená. Přesunem na {time} se znovu stane nadcházející a platba se zruší. Přesunout?",
+    "mobile.rescheduleFinishedDescription":
+      "Vyberte správný čas návštěvy. Když ji přesunete do budoucna, stane se znovu nadcházející.",
     "mobile.cancelBookingConfirmDescription":
       "Opravdu chcete tuto rezervaci zrušit?",
     "mobile.completeBooking": "Návštěva proběhla",
@@ -3675,6 +3706,18 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBookingFailed":
       "Could not move the booking. Choose another time and try again.",
     "mobile.bookingRescheduled": "Booking moved",
+    "mobile.deleteBooking": "Delete booking",
+    "mobile.bookingDeleted": "Booking deleted",
+    "mobile.deleteBookingConfirmDescription":
+      "The booking disappears from the calendar and the client's history. This cannot be undone.",
+    "mobile.cancelFinishedConfirmDescription":
+      "The visit stays in the client's history as cancelled. The client gets no message.",
+    "mobile.paymentCancelledWithVisit":
+      "The payment of {amount} is cancelled and leaves your finances. If it was sent to EET, the cancellation is sent there too.",
+    "mobile.movePaidPrompt":
+      "This visit is already paid. Moving it to {time} makes it upcoming again and cancels the payment. Move it?",
+    "mobile.rescheduleFinishedDescription":
+      "Choose the correct time of the visit. If you move it to the future, it becomes upcoming again.",
     "mobile.cancelBookingConfirmDescription":
       "Are you sure you want to cancel this appointment?",
     "mobile.completeBooking": "Visit done",

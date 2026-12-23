@@ -142,7 +142,7 @@ export type Database = {
       appointment_payments: {
         Row: {
           amount: number
-          appointment_id: string
+          appointment_id: string | null
           created_at: string
           created_by: string | null
           currency: string
@@ -154,7 +154,7 @@ export type Database = {
         }
         Insert: {
           amount: number
-          appointment_id: string
+          appointment_id?: string | null
           created_at?: string
           created_by?: string | null
           currency: string
@@ -166,7 +166,7 @@ export type Database = {
         }
         Update: {
           amount?: number
-          appointment_id?: string
+          appointment_id?: string | null
           created_at?: string
           created_by?: string | null
           currency?: string
@@ -189,6 +189,13 @@ export type Database = {
             columns: ["voids_payment_id"]
             isOneToOne: true
             referencedRelation: "appointment_payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_payments_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]
@@ -1915,6 +1922,10 @@ export type Database = {
         Args: { p_id: string }
         Returns: undefined
       }
+      delete_master_appointment: {
+        Args: { p_appointment_id: string; p_workspace_id: string }
+        Returns: undefined
+      }
       delete_master_availability_block: {
         Args: { p_block_id: string; p_workspace_id: string }
         Returns: Json
@@ -2359,6 +2370,7 @@ export type Database = {
         Args: {
           p_allow_overlap?: boolean
           p_appointment_id: string
+          p_cancel_payment?: boolean
           p_starts_at: string
           p_workspace_id: string
         }

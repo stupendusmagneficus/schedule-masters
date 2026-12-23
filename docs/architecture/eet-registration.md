@@ -16,6 +16,9 @@ Epic: https://claude.ai/artifact/D21vNf9uiUuEDpecksJxo7. Spike notes:
    `appointment_payments_queue_eet`: the sale is frozen into `eet_messages`
    with the next receipt number of the workspace register. A cancellation is
    queued as a negative sale only if the original payment was registered.
+   Cancelling or deleting a finished visit, or moving a paid one to the future,
+   cancels its payments the same way. A deleted visit leaves its ledger rows
+   with an empty `appointment_id`, so the sale and its cancellation still go out.
 4. `eet-send` (cron every minute and on insert, authenticated by the Vault
    token `eet_worker_token`) claims messages, signs them with the workspace's
    certificate and sends them. POK → `confirmed`; code -1, timeouts and

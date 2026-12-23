@@ -422,6 +422,18 @@ export const slovakMessages: Messages = {
   "mobile.rescheduleBookingFailed":
     "Rezerváciu sa nepodarilo presunúť. Vyberte iný čas a skúste to znova.",
   "mobile.bookingRescheduled": "Rezervácia bola presunutá",
+  "mobile.deleteBooking": "Vymazať rezerváciu",
+  "mobile.bookingDeleted": "Rezervácia bola vymazaná",
+  "mobile.deleteBookingConfirmDescription":
+    "Rezervácia zmizne z kalendára aj z histórie klienta. Nebude sa dať obnoviť.",
+  "mobile.cancelFinishedConfirmDescription":
+    "Návšteva zostane v histórii klienta ako zrušená. Klientovi sa nič neodošle.",
+  "mobile.paymentCancelledWithVisit":
+    "Platba {amount} sa zruší a zmizne z financií. Ak bola odoslaná do EET, odošle sa tam aj storno.",
+  "mobile.movePaidPrompt":
+    "Návšteva je už zaplatená. Presunom na {time} sa znovu stane nadchádzajúcou a platba sa zruší. Presunúť?",
+  "mobile.rescheduleFinishedDescription":
+    "Vyberte správny čas návštevy. Ak ju presuniete do budúcnosti, stane sa znovu nadchádzajúcou.",
   "mobile.cancelBookingConfirmDescription":
     "Naozaj chcete zrušiť túto rezerváciu?",
   "mobile.completeBooking": "Návšteva prebehla",

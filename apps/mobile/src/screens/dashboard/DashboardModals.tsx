@@ -21,7 +21,9 @@ import { RescheduleAppointmentModal } from "../../components/RescheduleAppointme
 import { WaitingListMatchesModal } from "../../components/WaitingListMatchesModal";
 import { WaitingListModal } from "../../components/WaitingListModal";
 import type { DemoData } from "../../demo/types";
+import { hasAppointmentStarted } from "../../features/appointments/appointmentActions";
 import { isCustomerlessAppointment } from "../../features/appointments/customerlessAppointment";
+import { deleteMasterAppointment } from "../../features/appointments/deleteAppointment";
 import { loadAppointmentServiceLines } from "../../features/appointments/editAppointmentServices";
 import {
   type AppointmentStatus,
@@ -294,10 +296,16 @@ export const DashboardModals = forwardRef<
         status === "cancelled_by_master" ||
         status === "cancelled_by_customer"
       ) {
-        afterDetailsDismissed.current = prepareWaitingListMatches(
-          selectedAppointment.id,
-          t("mobile.appointmentStatusUpdated"),
-        );
+        // A finished visit frees no time worth offering to anyone.
+        if (hasAppointmentStarted(selectedAppointment.starts_at, new Date())) {
+          setFeedback(t("mobile.appointmentStatusUpdated"));
+        } else {
+          afterDetailsDismissed.current = prepareWaitingListMatches(
+            selectedAppointment.id,
+            t("mobile.appointmentStatusUpdated"),
+          );
+        }
+        bumpCustomerHistory();
         setSelectedAppointment(null);
       } else {
         setSelectedAppointment(null);
@@ -314,6 +322,29 @@ export const DashboardModals = forwardRef<
     setCustomerlessTarget(null);
     await calendar.reload();
     setFeedback(feedback);
+  }
+
+  async function deleteAppointment() {
+    if (!client || !selectedAppointment) return;
+
+    setUpdatingAppointment(true);
+    setAppointmentActionError(false);
+    try {
+      await deleteMasterAppointment(
+        client,
+        workspace.id,
+        selectedAppointment.id,
+      );
+      bumpFinance();
+      bumpCustomerHistory();
+      await Promise.all([calendar.reload(), bookingRequests.reload()]);
+      setSelectedAppointment(null);
+      setFeedback(t("mobile.bookingDeleted"));
+    } catch {
+      setAppointmentActionError(true);
+    } finally {
+      setUpdatingAppointment(false);
+    }
   }
 
   async function finishEdit() {
@@ -811,6 +842,7 @@ export const DashboardModals = forwardRef<
               }
             : undefined
         }
+        onDelete={client ? deleteAppointment : undefined}
         onReschedule={
           client && selectedAppointment
             ? () => {
