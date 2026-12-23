@@ -156,7 +156,11 @@ function getLocalRange(
 ): { readonly endMinute: number; readonly startMinute: number } | null {
   const start = getLocalTime(startsAt, timezone);
   const end = getLocalTime(endsAt, timezone);
-  if (start.date !== selectedDate || end.date !== selectedDate) return null;
+  if (start.date !== selectedDate) return null;
+  // Ends at midnight or on a later day: shown until the end of this one.
+  if (end.date > selectedDate) {
+    return { endMinute: 24 * 60, startMinute: start.minute };
+  }
   if (end.minute <= start.minute) return null;
   return { endMinute: end.minute, startMinute: start.minute };
 }

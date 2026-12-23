@@ -171,6 +171,31 @@ describe("day timeline", () => {
     expect(timeline.slots).toHaveLength(4);
   });
 
+  it("shows a personal block that ends at midnight or later", () => {
+    for (const endsAt of ["2026-09-28T22:00:00Z", "2026-09-28T23:30:00Z"]) {
+      const timeline = buildDayTimeline({
+        appointments: [],
+        availabilityRules: [
+          { dayOfWeek: 1, endLocalTime: "18:00", startLocalTime: "09:00" },
+        ],
+        blocks: [
+          {
+            ends_at: endsAt,
+            id: "late",
+            reason: null,
+            starts_at: "2026-09-28T21:00:00Z",
+          },
+        ],
+        selectedDate: "2026-09-28",
+        timezone: "Europe/Prague",
+      });
+      expect(timeline.endMinute).toBe(24 * 60);
+      expect(timeline.events).toMatchObject([
+        { endMinute: 24 * 60, id: "late", startMinute: 23 * 60 },
+      ]);
+    }
+  });
+
   it("converts a local timeline slot to an ISO instant", () => {
     expect(
       getDayTimelineSlotStart("2026-09-28", 10 * 60 + 30, "Europe/Prague"),
