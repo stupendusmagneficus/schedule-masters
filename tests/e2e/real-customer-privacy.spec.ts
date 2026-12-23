@@ -115,6 +115,32 @@ test("master erases customer data while retaining the completed visit", async ({
     await expect(
       masterPage.getByText("Booking history", { exact: true }),
     ).toBeVisible();
+
+    // The master can keep a private note on the client card.
+    await expect(
+      masterPage.getByText("Private customer note", { exact: true }),
+    ).toBeVisible();
+    await masterPage
+      .getByRole("button", { name: "Edit: Client note", exact: true })
+      .click();
+    const noteInput = masterPage.getByRole("textbox", {
+      name: "Client note",
+      exact: true,
+    });
+    await expect(noteInput).toHaveValue("Private customer note");
+    await noteInput.fill("Allergic to latex");
+    await masterPage.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(noteInput).toHaveCount(0);
+    await expect(
+      masterPage.getByText("Allergic to latex", { exact: true }),
+    ).toBeVisible();
+    const savedNote = await admin
+      .from("customers")
+      .select("notes")
+      .eq("id", customerId)
+      .single();
+    expect(savedNote.data?.notes).toBe("Allergic to latex");
+
     await masterPage
       .getByRole("button", { name: "Delete customer", exact: true })
       .click();

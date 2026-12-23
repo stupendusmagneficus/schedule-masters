@@ -441,6 +441,9 @@ export type MessageKey =
   | "mobile.customerNoteShowMore"
   | "mobile.customerNoteShowLess"
   | "mobile.customerNote"
+  | "mobile.customerNoteAdd"
+  | "mobile.customerNoteHint"
+  | "mobile.customerNotePlaceholder"
   | "mobile.customerRegularDiscount"
   | "mobile.customerRegularDiscountHint"
   | "mobile.customerRegularDiscountSave"
@@ -1473,7 +1476,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.customerHistoryEmpty": "Записей пока нет.",
     "mobile.customerNoteShowMore": "Показать полностью",
     "mobile.customerNoteShowLess": "Свернуть заметку",
-    "mobile.customerNote": "Заметка мастера",
+    "mobile.customerNote": "Заметка о клиенте",
+    "mobile.customerNoteAdd": "Добавить",
+    "mobile.customerNotePlaceholder": "Аллергии, предпочтения, важные детали",
+    "mobile.customerNoteHint": "Заметку видите только вы. Клиент её не увидит.",
     "mobile.customerRegularDiscount": "Постоянная скидка, %",
     "mobile.customerRegularDiscountHint":
       "Подставляется как скидка при записи этого клиента. В записи её можно изменить.",
@@ -2596,7 +2602,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.customerHistoryEmpty": "Zatím nemá žádné rezervace.",
     "mobile.customerNoteShowMore": "Zobrazit celé",
     "mobile.customerNoteShowLess": "Skrýt poznámku",
-    "mobile.customerNote": "Poznámka mistra",
+    "mobile.customerNote": "Poznámka ke klientovi",
+    "mobile.customerNoteAdd": "Přidat",
+    "mobile.customerNotePlaceholder": "Alergie, preference, důležité detaily",
+    "mobile.customerNoteHint": "Poznámku vidíte jen vy. Klient ji neuvidí.",
     "mobile.customerRegularDiscount": "Stálá sleva, %",
     "mobile.customerRegularDiscountHint":
       "Předvyplní se jako sleva při rezervaci tohoto klienta. U rezervace ji můžete změnit.",
@@ -3714,7 +3723,12 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.customerHistoryEmpty": "There are no bookings yet.",
     "mobile.customerNoteShowMore": "Show full note",
     "mobile.customerNoteShowLess": "Collapse note",
-    "mobile.customerNote": "Master's note",
+    "mobile.customerNote": "Client note",
+    "mobile.customerNoteAdd": "Add",
+    "mobile.customerNotePlaceholder":
+      "Allergies, preferences, important details",
+    "mobile.customerNoteHint":
+      "Only you can see this note. The client will not see it.",
     "mobile.customerRegularDiscount": "Regular discount, %",
     "mobile.customerRegularDiscountHint":
       "Pre-filled as the discount when you book this client. You can change it per booking.",

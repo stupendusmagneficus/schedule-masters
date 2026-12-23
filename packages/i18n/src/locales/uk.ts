@@ -524,7 +524,10 @@ export const ukrainianMessages: Messages = {
   "mobile.customerHistoryEmpty": "Записів поки немає.",
   "mobile.customerNoteShowMore": "Показати повністю",
   "mobile.customerNoteShowLess": "Згорнути примітку",
-  "mobile.customerNote": "Примітка майстра",
+  "mobile.customerNote": "Нотатка про клієнта",
+  "mobile.customerNoteAdd": "Додати",
+  "mobile.customerNotePlaceholder": "Алергії, побажання, важливі деталі",
+  "mobile.customerNoteHint": "Нотатку бачите лише ви. Клієнт її не побачить.",
   "mobile.customerRegularDiscount": "Постійна знижка, %",
   "mobile.customerRegularDiscountHint":
     "Підставляється як знижка під час запису цього клієнта. У записі її можна змінити.",
