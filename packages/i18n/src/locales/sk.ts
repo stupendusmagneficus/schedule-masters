@@ -395,7 +395,7 @@ export const slovakMessages: Messages = {
   "mobile.rescheduleBooking": "Presunúť",
   "mobile.editBooking": "Upraviť rezerváciu",
   "mobile.editBookingDescription":
-    "Zmeňte služby, ceny a zľavy. Začiatok a klient zostanú rovnaké.",
+    "Zmeňte služby, ich trvanie, ceny a zľavy. Začiatok a klient zostanú rovnaké.",
   "mobile.editBookingSave": "Uložiť zmeny",
   "mobile.editBookingSaved": "Rezervácia upravená",
   "mobile.editBookingFailed":
@@ -422,6 +422,18 @@ export const slovakMessages: Messages = {
   "mobile.rescheduleBookingFailed":
     "Rezerváciu sa nepodarilo presunúť. Vyberte iný čas a skúste to znova.",
   "mobile.bookingRescheduled": "Rezervácia bola presunutá",
+  "mobile.deleteBooking": "Vymazať rezerváciu",
+  "mobile.bookingDeleted": "Rezervácia bola vymazaná",
+  "mobile.deleteBookingConfirmDescription":
+    "Rezervácia zmizne z kalendára aj z histórie klienta. Nebude sa dať obnoviť.",
+  "mobile.cancelFinishedConfirmDescription":
+    "Návšteva zostane v histórii klienta ako zrušená. Klientovi sa nič neodošle.",
+  "mobile.paymentCancelledWithVisit":
+    "Platba {amount} sa zruší a zmizne z financií. Ak bola odoslaná do EET, odošle sa tam aj storno.",
+  "mobile.movePaidPrompt":
+    "Návšteva je už zaplatená. Presunom na {time} sa znovu stane nadchádzajúcou a platba sa zruší. Presunúť?",
+  "mobile.rescheduleFinishedDescription":
+    "Vyberte správny čas návštevy. Ak ju presuniete do budúcnosti, stane sa znovu nadchádzajúcou.",
   "mobile.cancelBookingConfirmDescription":
     "Naozaj chcete zrušiť túto rezerváciu?",
   "mobile.completeBooking": "Návšteva prebehla",
@@ -606,6 +618,23 @@ export const slovakMessages: Messages = {
   "mobile.newBookingNoticeDescription":
     "Formulár na vytvorenie rezervácie pribudne v ďalšom kroku MVP.",
   "mobile.newBookingNoticeClose": "Zavrieť",
+  "mobile.bookingWithCustomer": "S klientom",
+  "mobile.bookingWithoutCustomer": "Bez klienta",
+  "mobile.customerlessDescription":
+    "Na veci bez klienta, napríklad box alebo manikúru s kolegyňou. Čas bude obsadený, ale do prehľadov sa rezervácia nezapočíta.",
+  "mobile.customerlessTitle": "Názov *",
+  "mobile.customerlessTitlePlaceholder": "Napríklad box",
+  "mobile.customerlessTitleRequired": "Zadajte názov rezervácie.",
+  "mobile.customerlessDurationInvalid": "Zadajte dĺžku aspoň 5 minút.",
+  "mobile.customerlessEndsNextDay":
+    "Rezervácia sa musí skončiť v ten istý deň.",
+  "mobile.customerlessConflict":
+    "Tento čas je obsadený inou rezerváciou alebo prestávkou. Napriek tomu uložiť?",
+  "mobile.customerlessConflictYes": "Áno, uložiť",
+  "mobile.customerlessEditTitle": "Rezervácia bez klienta",
+  "mobile.customerlessDeleteConfirm":
+    "Rezervácia bude odstránená a tento čas bude opäť dostupný.",
+  "mobile.customerlessDeleted": "Rezervácia odstránená",
   "mobile.manualBookingTitle": "Nová rezervácia",
   "mobile.manualBookingDescription":
     "Vytvorte potvrdenú rezerváciu klienta z kalendára alebo správ.",
@@ -662,6 +691,10 @@ export const slovakMessages: Messages = {
   "mobile.manualBookingDate": "Dátum *",
   "mobile.manualBookingTime": "Voľný čas *",
   "mobile.manualBookingNoSlots": "V tento deň nie sú voľné termíny.",
+  "mobile.closedDayTitle": "Deň je zatvorený",
+  "mobile.closedDayDescription":
+    "{date} nepracujete. Otvorí sa len tento dátum, a to aj pre online rezervácie.",
+  "mobile.closedDayOpen": "Otvoriť deň",
   "mobile.slotsShowAllTimes": "Iný čas · po 15 min",
   "mobile.slotsShowGridTimes": "Len časy online rezervácie",
   "mobile.slotsGridHint":
@@ -769,9 +802,13 @@ export const slovakMessages: Messages = {
     "Večerná pripomienka návštev bez označenia",
   "mobile.paymentReceived": "Prijatá suma za rezerváciu",
   "mobile.visitDiscount": "Zľava",
-  "mobile.visitDiscountPercent": "Zľava v percentách",
-  "mobile.visitDiscountAmount": "Zľava v sume",
-  "mobile.visitDiscountInvalid": "Zľava: 0 až 100 % alebo najviac cena",
+  "mobile.tip": "Prepitné",
+  "mobile.tipInvalid": "Prepitné: suma od 0",
+  "mobile.checkoutToPay": "Na úhradu",
+  "mobile.checkoutWithoutDiscount": "Bez zľavy",
+  "mobile.checkoutPaidEarlier": "Prijaté skôr",
+  "mobile.checkoutAutomaticTip":
+    "O {amount} viac než spolu: rozdiel bude prepitné.",
   "mobile.paymentAmountHint": "Cena služby",
   "mobile.paymentAmountInvalid":
     "Zadajte sumu od 0 do 99 999 999,99 (najviac 2 desatinné miesta).",
@@ -985,7 +1022,15 @@ export const slovakMessages: Messages = {
     "Služba sa prestane zobrazovať pri nových rezerváciách, existujúce rezervácie však zostanú.",
   "mobile.serviceLoadFailed": "Služby sa nepodarilo načítať.",
   "mobile.serviceNameInvalid": "Zadajte názov s dĺžkou najviac 120 znakov.",
-  "mobile.serviceDurationInvalid": "Trvanie musí byť od 1 do 1440 minút.",
+  "mobile.durationNoTime": "Nezaberie čas · 0 min",
+  "mobile.visitDuration": "Trvanie",
+  "mobile.visitDurationHint": "Zmeniť trvanie len pre túto rezerváciu",
+  "mobile.visitDurationRequired":
+    "Vybrané služby nezaberú žiadny čas. Nastavte trvanie aspoň jednej z nich.",
+  "mobile.visitDurationConflictConfirm":
+    "S novým trvaním sa rezervácia prekryje s inou alebo presiahne pracovný čas. Napriek tomu uložiť?",
+  "booking.addTimedService": "Na výber času pridajte hlavnú službu",
+  "mobile.serviceDurationInvalid": "Trvanie musí byť od 0 do 1440 minút.",
   "mobile.servicePriceInvalid": "Cena musí byť číslo od 0 do 1 000 000.",
   "mobile.serviceCurrencyInvalid": "Zadajte trojpísmenový kód meny.",
   "mobile.serviceBufferInvalid":

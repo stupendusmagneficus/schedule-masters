@@ -33,6 +33,16 @@ describe("getAppointmentVisualState", () => {
     ).toBe("inProgress");
   });
 
+  it("leaves nothing to close after a booking without a client", () => {
+    const own = { customerId: null, status: "confirmed" as const };
+    expect(getAppointmentVisualState({ ...past, ...own }, now)).toBe(
+      "completed",
+    );
+    expect(getAppointmentVisualState({ ...future, ...own }, now)).toBe(
+      "upcoming",
+    );
+  });
+
   it("marks a finished visit that was never closed", () => {
     expect(
       getAppointmentVisualState({ ...past, status: "confirmed" }, now),

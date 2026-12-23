@@ -355,6 +355,13 @@ export type MessageKey =
   | "mobile.rescheduleBookingFailed"
   | "mobile.bookingRescheduled"
   | "mobile.cancelBookingConfirmDescription"
+  | "mobile.deleteBooking"
+  | "mobile.bookingDeleted"
+  | "mobile.deleteBookingConfirmDescription"
+  | "mobile.cancelFinishedConfirmDescription"
+  | "mobile.paymentCancelledWithVisit"
+  | "mobile.movePaidPrompt"
+  | "mobile.rescheduleFinishedDescription"
   | "mobile.completeBooking"
   | "mobile.markNoShow"
   | "mobile.completeAfterStartHint"
@@ -507,6 +514,19 @@ export type MessageKey =
   | "mobile.newBookingNoticeTitle"
   | "mobile.newBookingNoticeDescription"
   | "mobile.newBookingNoticeClose"
+  | "mobile.bookingWithCustomer"
+  | "mobile.bookingWithoutCustomer"
+  | "mobile.customerlessDescription"
+  | "mobile.customerlessTitle"
+  | "mobile.customerlessTitlePlaceholder"
+  | "mobile.customerlessTitleRequired"
+  | "mobile.customerlessDurationInvalid"
+  | "mobile.customerlessEndsNextDay"
+  | "mobile.customerlessConflict"
+  | "mobile.customerlessConflictYes"
+  | "mobile.customerlessEditTitle"
+  | "mobile.customerlessDeleteConfirm"
+  | "mobile.customerlessDeleted"
   | "mobile.manualBookingTitle"
   | "mobile.manualBookingDescription"
   | "mobile.manualBookingTimeDescription"
@@ -553,6 +573,9 @@ export type MessageKey =
   | "mobile.manualBookingDate"
   | "mobile.manualBookingTime"
   | "mobile.manualBookingNoSlots"
+  | "mobile.closedDayTitle"
+  | "mobile.closedDayDescription"
+  | "mobile.closedDayOpen"
   | "mobile.slotsShowAllTimes"
   | "mobile.slotsShowGridTimes"
   | "mobile.slotsGridHint"
@@ -641,9 +664,12 @@ export type MessageKey =
   | "mobile.notificationsCloseDayHint"
   | "mobile.paymentReceived"
   | "mobile.visitDiscount"
-  | "mobile.visitDiscountPercent"
-  | "mobile.visitDiscountAmount"
-  | "mobile.visitDiscountInvalid"
+  | "mobile.tip"
+  | "mobile.tipInvalid"
+  | "mobile.checkoutToPay"
+  | "mobile.checkoutWithoutDiscount"
+  | "mobile.checkoutPaidEarlier"
+  | "mobile.checkoutAutomaticTip"
   | "mobile.paymentAmountHint"
   | "mobile.paymentAmountInvalid"
   | "mobile.paymentSave"
@@ -832,6 +858,12 @@ export type MessageKey =
   | "mobile.serviceLoadFailed"
   | "mobile.serviceNameInvalid"
   | "mobile.serviceDurationInvalid"
+  | "mobile.durationNoTime"
+  | "mobile.visitDuration"
+  | "mobile.visitDurationHint"
+  | "mobile.visitDurationRequired"
+  | "mobile.visitDurationConflictConfirm"
+  | "booking.addTimedService"
   | "mobile.servicePriceInvalid"
   | "mobile.serviceCurrencyInvalid"
   | "mobile.serviceBufferInvalid"
@@ -1346,7 +1378,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBooking": "Перенести",
     "mobile.editBooking": "Изменить запись",
     "mobile.editBookingDescription":
-      "Поменяйте услуги, цены и скидки. Время начала и клиент останутся прежними.",
+      "Поменяйте услуги, их длительность, цены и скидки. Время начала и клиент останутся прежними.",
     "mobile.editBookingSave": "Сохранить изменения",
     "mobile.editBookingSaved": "Запись изменена",
     "mobile.editBookingFailed":
@@ -1373,6 +1405,18 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBookingFailed":
       "Не удалось перенести запись. Выберите другое время и попробуйте снова.",
     "mobile.bookingRescheduled": "Запись перенесена",
+    "mobile.deleteBooking": "Удалить запись",
+    "mobile.bookingDeleted": "Запись удалена",
+    "mobile.deleteBookingConfirmDescription":
+      "Запись исчезнет из календаря и истории клиента. Вернуть её будет нельзя.",
+    "mobile.cancelFinishedConfirmDescription":
+      "Визит останется в истории клиента как отменённый. Сообщение клиенту не отправится.",
+    "mobile.paymentCancelledWithVisit":
+      "Оплата {amount} отменится и уйдёт из финансов. Если она отправлена в EET, туда уйдёт и отмена.",
+    "mobile.movePaidPrompt":
+      "Визит уже оплачен. При переносе на {time} он снова станет предстоящим, а оплата отменится. Перенести?",
+    "mobile.rescheduleFinishedDescription":
+      "Выберите правильное время визита. Если перенести его на будущее, он снова станет предстоящим.",
     "mobile.cancelBookingConfirmDescription":
       "Вы уверены, что хотите отменить эту запись?",
     "mobile.completeBooking": "Визит состоялся",
@@ -1556,6 +1600,24 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.newBookingNoticeDescription":
       "Форма создания записи появится в следующем шаге MVP.",
     "mobile.newBookingNoticeClose": "Закрыть",
+    "mobile.bookingWithCustomer": "С клиентом",
+    "mobile.bookingWithoutCustomer": "Без клиента",
+    "mobile.customerlessDescription":
+      "Для дел без клиента, например бокс или маникюр друг другу. Это время будет занято, но в отчёты запись не попадёт.",
+    "mobile.customerlessTitle": "Название *",
+    "mobile.customerlessTitlePlaceholder": "Например, бокс",
+    "mobile.customerlessTitleRequired": "Укажите название записи.",
+    "mobile.customerlessDurationInvalid":
+      "Укажите длительность не меньше 5 минут.",
+    "mobile.customerlessEndsNextDay":
+      "Запись должна закончиться в тот же день.",
+    "mobile.customerlessConflict":
+      "Это время занято другой записью или перерывом. Всё равно сохранить?",
+    "mobile.customerlessConflictYes": "Да, сохранить",
+    "mobile.customerlessEditTitle": "Запись без клиента",
+    "mobile.customerlessDeleteConfirm":
+      "Запись будет удалена, и это время снова станет доступно для записи.",
+    "mobile.customerlessDeleted": "Запись удалена",
     "mobile.manualBookingTitle": "Новая запись",
     "mobile.manualBookingDescription":
       "Создайте подтверждённую запись для клиента из календаря или мессенджера.",
@@ -1614,6 +1676,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingDate": "Дата *",
     "mobile.manualBookingTime": "Свободное время *",
     "mobile.manualBookingNoSlots": "На эту дату нет свободных окон.",
+    "mobile.closedDayTitle": "День закрыт",
+    "mobile.closedDayDescription":
+      "{date} — нерабочий день. Откроется только эта дата, в том числе для онлайн-записи.",
+    "mobile.closedDayOpen": "Открыть день",
     "mobile.slotsShowAllTimes": "Другое время · каждые 15 мин",
     "mobile.slotsShowGridTimes": "Только время онлайн-записи",
     "mobile.slotsGridHint":
@@ -1722,9 +1788,13 @@ const messages: Record<SupportedLocale, Messages> = {
       "Вечернее напоминание о визитах без отметки",
     "mobile.paymentReceived": "Получено за запись",
     "mobile.visitDiscount": "Скидка",
-    "mobile.visitDiscountPercent": "Скидка в процентах",
-    "mobile.visitDiscountAmount": "Скидка суммой",
-    "mobile.visitDiscountInvalid": "Скидка: от 0 до 100 % или не больше цены",
+    "mobile.tip": "Чаевые",
+    "mobile.tipInvalid": "Чаевые: сумма не меньше 0",
+    "mobile.checkoutToPay": "К оплате",
+    "mobile.checkoutWithoutDiscount": "Без скидки",
+    "mobile.checkoutPaidEarlier": "Получено раньше",
+    "mobile.checkoutAutomaticTip":
+      "Больше итога на {amount}: разница станет чаевыми.",
     "mobile.paymentAmountHint": "Цена услуги",
     "mobile.paymentAmountInvalid":
       "Введите сумму от 0 до 99 999 999,99 (до 2 знаков после запятой).",
@@ -1937,8 +2007,16 @@ const messages: Record<SupportedLocale, Messages> = {
       "Услуга исчезнет из новых записей, но старые записи сохранятся.",
     "mobile.serviceLoadFailed": "Не удалось загрузить услуги.",
     "mobile.serviceNameInvalid": "Введите название до 120 символов.",
+    "mobile.durationNoTime": "Не занимает времени · 0 мин",
+    "mobile.visitDuration": "Длительность",
+    "mobile.visitDurationHint": "Изменить длительность только для этой записи",
+    "mobile.visitDurationRequired":
+      "Выбранные услуги не занимают времени. Укажите длительность хотя бы одной из них.",
+    "mobile.visitDurationConflictConfirm":
+      "С новой длительностью запись пересечётся с другой или выйдет за рабочие часы. Всё равно сохранить?",
+    "booking.addTimedService": "Добавьте основную услугу, чтобы выбрать время",
     "mobile.serviceDurationInvalid":
-      "Длительность должна быть от 1 до 1440 минут.",
+      "Длительность должна быть от 0 до 1440 минут.",
     "mobile.servicePriceInvalid": "Цена должна быть числом от 0 до 1 000 000.",
     "mobile.serviceCurrencyInvalid": "Используйте код валюты из 3 букв.",
     "mobile.serviceBufferInvalid":
@@ -2474,7 +2552,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBooking": "Přesunout",
     "mobile.editBooking": "Upravit rezervaci",
     "mobile.editBookingDescription":
-      "Změňte služby, ceny a slevy. Začátek a klient zůstanou stejné.",
+      "Změňte služby, jejich délku, ceny a slevy. Začátek a klient zůstanou stejné.",
     "mobile.editBookingSave": "Uložit změny",
     "mobile.editBookingSaved": "Rezervace upravena",
     "mobile.editBookingFailed":
@@ -2502,6 +2580,18 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBookingFailed":
       "Rezervaci se nepodařilo přesunout. Vyberte jiný čas a zkuste to znovu.",
     "mobile.bookingRescheduled": "Rezervace byla přesunuta",
+    "mobile.deleteBooking": "Smazat rezervaci",
+    "mobile.bookingDeleted": "Rezervace byla smazána",
+    "mobile.deleteBookingConfirmDescription":
+      "Rezervace zmizí z kalendáře i z historie klienta. Nepůjde ji obnovit.",
+    "mobile.cancelFinishedConfirmDescription":
+      "Návštěva zůstane v historii klienta jako zrušená. Klientovi se nic neodešle.",
+    "mobile.paymentCancelledWithVisit":
+      "Platba {amount} se zruší a zmizí z financí. Pokud byla odeslána do EET, odešle se tam i storno.",
+    "mobile.movePaidPrompt":
+      "Návštěva je už zaplacená. Přesunem na {time} se znovu stane nadcházející a platba se zruší. Přesunout?",
+    "mobile.rescheduleFinishedDescription":
+      "Vyberte správný čas návštěvy. Když ji přesunete do budoucna, stane se znovu nadcházející.",
     "mobile.cancelBookingConfirmDescription":
       "Opravdu chcete tuto rezervaci zrušit?",
     "mobile.completeBooking": "Návštěva proběhla",
@@ -2686,6 +2776,22 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.newBookingNoticeDescription":
       "Formulář pro vytvoření rezervace bude přidán v dalším kroku MVP.",
     "mobile.newBookingNoticeClose": "Zavřít",
+    "mobile.bookingWithCustomer": "S klientem",
+    "mobile.bookingWithoutCustomer": "Bez klienta",
+    "mobile.customerlessDescription":
+      "Pro věci bez klienta, například box nebo manikúru s kolegyní. Čas bude obsazený, ale do přehledů se rezervace nezapočítá.",
+    "mobile.customerlessTitle": "Název *",
+    "mobile.customerlessTitlePlaceholder": "Například box",
+    "mobile.customerlessTitleRequired": "Zadejte název rezervace.",
+    "mobile.customerlessDurationInvalid": "Zadejte délku alespoň 5 minut.",
+    "mobile.customerlessEndsNextDay": "Rezervace musí skončit ve stejný den.",
+    "mobile.customerlessConflict":
+      "Tento čas je obsazený jinou rezervací nebo přestávkou. Přesto uložit?",
+    "mobile.customerlessConflictYes": "Ano, uložit",
+    "mobile.customerlessEditTitle": "Rezervace bez klienta",
+    "mobile.customerlessDeleteConfirm":
+      "Rezervace bude smazána a tento čas bude znovu dostupný.",
+    "mobile.customerlessDeleted": "Rezervace smazána",
     "mobile.manualBookingTitle": "Nová rezervace",
     "mobile.manualBookingDescription":
       "Vytvořte potvrzenou rezervaci pro klienta z kalendáře nebo zpráv.",
@@ -2742,6 +2848,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingDate": "Datum *",
     "mobile.manualBookingTime": "Volný termín *",
     "mobile.manualBookingNoSlots": "Pro toto datum nejsou volné termíny.",
+    "mobile.closedDayTitle": "Den je zavřený",
+    "mobile.closedDayDescription":
+      "{date} nepracujete. Otevře se jen toto datum, a to i pro online rezervace.",
+    "mobile.closedDayOpen": "Otevřít den",
     "mobile.slotsShowAllTimes": "Jiný čas · po 15 min",
     "mobile.slotsShowGridTimes": "Jen časy online rezervace",
     "mobile.slotsGridHint":
@@ -2850,9 +2960,13 @@ const messages: Record<SupportedLocale, Messages> = {
       "Večerní připomínka návštěv bez označení",
     "mobile.paymentReceived": "Přijato za rezervaci",
     "mobile.visitDiscount": "Sleva",
-    "mobile.visitDiscountPercent": "Sleva v procentech",
-    "mobile.visitDiscountAmount": "Sleva v částce",
-    "mobile.visitDiscountInvalid": "Sleva: 0 až 100 % nebo nejvýše cena",
+    "mobile.tip": "Spropitné",
+    "mobile.tipInvalid": "Spropitné: částka od 0",
+    "mobile.checkoutToPay": "K úhradě",
+    "mobile.checkoutWithoutDiscount": "Bez slevy",
+    "mobile.checkoutPaidEarlier": "Přijato dříve",
+    "mobile.checkoutAutomaticTip":
+      "O {amount} více než celkem: rozdíl bude spropitné.",
     "mobile.paymentAmountHint": "Cena služby",
     "mobile.paymentAmountInvalid":
       "Zadejte částku od 0 do 99 999 999,99 (max. 2 desetinná místa).",
@@ -3063,7 +3177,15 @@ const messages: Record<SupportedLocale, Messages> = {
       "Služba zmizí z nových rezervací, ale staré rezervace zůstanou.",
     "mobile.serviceLoadFailed": "Nepodařilo se načíst služby.",
     "mobile.serviceNameInvalid": "Zadejte název do 120 znaků.",
-    "mobile.serviceDurationInvalid": "Délka musí být mezi 1 a 1440 minutami.",
+    "mobile.durationNoTime": "Nezabere čas · 0 min",
+    "mobile.visitDuration": "Délka",
+    "mobile.visitDurationHint": "Změnit délku jen pro tuto rezervaci",
+    "mobile.visitDurationRequired":
+      "Vybrané služby nezaberou žádný čas. Nastavte délku alespoň jedné z nich.",
+    "mobile.visitDurationConflictConfirm":
+      "S novou délkou se rezervace překryje s jinou nebo přesáhne pracovní dobu. Přesto uložit?",
+    "booking.addTimedService": "Pro výběr času přidejte hlavní službu",
+    "mobile.serviceDurationInvalid": "Délka musí být mezi 0 a 1440 minutami.",
     "mobile.servicePriceInvalid": "Cena musí být číslo od 0 do 1 000 000.",
     "mobile.serviceCurrencyInvalid": "Použijte třípísmenný kód měny.",
     "mobile.serviceBufferInvalid":
@@ -3600,7 +3722,7 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBooking": "Reschedule",
     "mobile.editBooking": "Edit booking",
     "mobile.editBookingDescription":
-      "Change the services, prices and discounts. The start time and client stay the same.",
+      "Change the services, their duration, prices and discounts. The start time and client stay the same.",
     "mobile.editBookingSave": "Save changes",
     "mobile.editBookingSaved": "Booking updated",
     "mobile.editBookingFailed":
@@ -3628,6 +3750,18 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.rescheduleBookingFailed":
       "Could not move the booking. Choose another time and try again.",
     "mobile.bookingRescheduled": "Booking moved",
+    "mobile.deleteBooking": "Delete booking",
+    "mobile.bookingDeleted": "Booking deleted",
+    "mobile.deleteBookingConfirmDescription":
+      "The booking disappears from the calendar and the client's history. This cannot be undone.",
+    "mobile.cancelFinishedConfirmDescription":
+      "The visit stays in the client's history as cancelled. The client gets no message.",
+    "mobile.paymentCancelledWithVisit":
+      "The payment of {amount} is cancelled and leaves your finances. If it was sent to EET, the cancellation is sent there too.",
+    "mobile.movePaidPrompt":
+      "This visit is already paid. Moving it to {time} makes it upcoming again and cancels the payment. Move it?",
+    "mobile.rescheduleFinishedDescription":
+      "Choose the correct time of the visit. If you move it to the future, it becomes upcoming again.",
     "mobile.cancelBookingConfirmDescription":
       "Are you sure you want to cancel this appointment?",
     "mobile.completeBooking": "Visit done",
@@ -3813,6 +3947,23 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.newBookingNoticeDescription":
       "The booking creation form will be added in the next MVP step.",
     "mobile.newBookingNoticeClose": "Close",
+    "mobile.bookingWithCustomer": "With a customer",
+    "mobile.bookingWithoutCustomer": "Without a customer",
+    "mobile.customerlessDescription":
+      "For things without a customer, such as boxing or a manicure swap with a colleague. The time is taken, but reports do not count it.",
+    "mobile.customerlessTitle": "Title *",
+    "mobile.customerlessTitlePlaceholder": "For example, boxing",
+    "mobile.customerlessTitleRequired": "Enter a title for the booking.",
+    "mobile.customerlessDurationInvalid":
+      "Enter a duration of at least 5 minutes.",
+    "mobile.customerlessEndsNextDay": "The booking must end on the same day.",
+    "mobile.customerlessConflict":
+      "This time is taken by another booking or a break. Save anyway?",
+    "mobile.customerlessConflictYes": "Yes, save",
+    "mobile.customerlessEditTitle": "Booking without a customer",
+    "mobile.customerlessDeleteConfirm":
+      "The booking will be deleted and this time becomes available again.",
+    "mobile.customerlessDeleted": "Booking deleted",
     "mobile.manualBookingTitle": "New booking",
     "mobile.manualBookingDescription":
       "Create a confirmed booking for a client from your calendar or messages.",
@@ -3869,6 +4020,10 @@ const messages: Record<SupportedLocale, Messages> = {
     "mobile.manualBookingDate": "Date *",
     "mobile.manualBookingTime": "Available time *",
     "mobile.manualBookingNoSlots": "There are no available times on this date.",
+    "mobile.closedDayTitle": "This day is closed",
+    "mobile.closedDayDescription":
+      "{date} is a day off. Only this date will open, including for online booking.",
+    "mobile.closedDayOpen": "Open the day",
     "mobile.slotsShowAllTimes": "Other time · every 15 min",
     "mobile.slotsShowGridTimes": "Online booking times only",
     "mobile.slotsGridHint":
@@ -3975,9 +4130,13 @@ const messages: Record<SupportedLocale, Messages> = {
       "Evening reminder about visits still without a status",
     "mobile.paymentReceived": "Received for appointment",
     "mobile.visitDiscount": "Discount",
-    "mobile.visitDiscountPercent": "Discount in percent",
-    "mobile.visitDiscountAmount": "Discount as an amount",
-    "mobile.visitDiscountInvalid": "Discount: 0–100% or up to the price",
+    "mobile.tip": "Tip",
+    "mobile.tipInvalid": "Tip: an amount of 0 or more",
+    "mobile.checkoutToPay": "To pay",
+    "mobile.checkoutWithoutDiscount": "Without discount",
+    "mobile.checkoutPaidEarlier": "Received earlier",
+    "mobile.checkoutAutomaticTip":
+      "{amount} above the total: the difference becomes a tip.",
     "mobile.paymentAmountHint": "Service price",
     "mobile.paymentAmountInvalid":
       "Enter an amount from 0 to 99,999,999.99 (2 decimal places max).",
@@ -4192,8 +4351,16 @@ const messages: Record<SupportedLocale, Messages> = {
       "The service will disappear from new bookings, but existing bookings will remain.",
     "mobile.serviceLoadFailed": "Services could not be loaded.",
     "mobile.serviceNameInvalid": "Enter a name up to 120 characters.",
+    "mobile.durationNoTime": "Takes no time · 0 min",
+    "mobile.visitDuration": "Duration",
+    "mobile.visitDurationHint": "Change the duration for this booking only",
+    "mobile.visitDurationRequired":
+      "The chosen services take no time. Set a duration for at least one of them.",
+    "mobile.visitDurationConflictConfirm":
+      "With the new duration the booking overlaps another one or runs past working hours. Save anyway?",
+    "booking.addTimedService": "Add a main service to choose a time",
     "mobile.serviceDurationInvalid":
-      "Duration must be between 1 and 1440 minutes.",
+      "Duration must be between 0 and 1440 minutes.",
     "mobile.servicePriceInvalid":
       "Price must be a number between 0 and 1,000,000.",
     "mobile.serviceCurrencyInvalid": "Use a three-letter currency code.",

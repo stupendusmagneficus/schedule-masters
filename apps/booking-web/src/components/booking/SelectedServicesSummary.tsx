@@ -40,8 +40,12 @@ export function SelectedServicesSummary({
               <span className="selected-service-copy">
                 <strong>{name}</strong>
                 <small>
-                  {formatDuration(service.durationMinutes, locale)}
-                  <span aria-hidden="true"> · </span>
+                  {service.durationMinutes > 0 ? (
+                    <>
+                      {formatDuration(service.durationMinutes, locale)}
+                      <span aria-hidden="true"> · </span>
+                    </>
+                  ) : null}
                   {formatCurrency(
                     service.priceAmount,
                     locale,

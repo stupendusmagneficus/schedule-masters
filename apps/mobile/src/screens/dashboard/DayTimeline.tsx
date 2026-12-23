@@ -26,6 +26,7 @@ import {
 } from "../../components/AppointmentStatusBadge";
 import { infoCardPadding } from "../../components/InfoCard";
 import { shouldShowAppointmentStatus } from "../../features/appointments/appointmentStatusVisibility";
+import { isCustomerlessAppointment } from "../../features/appointments/customerlessAppointment";
 import type { MasterAppointment } from "../../features/appointments/manualBooking";
 import type { PersonalBlock } from "../../features/availability/personalBlocks";
 import { getAppointmentVisualState } from "../../features/calendar/appointmentVisualState";
@@ -350,6 +351,7 @@ function TimelineEvent({
   const visualState = appointment
     ? getAppointmentVisualState(
         {
+          customerId: appointment.customer_id,
           endAt: appointment.ends_at,
           source: appointment.source,
           startAt: appointment.starts_at,
@@ -395,7 +397,9 @@ function TimelineEvent({
           event.kind === "block" && styles.blockEventText,
         ]}
       >
-        {event.subtitle || t("mobile.personalBlocks")}
+        {appointment && isCustomerlessAppointment(appointment)
+          ? t("mobile.bookingWithoutCustomer")
+          : event.subtitle || t("mobile.personalBlocks")}
         {location ? ` · ${location.name}` : ""}
       </Text>
     </>

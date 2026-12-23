@@ -117,6 +117,12 @@ describe("getTodaySchedule", () => {
   ];
   const noon = new Date("2026-12-16T11:40:00.000Z");
 
+  it("does not ask to close a booking without a client", () => {
+    const own = day.map((item) => ({ ...item, customer_id: null }));
+    const { phases } = getTodaySchedule(own, noon);
+    expect(phases.get("eva")).toBe("done");
+  });
+
   it("marks each row past, now or ahead", () => {
     const result = getTodaySchedule(day, noon);
     expect(Object.fromEntries(result.phases)).toEqual({

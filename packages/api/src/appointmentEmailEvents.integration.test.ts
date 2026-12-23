@@ -535,7 +535,9 @@ contract(
         .eq("id", id)
         .single();
       expect(appointment.error).toBeNull();
-      if (!appointment.data) throw new Error("Appointment not found");
+      if (!appointment.data?.customer_id) {
+        throw new Error("Appointment customer not found");
+      }
       const erased = await f.owner.client.rpc("anonymize_master_customer", {
         p_workspace_id: f.workspaceId,
         p_customer_id: appointment.data.customer_id,

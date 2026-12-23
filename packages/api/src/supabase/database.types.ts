@@ -142,37 +142,40 @@ export type Database = {
       appointment_payments: {
         Row: {
           amount: number
-          appointment_id: string
+          appointment_id: string | null
           created_at: string
           created_by: string | null
           currency: string
           id: string
           method: Database["public"]["Enums"]["payment_method"]
           paid_at: string
+          tip_amount: number
           voids_payment_id: string | null
           workspace_id: string
         }
         Insert: {
           amount: number
-          appointment_id: string
+          appointment_id?: string | null
           created_at?: string
           created_by?: string | null
           currency: string
           id?: string
           method: Database["public"]["Enums"]["payment_method"]
           paid_at?: string
+          tip_amount?: number
           voids_payment_id?: string | null
           workspace_id: string
         }
         Update: {
           amount?: number
-          appointment_id?: string
+          appointment_id?: string | null
           created_at?: string
           created_by?: string | null
           currency?: string
           id?: string
           method?: Database["public"]["Enums"]["payment_method"]
           paid_at?: string
+          tip_amount?: number
           voids_payment_id?: string | null
           workspace_id?: string
         }
@@ -189,6 +192,13 @@ export type Database = {
             columns: ["voids_payment_id"]
             isOneToOne: true
             referencedRelation: "appointment_payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_payments_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]
@@ -306,7 +316,7 @@ export type Database = {
           confirmed_at: string | null
           created_at: string
           currency_snapshot: string
-          customer_id: string
+          customer_id: string | null
           customer_locale: string
           customer_note: string | null
           customer_notification_consent_at: string | null
@@ -340,7 +350,7 @@ export type Database = {
           confirmed_at?: string | null
           created_at?: string
           currency_snapshot: string
-          customer_id: string
+          customer_id?: string | null
           customer_locale?: string
           customer_note?: string | null
           customer_notification_consent_at?: string | null
@@ -374,7 +384,7 @@ export type Database = {
           confirmed_at?: string | null
           created_at?: string
           currency_snapshot?: string
-          customer_id?: string
+          customer_id?: string | null
           customer_locale?: string
           customer_note?: string | null
           customer_notification_consent_at?: string | null
@@ -1697,6 +1707,16 @@ export type Database = {
         Returns: Json
       }
       check_public_booking_request: { Args: never; Returns: undefined }
+      checkout_master_appointment: {
+        Args: {
+          p_amount: number
+          p_appointment_id: string
+          p_lines: Json
+          p_method?: Database["public"]["Enums"]["payment_method"]
+          p_tip_amount?: number
+        }
+        Returns: Json
+      }
       claim_booking_decision_emails: {
         Args: { p_batch_size?: number }
         Returns: {
@@ -1810,6 +1830,7 @@ export type Database = {
         Args: {
           p_customer_id?: string
           p_discount_percent?: number
+          p_duration_minutes?: number[]
           p_email?: string
           p_idempotency_key: string
           p_master_note?: string
@@ -1822,10 +1843,24 @@ export type Database = {
         }
         Returns: Json
       }
+      create_master_customerless_appointment: {
+        Args: {
+          p_allow_overlap?: boolean
+          p_duration_minutes: number
+          p_idempotency_key: string
+          p_location_id?: string
+          p_master_note?: string
+          p_starts_at: string
+          p_title: string
+          p_workspace_id: string
+        }
+        Returns: string
+      }
       create_master_recurring_bookings: {
         Args: {
           p_customer_id?: string
           p_discount_percent?: number
+          p_duration_minutes?: number[]
           p_email?: string
           p_excluded_dates?: string[]
           p_idempotency_key: string
@@ -1902,9 +1937,17 @@ export type Database = {
         Args: { p_id: string }
         Returns: undefined
       }
+      delete_master_appointment: {
+        Args: { p_appointment_id: string; p_workspace_id: string }
+        Returns: undefined
+      }
       delete_master_availability_block: {
         Args: { p_block_id: string; p_workspace_id: string }
         Returns: Json
+      }
+      delete_master_customerless_appointment: {
+        Args: { p_appointment_id: string; p_workspace_id: string }
+        Returns: undefined
       }
       delete_my_account: {
         Args: { p_confirmation: string }
@@ -1980,6 +2023,7 @@ export type Database = {
       get_master_available_slots_for_services: {
         Args: {
           p_date: string
+          p_duration_minutes?: number
           p_service_ids: string[]
           p_workspace_id: string
         }
@@ -2034,6 +2078,7 @@ export type Database = {
         Args: {
           p_appointment_id: string
           p_date: string
+          p_duration_minutes?: number
           p_workspace_id: string
         }
         Returns: {
@@ -2056,6 +2101,7 @@ export type Database = {
       get_master_slot_options_for_services: {
         Args: {
           p_date: string
+          p_duration_minutes?: number
           p_service_ids: string[]
           p_workspace_id: string
         }
@@ -2137,7 +2183,7 @@ export type Database = {
         Returns: {
           appointment_series_id: string
           currency: string
-          customer_id: string
+          customer_id: string | null
           customer_name: string
           discount_percent: number | null
           duration_minutes: number
@@ -2291,6 +2337,7 @@ export type Database = {
       }
       preview_master_recurring_bookings: {
         Args: {
+          p_duration_minutes?: number
           p_interval_weeks: number
           p_occurrence_count: number
           p_service_ids: string[]
@@ -2342,6 +2389,8 @@ export type Database = {
         Args: {
           p_allow_overlap?: boolean
           p_appointment_id: string
+          p_cancel_payment?: boolean
+          p_duration_minutes?: number[]
           p_starts_at: string
           p_workspace_id: string
         }
@@ -2375,6 +2424,15 @@ export type Database = {
           p_appointment_id: string
           p_discount_amount?: number
           p_discount_percent?: number
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
+      set_master_appointment_durations: {
+        Args: {
+          p_allow_overlap?: boolean
+          p_appointment_id: string
+          p_duration_minutes: number[]
           p_workspace_id: string
         }
         Returns: Json
@@ -2489,6 +2547,7 @@ export type Database = {
         Args: {
           p_allow_overlap?: boolean
           p_appointment_id: string
+          p_duration_minutes?: number[]
           p_price_amounts?: number[]
           p_service_ids: string[]
           p_workspace_id: string
@@ -2505,6 +2564,19 @@ export type Database = {
           p_workspace_id: string
         }
         Returns: Json
+      }
+      update_master_customerless_appointment: {
+        Args: {
+          p_allow_overlap?: boolean
+          p_appointment_id: string
+          p_duration_minutes: number
+          p_location_id?: string
+          p_master_note?: string
+          p_starts_at: string
+          p_title: string
+          p_workspace_id: string
+        }
+        Returns: undefined
       }
       update_master_public_booking_notice: {
         Args: { p_notice_minutes: number; p_workspace_id: string }

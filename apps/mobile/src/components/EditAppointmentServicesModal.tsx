@@ -10,19 +10,22 @@ import {
   View,
 } from "react-native";
 
-import { buildPriceAmounts } from "../features/appointments/bookingPrice";
+import {
+  type BookingLine,
+  buildDurationMinutes,
+  buildListPriceAmounts,
+  buildPriceAmounts,
+  resolveBookingLines,
+} from "../features/appointments/bookingLines";
 import {
   loadAppointmentServiceLines,
-  toAppointmentServicesDraft,
+  toBookingLines,
   updateAppointmentServices,
 } from "../features/appointments/editAppointmentServices";
-import {
-  buildListPriceAmounts,
-  type LinePriceOverrides,
-  saveLineListPrices,
-} from "../features/appointments/linePrice";
+import { saveLineListPrices } from "../features/appointments/linePrice";
 import type { MasterAppointment } from "../features/appointments/manualBooking";
 import { RescheduleConflictError } from "../features/appointments/rescheduleAppointment";
+import { getVisitDuration } from "../features/appointments/visitDurations";
 import { colors } from "../theme/tokens";
 import { typography } from "../theme/typography";
 import type { Service } from "../types";
@@ -58,11 +61,7 @@ export function EditAppointmentServicesModal({
   visible,
   workspaceId,
 }: EditAppointmentServicesModalProps) {
-  const [serviceIds, setServiceIds] = useState<string[]>([]);
-  const [linePrices, setLinePrices] = useState<LinePriceOverrides>({
-    listPrices: {},
-    priceOverrides: {},
-  });
+  const [lines, setLines] = useState<BookingLine[]>([]);
   const [isPriceInvalid, setPriceInvalid] = useState(false);
   const [isLoading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -79,14 +78,8 @@ export function EditAppointmentServicesModal({
     setLoading(true);
     setLoadFailed(false);
     loadAppointmentServiceLines(client, workspaceId, appointment.id)
-      .then((lines) => {
-        if (!active) return;
-        const draft = toAppointmentServicesDraft(lines, services);
-        setServiceIds([...draft.serviceIds]);
-        setLinePrices({
-          listPrices: draft.listPrices,
-          priceOverrides: draft.priceOverrides,
-        });
+      .then((saved) => {
+        if (active) setLines(toBookingLines(saved, services));
       })
       .catch(() => {
         if (active) setLoadFailed(true);
@@ -99,10 +92,14 @@ export function EditAppointmentServicesModal({
     };
   }, [appointment.id, client, services, workspaceId]);
 
+  const takesNoTime =
+    lines.length > 0 &&
+    getVisitDuration(
+      resolveBookingLines(lines, services).map((line) => line.durationMinutes),
+    ) === 0;
+
   async function save(allowOverlap: boolean) {
-    const selected = serviceIds
-      .map((id) => services.find((service) => service.id === id))
-      .filter((service): service is Service => Boolean(service));
+    const selected = resolveBookingLines(lines, services);
     if (!selected.length) return;
     setSaving(true);
     setSaveFailed(false);
@@ -111,11 +108,11 @@ export function EditAppointmentServicesModal({
         client,
         workspaceId,
         appointment.id,
-        serviceIds,
-        buildPriceAmounts(selected, linePrices.priceOverrides),
-        { allowOverlap },
+        selected.map(({ service }) => service.id),
+        buildPriceAmounts(selected),
+        { allowOverlap, durations: buildDurationMinutes(selected) },
       );
-      const listPrices = buildListPriceAmounts(selected, linePrices);
+      const listPrices = buildListPriceAmounts(selected);
       if (listPrices) {
         await saveLineListPrices(
           client,
@@ -156,7 +153,8 @@ export function EditAppointmentServicesModal({
               isSaving ||
               needsConfirmation ||
               isPriceInvalid ||
-              serviceIds.length === 0
+              lines.length === 0 ||
+              takesNoTime
             }
             label={t("mobile.editBookingSave")}
             loading={isSaving && !needsConfirmation}
@@ -189,16 +187,20 @@ export function EditAppointmentServicesModal({
             locale={locale}
             onChange={(next) => {
               setNeedsConfirmation(false);
-              setServiceIds(next);
+              setLines(next);
             }}
-            linePrices={linePrices}
-            onChangeLinePrices={setLinePrices}
+            lines={lines}
+            onChangePrices={setLines}
             onPriceInvalidChange={setPriceInvalid}
-            serviceIds={serviceIds}
             services={services}
             t={t}
           />
         )}
+        {takesNoTime ? (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {t("mobile.visitDurationRequired")}
+          </Text>
+        ) : null}
         {hasDiscount ? (
           <Text style={styles.hint}>{t("mobile.editBookingDiscountKept")}</Text>
         ) : null}

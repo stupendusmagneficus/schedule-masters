@@ -1,18 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  buildListPriceAmounts,
   editLinePriceDraft,
-  getLinePrice,
   saveLineListPrices,
-  setLinePrice,
   toLinePriceDraft,
 } from "./linePrice";
 
 const draft = toLinePriceDraft({ listPrice: 1200, price: 1200 });
-const none = { listPrices: {}, priceOverrides: {} };
-const manicure = { id: "manicure", price_amount: 1200 };
-const design = { id: "design", price_amount: 300 };
 
 describe("editLinePriceDraft", () => {
   it("sets the total from the percent", () => {
@@ -52,43 +46,6 @@ describe("editLinePriceDraft", () => {
     expect(editLinePriceDraft(draft, "price", "").line).toBeNull();
     expect(editLinePriceDraft(draft, "total", "").line).toBeNull();
     expect(editLinePriceDraft(draft, "total", "1300").line).toBeNull();
-  });
-});
-
-describe("line price overrides", () => {
-  it("stores a discount and drops it again", () => {
-    const discounted = setLinePrice(none, manicure, {
-      listPrice: 1200,
-      price: 600,
-    });
-    expect(discounted).toEqual({
-      listPrices: { manicure: 1200 },
-      priceOverrides: { manicure: 600 },
-    });
-    expect(getLinePrice(manicure, discounted)).toEqual({
-      listPrice: 1200,
-      price: 600,
-    });
-    expect(
-      setLinePrice(discounted, manicure, { listPrice: 1200, price: 1200 }),
-    ).toEqual(none);
-  });
-
-  it("keeps a raised price that is discounted back to the catalog price", () => {
-    const line = { listPrice: 2400, price: 1200 };
-    expect(getLinePrice(manicure, setLinePrice(none, manicure, line))).toEqual(
-      line,
-    );
-  });
-
-  it("lists prices before discount only when a line has a discount", () => {
-    expect(buildListPriceAmounts([manicure, design], none)).toBeUndefined();
-    expect(
-      buildListPriceAmounts(
-        [manicure, design],
-        setLinePrice(none, manicure, { listPrice: 1200, price: 600 }),
-      ),
-    ).toEqual([1200, 300]);
   });
 });
 

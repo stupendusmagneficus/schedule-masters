@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     color: colors.primaryText,
     borderColor: colors.border,
-    borderRadius: radii.control,
+    borderRadius: radii.field,
     borderWidth: 1,
     minHeight: 48,
     paddingHorizontal: 12,

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  checkoutMasterAppointment,
+  getPaidForServices,
   parsePaymentChange,
   parsePaymentList,
-  remainingAmount,
-  settleMasterAppointment,
   toPaymentListEntries,
 } from "./appointmentPayments";
 
@@ -11,6 +11,7 @@ const cash = {
   id: "p1",
   appointmentId: "a1",
   amount: 500,
+  tipAmount: 0,
   currency: "CZK",
   method: "cash",
   paidAt: "2026-12-15T10:00:00+00:00",
@@ -18,39 +19,54 @@ const cash = {
   eet: null,
 };
 
-describe("settleMasterAppointment", () => {
-  it("sends the discount and a method only when something is paid", async () => {
+describe("checkoutMasterAppointment", () => {
+  it("sends each service, the tip and a method only when paid", async () => {
     const rpc = vi.fn().mockResolvedValue({
       data: {
-        discountPercent: 100,
-        listPriceAmount: 600,
-        paidAmount: 0,
+        discountPercent: null,
+        listPriceAmount: 500,
+        paidAmount: 550,
         payment: null,
-        priceAmount: 0,
+        priceAmount: 500,
+        serviceName: "Manicure",
       },
       error: null,
     });
     const client = { rpc } as unknown as Parameters<
-      typeof settleMasterAppointment
+      typeof checkoutMasterAppointment
     >[0];
-    await settleMasterAppointment(client, "a1", {
-      amount: 0,
-      discount: { unit: "percent", value: 100 },
-      method: "cash",
-    });
-    await settleMasterAppointment(client, "a1", {
-      amount: 500,
-      discount: { unit: "amount", value: 100 },
-      method: "card",
-    });
+    const line = {
+      durationMinutes: 60,
+      key: "saved-1",
+      name: "Manicure",
+      position: 1,
+      price: { listPrice: 600, price: 500 },
+      serviceId: "s1",
+    };
+    await checkoutMasterAppointment(
+      client,
+      "a1",
+      { amount: 550, discount: 100, lines: [line], tip: 50 },
+      "card",
+    );
+    await checkoutMasterAppointment(
+      client,
+      "a1",
+      { amount: 0, discount: 100, lines: [line], tip: 0 },
+      "cash",
+    );
+    const p_lines = [
+      { listPrice: 600, position: 1, price: 500, serviceId: "s1" },
+    ];
     expect(rpc.mock.calls.map((call) => call[1])).toEqual([
-      { p_amount: 0, p_appointment_id: "a1", p_discount_percent: 100 },
       {
-        p_amount: 500,
+        p_amount: 550,
         p_appointment_id: "a1",
-        p_discount_amount: 100,
+        p_lines,
         p_method: "card",
+        p_tip_amount: 50,
       },
+      { p_amount: 0, p_appointment_id: "a1", p_lines, p_tip_amount: 0 },
     ]);
   });
 });
@@ -62,6 +78,7 @@ describe("appointment payments", () => {
       listPriceAmount: 600,
       paidAmount: 500,
       priceAmount: 500,
+      serviceName: "Manicure",
     };
     expect(parsePaymentChange({ ...state, payment: cash })).toEqual({
       ...state,
@@ -109,9 +126,20 @@ describe("appointment payments", () => {
     ]);
   });
 
-  it("computes what is still due without going negative", () => {
-    expect(remainingAmount(1200, 450.5)).toBe(749.5);
-    expect(remainingAmount(1200, 1300)).toBe(0);
-    expect(remainingAmount(0.3, 0.1)).toBe(0.2);
+  it("leaves tips out of what was paid for the services", () => {
+    const tipped = { ...cash, amount: 550, tipAmount: 50 };
+    const cancelled = { ...cash, id: "p2", amount: 100, tipAmount: 100 };
+    const cancellation = {
+      ...cancelled,
+      amount: -100,
+      id: "p3",
+      tipAmount: -100,
+      voidsPaymentId: "p2",
+    };
+    const entries = toPaymentListEntries(
+      parsePaymentList([tipped, cancelled, cancellation]),
+    );
+    expect(getPaidForServices(550, entries)).toBe(500);
+    expect(getPaidForServices(0, [])).toBe(0);
   });
 });

@@ -42,9 +42,17 @@ describe("appointment status actions", () => {
     ]);
   });
 
-  it("does not offer lifecycle actions for terminal statuses", () => {
-    expect(getAppointmentStatusActions("completed", translate)).toHaveLength(0);
-    expect(getAppointmentStatusActions("no_show", translate)).toHaveLength(0);
+  it("lets a finished visit be cancelled", () => {
+    for (const status of ["completed", "no_show"] as const) {
+      expect(
+        getAppointmentStatusActions(status, translate).map(
+          (action) => action.status,
+        ),
+      ).toEqual(["cancelled_by_master"]);
+    }
+  });
+
+  it("does not offer lifecycle actions for cancelled visits", () => {
     expect(
       getAppointmentStatusActions("cancelled_by_master", translate),
     ).toHaveLength(0);

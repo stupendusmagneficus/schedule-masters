@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { MasterAppointment } from "../appointments/manualBooking";
 import type { PersonalBlock } from "../availability/personalBlocks";
-import { buildDemoWeekCalendar, buildWeekCalendar } from "./weekCalendar";
+import {
+  buildDemoWeekCalendar,
+  buildWeekCalendar,
+  getWeekGridRange,
+} from "./weekCalendar";
 
 const appointment = {
   currency: "CZK",
@@ -26,6 +30,33 @@ const block = {
 } as PersonalBlock;
 
 describe("week calendar", () => {
+  it("widens the grid for bookings outside the working hours", () => {
+    const rangeFor = (startsAt: string, endsAt: string) =>
+      getWeekGridRange(
+        buildWeekCalendar({
+          appointments: [
+            { ...appointment, ends_at: endsAt, starts_at: startsAt },
+          ],
+          availabilityRules: [
+            { dayOfWeek: 3, endLocalTime: "18:00", startLocalTime: "08:30" },
+          ],
+          blocks: [],
+          selectedDate: "2030-01-09",
+          timezone: "UTC",
+        }),
+        "UTC",
+      );
+    expect(
+      rangeFor("2030-01-09T08:45:00.000Z", "2030-01-09T10:00:00.000Z"),
+    ).toEqual({ endMinute: 18 * 60, startMinute: 8 * 60 + 30 });
+    expect(
+      rangeFor("2030-01-09T19:00:00.000Z", "2030-01-09T20:30:00.000Z"),
+    ).toEqual({ endMinute: 21 * 60, startMinute: 8 * 60 + 30 });
+    expect(
+      rangeFor("2030-01-09T06:30:00.000Z", "2030-01-09T07:30:00.000Z"),
+    ).toEqual({ endMinute: 18 * 60, startMinute: 6 * 60 });
+  });
+
   it("omits cancelled appointments while preserving overlapping active events", () => {
     const week = buildWeekCalendar({
       appointments: [

@@ -2,10 +2,11 @@ import type { Database } from "@schedule-app/api";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useRef, useState } from "react";
 
+import { moveCalendarAppointment } from "./customerlessAppointment";
 import type { MasterAppointment } from "./manualBooking";
 import {
+  moveCancelsPayment,
   RescheduleConflictError,
-  rescheduleMasterAppointment,
 } from "./rescheduleAppointment";
 
 export type CalendarMove = {
@@ -15,6 +16,8 @@ export type CalendarMove = {
    * master decides, "forcing" while a confirmed overlap is saved.
    */
   readonly phase: "conflict" | "forcing" | "saving";
+  /** What the master confirms: a taken time or a cancelled payment. */
+  readonly reason: "busy" | "payment";
   readonly startsAt: string;
 };
 
@@ -29,7 +32,8 @@ type UseCalendarMoveOptions = {
 /**
  * A booking dropped in the week view moves right away. When the new time is
  * taken or outside the schedule, the move waits for the master to confirm it
- * or cancel it (owner feedback 18.12, as in Altegio).
+ * or cancel it (owner feedback 18.12, as in Altegio). A paid visit moved to
+ * the future asks first, because its payment is cancelled.
  */
 export function useCalendarMove({
   client,
@@ -44,28 +48,42 @@ export function useCalendarMove({
     async (
       appointment: MasterAppointment,
       startsAt: string,
-      allowOverlap: boolean,
+      confirmed: {
+        readonly allowOverlap: boolean;
+        readonly cancelPayment: boolean;
+      },
     ) => {
       if (!client || busy.current) return;
+      const { allowOverlap, cancelPayment } = confirmed;
+      if (!cancelPayment && moveCancelsPayment(appointment, startsAt)) {
+        setMove({
+          appointment,
+          phase: "conflict",
+          reason: "payment",
+          startsAt,
+        });
+        return;
+      }
       busy.current = true;
       setMove({
         appointment,
-        phase: allowOverlap ? "forcing" : "saving",
+        phase: allowOverlap || cancelPayment ? "forcing" : "saving",
+        reason: allowOverlap ? "busy" : "payment",
         startsAt,
       });
       try {
-        await rescheduleMasterAppointment(
+        await moveCalendarAppointment(
           client,
           workspaceId,
-          appointment.id,
+          appointment,
           startsAt,
-          { allowOverlap },
+          { allowOverlap, cancelPayment },
         );
         await onMoved();
         setMove(null);
       } catch (error) {
         if (!allowOverlap && error instanceof RescheduleConflictError) {
-          setMove({ appointment, phase: "conflict", startsAt });
+          setMove({ appointment, phase: "conflict", reason: "busy", startsAt });
         } else {
           setMove(null);
           onFailed();
@@ -80,14 +98,21 @@ export function useCalendarMove({
   const start = useCallback(
     (appointment: MasterAppointment, startsAt: string) => {
       if (move) return;
-      void run(appointment, startsAt, false);
+      void run(appointment, startsAt, {
+        allowOverlap: false,
+        cancelPayment: false,
+      });
     },
     [move, run],
   );
 
   const confirm = useCallback(() => {
     if (move?.phase !== "conflict") return;
-    void run(move.appointment, move.startsAt, true);
+    // The payment is asked about first, so a taken time is the last question.
+    void run(move.appointment, move.startsAt, {
+      allowOverlap: move.reason === "busy",
+      cancelPayment: moveCancelsPayment(move.appointment, move.startsAt),
+    });
   }, [move, run]);
 
   const cancel = useCallback(() => {

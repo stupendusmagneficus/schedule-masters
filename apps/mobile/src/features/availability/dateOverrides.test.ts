@@ -8,6 +8,7 @@ import {
   classifyAvailabilityDates,
   findAvailabilityConflicts,
   getEffectiveAvailability,
+  getSuggestedOpeningHours,
   isValidAvailabilityOverrideDraft,
   saveAvailabilityDateOverrides,
   summarizeAvailabilityDateSnapshots,
@@ -18,6 +19,41 @@ const weeklyRule = {
   startLocalTime: "09:00",
   endLocalTime: "17:00",
 };
+
+describe("suggested hours for opening a closed day", () => {
+  const rule = (
+    dayOfWeek: number,
+    startLocalTime: string,
+    endLocalTime: string,
+  ) => ({ dayOfWeek, endLocalTime, startLocalTime });
+  // 2030-01-07 is a Monday, 2030-01-12 a Saturday.
+  const rules = [
+    rule(1, "12:00:00", "16:00:00"),
+    rule(2, "10:00:00", "19:00:00"),
+    rule(3, "10:00:00", "19:00:00"),
+  ];
+
+  it("uses the weekday's own hours when the date was closed separately", () => {
+    expect(getSuggestedOpeningHours("2030-01-07", rules)).toEqual({
+      endLocalTime: "16:00",
+      startLocalTime: "12:00",
+    });
+  });
+
+  it("uses the most common working hours for a regular day off", () => {
+    expect(getSuggestedOpeningHours("2030-01-12", rules)).toEqual({
+      endLocalTime: "19:00",
+      startLocalTime: "10:00",
+    });
+  });
+
+  it("falls back to 9–17 without a weekly schedule", () => {
+    expect(getSuggestedOpeningHours("2030-01-12", [])).toEqual({
+      endLocalTime: "17:00",
+      startLocalTime: "09:00",
+    });
+  });
+});
 
 describe("date-specific availability", () => {
   it("classifies selected dates by their effective weekly and override status", () => {
