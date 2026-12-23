@@ -75,7 +75,7 @@ function eetLabel(eet: PaymentEet, t: (key: MessageKey) => string): string {
 }
 
 /**
- * Payments of a completed visit: each accepted amount with its method, so a
+ * Payments of a visit being closed or already completed: each accepted amount with its method, so a
  * later EET step knows which ones were paid on the spot.
  */
 export function AppointmentPaymentSection({

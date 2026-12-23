@@ -228,9 +228,35 @@ export function AppointmentDetailsModal({
 
   async function settle(settlement: VisitSettlement) {
     const change = (await onSettle?.(settlement)) ?? null;
-    if (change) setCompletedSettlement(settlement);
+    if (change) {
+      setClosingVisit(false);
+      setCompletedSettlement(settlement);
+    }
     return change;
   }
+
+  // A visit is completed only together with its payment, so "Visit done" opens
+  // the payment step and saves nothing by itself.
+  const [isClosingVisit, setClosingVisit] = useState(false);
+  const paymentSection =
+    appointment && onLoadPayments && onSettle && onPaymentVoid ? (
+      <AppointmentPaymentSection
+        appointmentId={appointment.id}
+        currency={appointment.currency.trim()}
+        discountDraft={getVisitDiscountDraft(appointment)}
+        listPrice={Number(
+          appointment.list_price_amount ?? appointment.price_amount,
+        )}
+        loadPayments={onLoadPayments}
+        locale={locale}
+        onSettle={settle}
+        onVoid={onPaymentVoid}
+        paidAmount={Number(appointment.paid_amount ?? 0)}
+        price={Number(appointment.price_amount)}
+        t={t}
+        timezone={timezone}
+      />
+    ) : null;
 
   function close() {
     setStatusConfirmation(null);
@@ -252,7 +278,9 @@ export function AppointmentDetailsModal({
       closeLabel={t("common.cancel")}
       onClose={close}
       onDismissed={onDismissed}
-      title={t("mobile.appointmentDetails")}
+      title={t(
+        isClosingVisit ? "mobile.todayCloseVisit" : "mobile.appointmentDetails",
+      )}
       visible={visible}
     >
       {appointment && completedSettlement ? (
@@ -273,6 +301,24 @@ export function AppointmentDetailsModal({
           serviceName={appointment.service_name}
           t={t}
         />
+      ) : appointment && isClosingVisit ? (
+        <ScrollView
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="interactive"
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View>
+            <Text style={styles.customerName}>{appointment.customer_name}</Text>
+            <Text style={styles.serviceName}>{appointment.service_name}</Text>
+          </View>
+          {paymentSection}
+          <ActionButton
+            label={t("mobile.visitCompletedBack")}
+            onPress={() => setClosingVisit(false)}
+            variant="quiet"
+          />
+        </ScrollView>
       ) : (
         <ScrollView
           automaticallyAdjustKeyboardInsets
@@ -608,27 +654,7 @@ export function AppointmentDetailsModal({
                 </InfoCard>
               ) : null}
 
-              {appointment.status === "completed" &&
-              onLoadPayments &&
-              onSettle &&
-              onPaymentVoid ? (
-                <AppointmentPaymentSection
-                  appointmentId={appointment.id}
-                  currency={appointment.currency.trim()}
-                  discountDraft={getVisitDiscountDraft(appointment)}
-                  listPrice={Number(
-                    appointment.list_price_amount ?? appointment.price_amount,
-                  )}
-                  loadPayments={onLoadPayments}
-                  locale={locale}
-                  onSettle={settle}
-                  onVoid={onPaymentVoid}
-                  paidAmount={Number(appointment.paid_amount ?? 0)}
-                  price={Number(appointment.price_amount)}
-                  t={t}
-                  timezone={timezone}
-                />
-              ) : null}
+              {appointment.status === "completed" ? paymentSection : null}
 
               {actions.length > 0 || error || canEdit ? (
                 <View style={styles.actions}>
@@ -666,6 +692,11 @@ export function AppointmentDetailsModal({
                             appointmentStatus: appointment.status,
                             status: action.status,
                           });
+                        } else if (
+                          action.status === "completed" &&
+                          paymentSection
+                        ) {
+                          setClosingVisit(true);
                         } else {
                           void saveStatus(action.status);
                         }

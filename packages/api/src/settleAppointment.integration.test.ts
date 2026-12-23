@@ -49,10 +49,13 @@ contract("closes a visit with a discount and without a debt", async () => {
       workspace_id: workspaceId,
     });
     let hour = 8;
-    const visit = async (status: "completed" | "confirmed" = "completed") => {
-      const startsAt = `2026-01-05T${String(hour).padStart(2, "0")}:00:00.000Z`;
+    const visit = async (
+      status: "completed" | "confirmed" = "completed",
+      day = "2026-01-05",
+    ) => {
+      const startsAt = `${day}T${String(hour).padStart(2, "0")}:00:00.000Z`;
       hour += 1;
-      const endsAt = `2026-01-05T${String(hour).padStart(2, "0")}:00:00.000Z`;
+      const endsAt = `${day}T${String(hour).padStart(2, "0")}:00:00.000Z`;
       const inserted = await admin
         .from("appointments")
         .insert({
@@ -163,9 +166,24 @@ contract("closes a visit with a discount and without a debt", async () => {
     expect(
       (await settle(failed, 100, { p_method: "cash" }, outsider.client)).error,
     ).not.toBeNull();
+
+    // A visit is completed together with its payment, or not at all.
+    const status = async (id: string) =>
+      (await admin.from("appointments").select("status").eq("id", id).single())
+        .data?.status;
+    const open = await visit("confirmed");
+    expect((await settle(open, 1400)).error).not.toBeNull();
+    expect(await status(open)).toBe("confirmed");
+    expect((await settle(open, 1400, { p_method: "cash" })).data).toMatchObject(
+      { paidAmount: 1400, priceAmount: 1400 },
+    );
+    expect(await status(open)).toBe("completed");
+
+    const future = await visit("confirmed", "2030-02-04");
     expect(
-      (await settle(await visit("confirmed"), 100, { p_method: "cash" })).error,
+      (await settle(future, 1400, { p_method: "cash" })).error,
     ).not.toBeNull();
+    expect(await status(future)).toBe("confirmed");
   } finally {
     await admin.from("workspaces").delete().eq("id", workspaceId);
     for (const id of userIds) await admin.auth.admin.deleteUser(id);
