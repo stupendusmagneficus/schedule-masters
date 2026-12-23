@@ -9,14 +9,11 @@ import {
   View,
 } from "react-native";
 
+import {
+  type MobileTab,
+  mobileTabs,
+} from "../features/navigation/tabTransition";
 import { colors, radii, shadows } from "../theme/tokens";
-
-export type MobileTab =
-  | "calendar"
-  | "customers"
-  | "finances"
-  | "profile"
-  | "today";
 
 type NavigationLabels = Record<MobileTab, string>;
 
@@ -28,18 +25,16 @@ type BottomNavigationProps = {
   readonly onTabChange: (tab: MobileTab) => void;
 };
 
-type NavigationItem = {
-  readonly icon: ComponentProps<typeof MaterialCommunityIcons>["name"];
-  readonly id: MobileTab;
+const navigationIcons: Record<
+  MobileTab,
+  ComponentProps<typeof MaterialCommunityIcons>["name"]
+> = {
+  calendar: "calendar-month-outline",
+  customers: "account-multiple-outline",
+  finances: "cash-multiple",
+  profile: "account-circle-outline",
+  today: "home-outline",
 };
-
-const navigationItems: readonly NavigationItem[] = [
-  { icon: "home-outline", id: "today" },
-  { icon: "calendar-month-outline", id: "calendar" },
-  { icon: "account-multiple-outline", id: "customers" },
-  { icon: "cash-multiple", id: "finances" },
-  { icon: "account-circle-outline", id: "profile" },
-];
 
 const navigationPadding = 4;
 
@@ -50,9 +45,7 @@ export function BottomNavigation({
   onTabChange,
 }: BottomNavigationProps) {
   const indicatorX = useRef(new Animated.Value(0)).current;
-  const activeIndex = navigationItems.findIndex(
-    (item) => item.id === activeTab,
-  );
+  const activeIndex = mobileTabs.findIndex((tab) => tab === activeTab);
   const [itemWidth, setItemWidth] = useState(0);
 
   useEffect(() => {
@@ -72,7 +65,7 @@ export function BottomNavigation({
   function handleLayout(event: LayoutChangeEvent) {
     const nextItemWidth =
       (event.nativeEvent.layout.width - navigationPadding * 2) /
-      navigationItems.length;
+      mobileTabs.length;
 
     setItemWidth(nextItemWidth);
     indicatorX.setValue(Math.max(activeIndex, 0) * nextItemWidth);
@@ -95,26 +88,26 @@ export function BottomNavigation({
           },
         ]}
       />
-      {navigationItems.map((item) => {
-        const isActive = item.id === activeTab;
+      {mobileTabs.map((tab) => {
+        const isActive = tab === activeTab;
         const color = isActive ? colors.accent : colors.secondaryText;
-        const badge = badges?.[item.id] ?? 0;
+        const badge = badges?.[tab] ?? 0;
         return (
           <Pressable
             accessibilityLabel={
-              badge > 0 ? `${labels[item.id]}, ${badge}` : labels[item.id]
+              badge > 0 ? `${labels[tab]}, ${badge}` : labels[tab]
             }
             accessibilityRole="tab"
             accessibilityState={{ selected: isActive }}
             aria-selected={isActive}
-            key={item.id}
-            onPress={() => onTabChange(item.id)}
+            key={tab}
+            onPress={() => onTabChange(tab)}
             style={styles.item}
           >
             <View>
               <MaterialCommunityIcons
                 color={color}
-                name={item.icon}
+                name={navigationIcons[tab]}
                 size={21}
               />
               {badge > 0 ? (
@@ -126,7 +119,7 @@ export function BottomNavigation({
               ) : null}
             </View>
             <Text numberOfLines={2} style={[styles.label, { color }]}>
-              {labels[item.id]}
+              {labels[tab]}
             </Text>
           </Pressable>
         );

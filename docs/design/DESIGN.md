@@ -153,6 +153,8 @@ Use a 4px base scale. Standard screen padding is 16px on mobile and 32px on desk
 
 Motion is functional only: 160ms for micro-interactions and 220ms for panels or route-level transitions. Respect `prefers-reduced-motion` and the equivalent native accessibility setting.
 
+A screen opened from the bottom navigation, and a client card opened from the list, enters through the shared `ScreenTransition`: a fade with a 24pt shift from the side it comes from (`motion.standard`, `motion.easing`). The newly opened tab starts at its top. Navigation stays tappable while a screen enters.
+
 ## Screen specifications
 
 ### 1. Master Dashboard / Today
