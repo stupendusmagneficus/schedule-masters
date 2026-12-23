@@ -193,6 +193,7 @@ export function AppointmentDetailsModal({
     setNoteDraft(note);
     if (note !== savingNote.current) setNoteMessage(null);
   }, [appointment?.master_note]);
+  const detailsScroll = useRef<ScrollView>(null);
   const [pendingStatus, setPendingStatus] = useState<
     StatusConfirmation["status"] | null
   >(null);
@@ -354,6 +355,7 @@ export function AppointmentDetailsModal({
         </ScrollView>
       ) : (
         <ScrollView
+          ref={detailsScroll}
           automaticallyAdjustKeyboardInsets
           keyboardDismissMode="interactive"
           contentContainerStyle={styles.content}
@@ -753,7 +755,14 @@ export function AppointmentDetailsModal({
                     />
                   ) : null}
                   {activeStatusConfirmation ? (
-                    <View accessibilityRole="alert" style={styles.confirmation}>
+                    <View
+                      accessibilityRole="alert"
+                      // It opens below the buttons, often off the screen.
+                      onLayout={() =>
+                        detailsScroll.current?.scrollToEnd({ animated: true })
+                      }
+                      style={styles.confirmation}
+                    >
                       {confirmationLines.map((line) => (
                         <Text key={line} style={styles.helper}>
                           {line}
