@@ -56,3 +56,11 @@ export function getAppointmentVisualState(
   if (startMs <= nowMs) return "inProgress";
   return appointment.source === "public_booking" ? "online" : "upcoming";
 }
+
+/**
+ * The visit is settled: its card gets a grey top bar so that it does not
+ * read as open. An unclosed visit still needs the master and is not closed.
+ */
+export function isClosedVisualState(state: AppointmentVisualState): boolean {
+  return state === "completed" || state === "noShow" || state === "cancelled";
+}

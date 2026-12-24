@@ -55,7 +55,7 @@ import {
   appointmentCardStyles,
   appointmentDetailStyles,
   appointmentTitleStyles,
-  getSourceBarStyle,
+  getTopBarStyle,
 } from "./appointmentVisualStyles";
 import { CalendarEventLegend } from "./CalendarEventLegend";
 
@@ -441,7 +441,7 @@ function TimelineEvent({
         style={[
           styles.event,
           appointmentCardStyles[visualState ?? "upcoming"],
-          getSourceBarStyle(appointment?.source),
+          getTopBarStyle(appointment?.source, visualState),
           { height, top },
           frame,
         ]}
@@ -463,7 +463,7 @@ function TimelineEvent({
       style={({ pressed }) => [
         styles.event,
         appointmentCardStyles[visualState ?? "upcoming"],
-        getSourceBarStyle(appointment?.source),
+        getTopBarStyle(appointment?.source, visualState),
         { height, top },
         frame,
         pressed && styles.eventPressed,

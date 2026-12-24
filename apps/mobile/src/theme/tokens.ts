@@ -29,6 +29,8 @@ export const lightColors = {
   placeRaspberry: "#B8326A",
   placeTeal: "#13828A",
   primaryText: "#202522",
+  // Top bar of a closed visit (completed, no-show): grey, never a source colour.
+  scheduleClosed: "#AEB6B1",
   // Fill of a confirmed booking ahead in the calendar grids: stronger than
   // accentSoft so it stands apart from closed (grey) cards.
   scheduleConfirmed: "#CDE5D8",
@@ -72,6 +74,7 @@ export const darkColors: ColorTokens = {
   placeRaspberry: "#F08DB5",
   placeTeal: "#6CCAD0",
   primaryText: "#EDEFF0",
+  scheduleClosed: "#666C70",
   scheduleConfirmed: "#2C5442",
   scheduleOnline: "#C9B6E0",
   scheduleOnlineSoft: "#3D3548",
