@@ -1,13 +1,17 @@
 import type { Database } from "@schedule-app/api";
 import { StyleSheet } from "react-native";
 
-import type { AppointmentVisualState } from "../../features/calendar/appointmentVisualState";
+import {
+  type AppointmentVisualState,
+  isClosedVisualState,
+} from "../../features/calendar/appointmentVisualState";
 import { colors } from "../../theme/tokens";
 
 /**
  * Calendar card fill per visual state, shared by the day and week grids.
  * Like Altegio (pilot feedback 16.12): the fill says where the visit stands,
- * a thick bar on top says who booked it (see {@link getSourceBarStyle}).
+ * a thick bar on top says who booked it while the visit is open and turns
+ * grey once it is closed (see {@link getTopBarStyle}).
  * Ahead and confirmed: green, whoever booked it. Waiting for a
  * decision: amber. Now: solid green. Over but not closed: grey with amber
  * time (needs the master). Completed: grey. No-show: light red, struck out.
@@ -23,21 +27,26 @@ export const appointmentCardStyles = StyleSheet.create({
   upcoming: { backgroundColor: colors.scheduleConfirmed },
 } satisfies Record<AppointmentVisualState, object>);
 
-const sourceBarStyles = StyleSheet.create({
+const topBarStyles = StyleSheet.create({
+  closed: { borderTopColor: colors.scheduleClosed },
   manual: { borderTopColor: colors.accent },
   online: { borderTopColor: colors.scheduleOnline },
 });
 
 /**
  * Top bar colour: who booked it, green for the master and violet online
- * (owner decision 21.12). The place is written at the bottom of the card.
+ * (owner decision 21.12). A closed visit has a grey bar whoever booked it, so
+ * it cannot be mistaken for an open one (pilot feedback 24.12). The place is
+ * written at the bottom of the card.
  */
-export function getSourceBarStyle(
+export function getTopBarStyle(
   source: Database["public"]["Enums"]["appointment_source"] | null | undefined,
+  state?: AppointmentVisualState | null,
 ) {
+  if (state && isClosedVisualState(state)) return topBarStyles.closed;
   return source === "public_booking"
-    ? sourceBarStyles.online
-    : sourceBarStyles.manual;
+    ? topBarStyles.online
+    : topBarStyles.manual;
 }
 
 /** Title colour on the card. */

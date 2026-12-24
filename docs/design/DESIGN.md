@@ -201,7 +201,9 @@ A screen opened from the bottom navigation, and a client card opened from the li
    day, a "more below: N" chip above the add action scrolls to the nearest one.
 4. Appointment blocks sized according to service duration. The fill shows
    the visit state; a 6pt top bar shows who booked it (green: the master,
-   violet: online). Week cards are narrow, so they show only the client name
+   violet: online) while the visit is open. A closed visit (completed,
+   no-show) has a grey bar whoever booked it, so it never looks open; a visit
+   that is over but not closed keeps the source colour. Week cards are narrow, so they show only the client name
    and, at the bottom, the place (salon) name in the place colour; the time
    is on the left axis and the service opens with the booking. Places are
    optional (name + one of five colours: green, blue, raspberry, orange,

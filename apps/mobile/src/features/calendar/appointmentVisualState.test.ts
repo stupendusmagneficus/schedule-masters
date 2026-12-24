@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { getAppointmentVisualState } from "./appointmentVisualState";
+import {
+  getAppointmentVisualState,
+  isClosedVisualState,
+} from "./appointmentVisualState";
 
 const now = new Date("2026-12-16T12:00:00.000Z");
 const at = (startAt: string, endAt: string) => ({ endAt, startAt });
@@ -86,5 +89,20 @@ describe("getAppointmentVisualState", () => {
         now,
       ),
     ).toBe("unclosed");
+  });
+});
+
+describe("isClosedVisualState", () => {
+  it("is true only for visits the master has nothing left to do with", () => {
+    expect(
+      (["completed", "noShow", "cancelled"] as const).every(
+        isClosedVisualState,
+      ),
+    ).toBe(true);
+    expect(
+      (
+        ["upcoming", "online", "pending", "inProgress", "unclosed"] as const
+      ).some(isClosedVisualState),
+    ).toBe(false);
   });
 });

@@ -1,14 +1,17 @@
 import type { MessageKey } from "@schedule-app/i18n";
 import { StyleSheet, Text, View } from "react-native";
 
-import type { AppointmentVisualState } from "../../features/calendar/appointmentVisualState";
+import {
+  type AppointmentVisualState,
+  isClosedVisualState,
+} from "../../features/calendar/appointmentVisualState";
 import { useWorkspaceLocations } from "../../features/locations/WorkspaceLocationsContext";
 import { getLocationColorValue } from "../../theme/locationColors";
 import { colors } from "../../theme/tokens";
 import { typography } from "../../theme/typography";
 import {
   appointmentCardStyles,
-  getSourceBarStyle,
+  getTopBarStyle,
 } from "./appointmentVisualStyles";
 
 export function CalendarEventLegend({
@@ -19,7 +22,7 @@ export function CalendarEventLegend({
   const { locations } = useWorkspaceLocations();
   return (
     <View accessibilityRole="summary" style={styles.root}>
-      {/* Top bar: who booked. */}
+      {/* Top bar of an open visit: who booked. */}
       <View style={styles.row}>
         <SourceItem
           label={t("mobile.calendarManualBooking")}
@@ -46,7 +49,7 @@ export function CalendarEventLegend({
           ))}
         </View>
       ) : null}
-      {/* Fill: where the visit stands. */}
+      {/* Fill: where the visit stands; closed visits also get a grey bar. */}
       <View style={styles.row}>
         <LegendItem label={t("mobile.confirmed")} state="upcoming" />
         <LegendItem label={t("mobile.pending")} state="pending" />
@@ -75,7 +78,7 @@ function SourceItem({
 }) {
   return (
     <View style={styles.item}>
-      <View style={[styles.sourceSwatch, getSourceBarStyle(source)]} />
+      <View style={[styles.sourceSwatch, getTopBarStyle(source)]} />
       <Text style={styles.label}>{label}</Text>
     </View>
   );
@@ -90,7 +93,16 @@ function LegendItem({
 }) {
   return (
     <View style={styles.item}>
-      <View style={[styles.swatch, appointmentCardStyles[state]]} />
+      <View
+        style={[
+          styles.swatch,
+          appointmentCardStyles[state],
+          isClosedVisualState(state) && [
+            styles.closedSwatch,
+            getTopBarStyle(null, state),
+          ],
+        ]}
+      />
       <Text style={styles.label}>{label}</Text>
     </View>
   );
@@ -111,6 +123,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.danger,
     borderTopWidth: 3,
   },
+  closedSwatch: { borderTopWidth: 4 },
   // The thick top bar of a calendar card, on a neutral card.
   sourceSwatch: {
     backgroundColor: colors.subtleSurface,

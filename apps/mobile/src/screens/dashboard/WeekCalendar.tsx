@@ -42,7 +42,7 @@ import { colors } from "../../theme/tokens";
 import {
   appointmentCardStyles,
   appointmentTitleStyles,
-  getSourceBarStyle,
+  getTopBarStyle,
 } from "./appointmentVisualStyles";
 import { CalendarEventLegend } from "./CalendarEventLegend";
 import { CalendarPeriodNavigation } from "./CalendarPeriodNavigation";
@@ -538,7 +538,7 @@ function WeekCalendarEventCard({
         style={[
           styles.event,
           appointmentCardStyles[visualState ?? "upcoming"],
-          getSourceBarStyle(event.appointment?.source),
+          getTopBarStyle(event.appointment?.source, visualState),
           { height, top },
           frame,
         ]}
@@ -559,7 +559,7 @@ function WeekCalendarEventCard({
       style={({ pressed }) => [
         styles.event,
         appointmentCardStyles[visualState ?? "upcoming"],
-        getSourceBarStyle(event.appointment?.source),
+        getTopBarStyle(event.appointment?.source, visualState),
         dragProps ? styles.draggableEvent : [{ height, top }, frame],
         pressed && !dragProps?.isDragging && styles.pressed,
         dragProps?.isDragging && styles.draggingEvent,
